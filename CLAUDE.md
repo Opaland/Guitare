@@ -1,0 +1,18 @@
+# Do Ré Mi Couleurs — guide pour Claude Code
+
+Lire `README.md`, puis `docs/LOTS.md` (où en est-on) avant de reprendre.
+
+## Propre à Claude Code
+
+- Agents (`.claude/agents/`) : six personas (`cedric`, `petit-loup`, `samia`,
+  `claire`, `gaspard`, `mamie-odile`), `revue-personas` qui les fait passer
+  entre deux lots, `relecteur-adverse` et `verificateur-de-tests` avant de
+  fusionner. Aucun n'écrit dans le dépôt.
+- Avant toute PR : `npm run porte`.
+- Après une revue de personas : ranger le rapport dans
+  `docs/revues/lot-N.md`, corriger le bloquant et le gênant dans le lot
+  suivant, noter le reste dans `docs/LOTS.md`.
+
+## Règles communes
+
+@AGENTS.md

@@ -1,0 +1,36 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/**
+ * Les parcours sont joués sur la build de production (dist/), servie par
+ * `vite preview` : c'est elle que GitHub Pages publie, service worker compris.
+ *
+ * CHROME : chemin d'un Chrome déjà installé (poste sans accès au CDN de
+ * Playwright). En CI, le Chromium de Playwright est utilisé.
+ */
+const executablePath = process.env.CHROME || undefined
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  globalSetup: './tests/e2e/preparer-sons.ts',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'retain-on-failure',
+    launchOptions: { executablePath },
+  },
+  projects:
+    process.env.NAVIGATEUR === 'webkit'
+      ? [{ name: 'iphone', use: { ...devices['iPhone 14'] } }]
+      : [
+          { name: 'telephone', use: { ...devices['Pixel 7'] } },
+          { name: 'ordinateur', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+        ],
+  webServer: {
+    command: 'npm run preview',
+    url: 'http://localhost:4173',
+    reuseExistingServer: !process.env.CI,
+  },
+})
