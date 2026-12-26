@@ -272,6 +272,7 @@ test('deux notes justes très brèves séparées d’un silence ne cochent pas l
 })
 
 test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un bouton choisit la corde entendue (revue globale, C1)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
   await fauxMicro(page, [{ midi: 45 }])
   await page.goto('./#/guitare')
   // La consigne d'entrée dit de toucher la corde à l'écran avant de la pincer.
@@ -280,6 +281,10 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   const verdict = page.getByTestId('verdict')
   await expect(verdict).toContainText('Stop !')
   await expect(verdict.locator('.verdict-geste')).toHaveText(/^Vérifiez d'abord que vous pincez bien la corde 6/)
+  // Le bouton est à l'écran sans défiler, avec « Stop ! » : une main tient la guitare (revue du lot 7, C1).
+  await expect(verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' })).toBeInViewport({ ratio: 1 })
+  await expect(verdict.getByText('Stop !')).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(verdict).toContainText('Juste !')

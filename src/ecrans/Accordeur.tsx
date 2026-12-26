@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { jouerNote } from '../audio/synthe'
-import { Micro } from '../composants/Micro'
+import { Micro, surAppareilApple } from '../composants/Micro'
+import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { CORDES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
@@ -151,7 +152,7 @@ export function Accordeur() {
           {affiche ? (
             <>
               <p className="verdict-titre">{affiche.titre}</p>
-              <p className="verdict-geste">{affiche.geste}</p>
+              {/* Avant le geste : sur un petit téléphone, le texte le poussait sous l'écran (revue du lot 7, C1). */}
               {affiche.entendue && (
                 <div className="boutons centre">
                   <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!)}>
@@ -159,6 +160,7 @@ export function Accordeur() {
                   </button>
                 </div>
               )}
+              <p className="verdict-geste">{affiche.geste}</p>
             </>
           ) : (
             <>
@@ -211,6 +213,8 @@ export function Accordeur() {
               <strong>« Stop ! »</strong> veut dire que la corde est trop tendue et peut casser : détendez-la avant tout.
             </li>
             <li>Tournez toujours doucement, et jamais sans regarder l'écran.</li>
+            <li>{AIDE_ECOUTE.coque}</li>
+            {surAppareilApple() && <li>{AIDE_ECOUTE.silence}</li>}
           </ul>
         </section>
       </Micro>

@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
+import { surAppareilApple } from '../composants/Micro'
+import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
+import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, nom, noteLaPlusProche, rang } from '../core/notes'
@@ -21,11 +24,12 @@ function Ronde({ midi, temps, etat, echelle }: { midi: number; temps: number; et
   return (
     <span
       className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
-      style={{ background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(11, hauteur * 0.32) }}
+      style={{ background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(10, hauteur * 0.26) }}
       role="img"
       aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps < 1 ? ', courte' : ''}`}
       aria-current={etat === 'active' ? 'step' : undefined}
     >
+      <Signe midi={midi} taille={hauteur * 0.38} />
       {nom(midi)}
     </span>
   )
@@ -51,9 +55,9 @@ function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], dispo
 const LIGNES_VISIBLES = 2
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
-function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer: (midi: number) => void }) {
+function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void }) {
   return (
-    <div className="manche" role="group" aria-label="Les cordes de la guitare">
+    <div className="manche" role="group" aria-label={onJouer ? 'Les cordes de la guitare' : 'La corde à pincer, sur la vraie guitare'}>
       {CORDES.map((c) => {
         const teinte = couleur(c.midi)
         const utile = utiles.has(c.midi)
@@ -66,17 +70,27 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
             </span>
           )
         }
-        return (
-          <button
-            key={c.numero}
-            className={`fil${enAvant === c.midi ? ' en-avant' : ''}`}
-            aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`}
-            onPointerDown={() => onJouer(c.midi)}
-          >
+        const dessin = (
+          <>
             <span className={`gommette${estOurs(c.midi) ? ' ours' : ''}`} style={{ background: teinte.fond, color: teinte.texte }}>
+              <Signe midi={c.midi} taille={16} />
               {nom(c.midi)}
             </span>
             <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+          </>
+        )
+        const classe = `fil${enAvant === c.midi ? ' en-avant' : ''}`
+        // Au micro, le manche ne se touche plus : il montre seulement où pincer sur la vraie guitare.
+        if (!onJouer) {
+          return (
+            <span key={c.numero} className={classe} aria-hidden="true">
+              {dessin}
+            </span>
+          )
+        }
+        return (
+          <button key={c.numero} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => onJouer(c.midi)}>
+            {dessin}
           </button>
         )
       })}
@@ -244,7 +258,19 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
         </section>
       ) : (
         <>
-          {auMicro ? (
+          {/* Au micro, l'instrument reste dessiné, sans se toucher : la POSITION de la touche ou de
+              la corde à jouer est un repère de plus que la couleur (issue 23, étude E6). */}
+          {morceau.instrument === 'clavier' ? (
+            <Clavier
+              blanches={6}
+              enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
+              onJouer={auMicro ? undefined : toucher}
+              etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
+            />
+          ) : (
+            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} />
+          )}
+          {auMicro && (
             <section className="carte oreille" aria-live="polite">
               <span className="onde" aria-hidden="true" />
               <p>
@@ -254,10 +280,6 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
                 {entendue === null ? 'Pour le parent : je n’entends aucune note pour l’instant.' : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
               </p>
             </section>
-          ) : morceau.instrument === 'clavier' ? (
-            <Clavier blanches={6} enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined} onJouer={toucher} etiquette="Le clavier à l'écran" />
-          ) : (
-            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={toucher} />
           )}
 
           {estPanne(ecoute.etat) && (
@@ -307,6 +329,8 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             ? 'Le micro écoute l’instrument et avance tout seul à chaque bonne note. Une fausse note ne fait rien : pas de punition.'
             : 'D’abord à l’écran pour comprendre le jeu, ensuite sur le vrai instrument : le micro écoute et avance tout seul.'}
         </p>
+        {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
+        {auMicro && surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>
     </Page>
   )

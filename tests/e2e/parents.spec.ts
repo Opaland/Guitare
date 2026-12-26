@@ -4,6 +4,8 @@ test('première ouverture : la séance du jour est annoncée dès l’accueil, s
   await page.goto('./')
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
   await expect(page.getByTestId('annonce')).toContainText('n° 1 — Coucou !')
+  // Le « ! » ne part pas seul à la ligne quand le texte est agrandi : espace insécable (revue du lot 7).
+  expect(await page.getByTestId('annonce').evaluate((e) => e.textContent)).toContain('Coucou\u00a0!')
   await page.getByTestId('annonce').click()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 1 sur 8')
@@ -44,8 +46,11 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
   // Suivre une étape puis revenir : on retrouve la séance qu'on faisait, pas « à demain ».
   await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
+  // Puis une autre, prise dans la liste : c'est elle qui est gardée ouverte, pour ce soir seulement.
+  await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   // L'application reste ouverte sur l'accueil toute la nuit : passé minuit à Paris (encore le 27
   // à Greenwich), sans recharger, la séance suivante devient la séance du jour.
   await page.getByRole('link', { name: 'Retour' }).click()
@@ -54,6 +59,12 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await expect(page.getByTestId('annonce')).toBeInViewport({ ratio: 1 })
   await page.clock.setFixedTime(new Date('2026-12-28T00:20:00+01:00'))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  // La séance ouverte à la demande la veille ne tient plus : on trouve celle que l'accueil annonce (revue du lot 7, S1).
+  await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
+  await page.getByTestId('annonce').click()
+  // (La veille, c'est la séance 4 qui était ouverte à la demande : si elle tenait encore, on la verrait ici.)
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
+  await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
   await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
   await page.getByTestId('annonce').click()
@@ -86,7 +97,7 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
   await expect(seance.getByRole('heading')).toBeInViewport({ ratio: 1 })
   // Suivre une étape et revenir : c'est toujours la séance 4.
   await seance.getByRole('link', { name: 'Ouvrir le morceau' }).click()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
   // On peut y renoncer…
@@ -106,6 +117,11 @@ test('« Voir où coller » amène sur les gommettes, clavier et guitare', async
   await expect(page.getByRole('heading', { name: 'Les gommettes' })).toBeInViewport()
   await expect(page.getByText(/sur le chevalet/)).toBeVisible()
   await expect(page.getByText(/dessinez deux oreilles/)).toBeVisible()
+  // Le signe à dessiner au feutre est montré sur chaque pastille (journal 0.9.0).
+  await expect(page.getByText(/dessinez le signe au feutre/)).toBeVisible()
+  const signes = page.getByRole('list', { name: 'Une couleur par note' }).locator('svg.signe')
+  expect(await signes.evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune', 'croix'])
+  for (const s of await signes.all()) await expect(s).toBeVisible()
 })
 
 test('tout remettre à zéro efface les étoiles et les séances cochées', async ({ page }) => {
@@ -138,12 +154,48 @@ test('depuis une étape de séance, chaque écran propose de revenir à la séan
   await page.goto('./#/parents')
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 1 sur 8')
   // Revenu au coin des parents, la séance n'est plus « en cours ».
   await page.getByRole('link', { name: 'Retour' }).click()
   await page.getByRole('link', { name: /Jouer un morceau/ }).click()
   await page.getByRole('link', { name: /^Coucou !/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Revenir à la séance du jour/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(0)
+})
+
+// —— Revue de personas du lot 7 ——
+
+for (const largeur of [360, 320]) {
+  test(`texte agrandi à 200 % (${largeur} px) : l’accueil ne défile pas de côté et les titres restent dans leurs tuiles`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 640 })
+    await page.goto('./')
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    for (const tuile of await page.locator('.tuile').all()) {
+      expect(await tuile.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test('téléphone qui refuse le stockage de la visite : une séance s’ouvre quand même depuis la liste (relecture adverse du lot 8)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const refuser = () => {
+      throw new DOMException('stockage refusé', 'SecurityError')
+    }
+    Storage.prototype.getItem = function (cle: string) {
+      if (this === sessionStorage) refuser()
+      return Object.getOwnPropertyDescriptor(this, cle)?.value ?? null
+    }
+    const ecrire = Storage.prototype.setItem
+    Storage.prototype.setItem = function (cle: string, valeur: string) {
+      if (this === sessionStorage) refuser()
+      ecrire.call(this, cle, valeur)
+    }
+  })
+  await page.goto('./#/parents')
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
+  await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
 })

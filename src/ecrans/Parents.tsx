@@ -29,6 +29,10 @@ export function Gommettes() {
         ))}
       </ul>
       <p className="discret">
+        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même partout dans l'application. Si votre
+        enfant confond des couleurs — le rouge et le vert, le bleu et le violet —, dessinez le signe au feutre sur chaque gommette.
+      </p>
+      <p className="discret">
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
       </p>
@@ -48,13 +52,22 @@ function Seances() {
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
   // Gardée le temps de la visite : suivre une étape quitte cette page, et au retour
   // on retrouve la séance qu'on était en train de faire (relecture du lot 7).
-  const [ouverte, setOuverteEtat] = useState<number | null>(lireSeanceOuverte)
-  const setOuverte = (numero: number | null) => {
-    garderSeanceOuverte(numero)
-    setOuverteEtat(numero)
-  }
-  const carte = useRef<HTMLElement>(null)
   const aujourdhui = useJour()
+  // Le jour est gardé avec le numéro, dans l'état aussi : si le téléphone refuse le stockage,
+  // la séance s'ouvre quand même (relecture adverse du lot 8).
+  const [choisie, setChoisie] = useState<{ numero: number; jour: string } | null>(() => {
+    const j = jour(new Date())
+    const numero = lireSeanceOuverte(j)
+    return numero === null ? null : { numero, jour: j }
+  })
+  const setOuverte = (numero: number | null) => {
+    const j = jour(new Date())
+    garderSeanceOuverte(numero, j)
+    setChoisie(numero === null ? null : { numero, jour: j })
+  }
+  // Passé minuit, la séance choisie la veille ne tient plus.
+  const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
+  const carte = useRef<HTMLElement>(null)
   const ou = programme(faites, derniere, aujourdhui)
   const toutFait = faites.length === SEANCES.length
   const duJour = seanceDuJour(faites)
@@ -67,7 +80,7 @@ function Seances() {
   const liste = (
     <section className="carte" aria-labelledby="t-seances">
       <h2 id="t-seances">Les huit séances</h2>
-      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple si le matériel d'une autre vous manque.</p>
+      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple s'il vous manque le matériel de la séance du jour.</p>
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)

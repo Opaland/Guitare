@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COULEURS, couleur, ecartEnCents, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave } from '../../src/core/notes'
+import { COULEURS, signe, SIGNES, couleur, ecartEnCents, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave } from '../../src/core/notes'
 
 describe('notes', () => {
   it('le La du diapason est à 440 Hz et s’écrit La 3', () => {
@@ -82,5 +82,24 @@ describe('couleurs des gommettes', () => {
     expect(couleur(72).nom).toBe('rouge')
     expect(couleur(40).nom).toBe('jaune')
     expect(couleur(61).nom).toBe('gris')
+  })
+})
+
+describe('un second repère que la couleur (issue 23)', () => {
+  it('sept notes, sept signes différents, de nom comme de tracé', () => {
+    expect(Object.keys(SIGNES)).toEqual(Object.keys(COULEURS))
+    expect(new Set(Object.values(SIGNES).map((s) => s.nom)).size).toBe(7)
+    expect(new Set(Object.values(SIGNES).map((s) => s.trace)).size).toBe(7)
+  })
+
+  it('une note garde son signe à toutes les octaves ; les touches noires n’en ont pas', () => {
+    expect(signe(60)?.nom).toBe('rond')
+    expect(signe(72)?.nom).toBe('rond')
+    expect(signe(40)?.nom).toBe(signe(64)?.nom)
+    expect(signe(61)).toBeNull()
+  })
+
+  it('chaque note a bien son signe à elle, celui que le coin des parents fait dessiner', () => {
+    expect([60, 62, 64, 65, 67, 69, 71].map((m) => signe(m)?.nom)).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune', 'croix'])
   })
 })

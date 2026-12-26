@@ -1,4 +1,5 @@
 import { couleur, nom } from '../core/notes'
+import { Signe } from './Signe'
 
 interface Props {
   midi: number
@@ -14,10 +15,11 @@ export function Pastille({ midi, taille = 56, muette = false, etat }: Props) {
   return (
     <span
       className={`pastille${etat ? ` pastille-${etat}` : ''}`}
-      style={{ background: c.fond, color: c.texte, width: taille, height: taille, fontSize: taille * 0.34 }}
+      style={{ background: c.fond, color: c.texte, width: taille, height: taille, fontSize: taille * (taille >= 40 ? 0.27 : 0.34) }}
       aria-label={`${nom(midi)}, ${c.nom}`}
       role="img"
     >
+      {!muette && taille >= 40 && <Signe midi={midi} taille={taille * 0.36} />}
       {muette ? '' : nom(midi)}
     </span>
   )

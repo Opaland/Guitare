@@ -38,14 +38,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .arc { display: flex; justify-content: center; gap: 6px; height: 48px; }
 .arc span { display: block; }
 
-.pastille { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.12s, opacity 0.2s; }
+.signe { display: block; flex: none; }
+.pastille { display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.12s, opacity 0.2s; }
 .pastille-active { transform: scale(1.12); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
 .pastille-faite { opacity: 0.35; }
 
-.tuiles { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tuiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
 .tuile { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 124px; padding: 12px 14px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
 .tuile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(43 33 64 / 0.12); }
 .tuile span { display: grid; gap: 2px; }
+.tuile span { min-width: 0; overflow-wrap: anywhere; }
 .tuile strong { font-size: 1.12rem; line-height: 1.15; }
 .tuile small { font-size: 0.9rem; line-height: 1.25; color: var(--encre); opacity: 0.8; }
 .tuile svg { flex: none; }
@@ -131,7 +133,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.noire.en-avant { background: #8a6d00; }
 button.touche:active { filter: brightness(0.9); }
 .touche.traversee { pointer-events: none; }
-.gommette { display: grid; place-items: center; width: min(100% - 6px, 40px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.8rem; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.66rem; line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
 /* —— Piano —— */
 .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -158,7 +160,7 @@ button.touche:active { filter: brightness(0.9); }
 
 .partition { gap: 14px; padding: 16px 12px; }
 .ligne { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; min-height: 66px; }
-.ronde { display: inline-grid; place-items: center; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
+.ronde { display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
 .ronde-faite { opacity: 0.3; }
 .ronde-active { transform: scale(1.12); box-shadow: 0 0 0 4px var(--carte), 0 0 0 8px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); animation: appel 1s ease-in-out infinite; }
 @keyframes appel { 50% { transform: scale(1.22); } }
@@ -166,15 +168,17 @@ button.touche:active { filter: brightness(0.9); }
 .clavier:has(button) { height: 190px; }
 .manche { display: grid; gap: 0; background: #f3e2c6; border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
-.fil .gommette { width: 44px; flex: none; z-index: 1; font-size: 0.85rem; }
+.fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }
 .fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
 .fil.muet { height: 18px; }
 .fil.muet .fil-trait { opacity: 0.4; }
 .fil.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; }
 .fil:active .fil-trait { background: var(--encre); }
 
-.oreille { grid-template-columns: auto 1fr; align-items: center; min-height: 96px; }
-.onde { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
+.oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
+.clavier:not(:has(button)) .touche.blanche.en-avant, span.fil.en-avant { animation: appel-doux 1s ease-in-out infinite; }
+@keyframes appel-doux { 50% { background: #ffe066; } }
+.onde { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
 @keyframes onde { 0% { box-shadow: 0 0 0 0 rgb(91 63 214 / 0.5); } 100% { box-shadow: 0 0 0 22px rgb(91 63 214 / 0); } }
 
 .bravo { justify-items: center; text-align: center; background: #fff8d6; border-color: #f5b400; }
@@ -223,3 +227,8 @@ button.onglet { font-weight: 700; }
 .liste-seances .ouvrir-seance[aria-current] { font-weight: 800; text-decoration: none; }
 .liste-seances .faite { color: var(--encre-douce); }
 .partition { row-gap: 20px; }
+/* Au micro, le manche ne se touche pas : plus bas, pour que la note, la corde et « j'écoute » tiennent ensemble. */
+.manche:not(:has(button)) .fil { height: 40px; }
+.manche:not(:has(button)) .fil.muet { height: 10px; }
+.manche:not(:has(button)) .fil .gommette { width: 36px; font-size: 0.6rem; }
+.clavier:not(:has(button)) { height: 132px; }

@@ -32,6 +32,56 @@ describe('détecteur de hauteur', () => {
     expect(Math.abs(ecartEnCents(h!.hz, 40))).toBeLessThan(5)
   })
 
+  it('le détecteur ne fait pas descendre une vraie note : chaque corde et son octave, timbres variés, avec bruit', () => {
+    const timbres = [[1], [1, 0.5, 0.33, 0.2, 0.12], [1, 0.1], [0.5, 1, 0.5], [1, 0, 0.5, 0, 0.3], [1, 0.8, 0.1, 0.5]]
+    for (const corde of CORDES) {
+      for (const midi of [corde.midi, corde.midi + 12, corde.midi + 0.3]) {
+        for (const harmoniques of timbres) {
+          for (const graine of [1, 2, 3]) {
+            const s = son({ hz: frequence(midi), secondes: 0.3, harmoniques, extinction: graine === 2 ? 0.25 : Infinity }).subarray(400 * graine, 400 * graine + TAILLE)
+            const b = bruit(TAILLE, 0.05, graine)
+            const h = detecterHauteur(s.map((v, i) => v + b[i]!), 48000)
+            const cas = `midi ${midi}, timbre ${harmoniques.join('/')}, graine ${graine}`
+            expect(h, cas).not.toBeNull()
+            expect(Math.abs(ecartEnCents(h!.hz, midi)), cas).toBeLessThan(10)
+          }
+        }
+      }
+    }
+  })
+
+  // Relecture adverse du lot 8 : un contrôle de l'octave dans le détecteur rendait la corde de Ré
+  // une octave trop bas dès que la corde de La voisine vibrait encore — et l'accordeur disait
+  // « Tendez » sur une corde juste (règle 4). Le détecteur ne descend jamais d'une octave de lui-même.
+  it('une corde juste avec sa voisine qui vibre encore n’est jamais rendue une octave trop bas', () => {
+    const grave = [0.2, 1, 0.3, 0.4, 0.1]
+    const paires = [[4, 5], [3, 4], [3, 2], [2, 3], [1, 2]] as const
+    for (const fe of [44100, 48000]) {
+      for (const [jouee, voisine] of paires) {
+        for (const part of [0.1, 0.15, 0.2]) {
+          const a = son({ hz: frequence(CORDES.find((c) => c.numero === jouee)!.midi), secondes: 0.3, frequenceEchantillonnage: fe, harmoniques: grave })
+          const b = son({ hz: frequence(CORDES.find((c) => c.numero === voisine)!.midi), secondes: 0.3, frequenceEchantillonnage: fe, harmoniques: grave })
+          for (const depart of [500, 2000, 4000]) {
+            const trame = a.subarray(depart, depart + TAILLE).map((v, i) => v + part * b[depart + i]!)
+            const h = detecterHauteur(trame, fe, { hzMin: 55, hzMax: 700 })
+            if (!h || h.clarte <= 0.8) continue
+            const ecart = ecartEnCents(h.hz, CORDES.find((c) => c.numero === jouee)!.midi)
+            expect(ecart, `corde ${jouee} + ${part} × corde ${voisine}, ${fe} Hz, départ ${depart}`).toBeGreaterThan(-600)
+          }
+        }
+      }
+    }
+  })
+
+  it('une trame s’analyse en quelques millisecondes : le téléphone suit une vingtaine d’analyses par seconde', () => {
+    const s = son({ hz: frequence(40), secondes: 0.3 }).subarray(0, TAILLE)
+    detecterHauteur(s, 48000, { hzMin: 55, hzMax: 700 })
+    const debut = performance.now()
+    for (let i = 0; i < 20; i++) detecterHauteur(s, 48000, { hzMin: 55, hzMax: 700 })
+    // Très large : la machine de la CI n'est pas un téléphone. Seul un calcul cinq fois plus lent se verrait.
+    expect((performance.now() - debut) / 20).toBeLessThan(25)
+  })
+
   it('ne prend pas un sinus pur pour son octave grave', () => {
     const h = entendre(frequence(64), 48000, [1])
     expect(Math.abs(ecartEnCents(h!.hz, 64))).toBeLessThan(2)

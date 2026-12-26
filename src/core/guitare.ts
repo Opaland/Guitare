@@ -43,6 +43,9 @@ export interface Verdict {
   entendue?: Corde
 }
 
+/** Autour de l'octave au-dessus, en centièmes : là, c'est le micro qu'on soupçonne, pas la corde. */
+export const MARGE_OCTAVE = 100
+
 export function cordeLaPlusProche(hz: number, la = LA_REFERENCE): Corde {
   return CORDES.reduce((a, b) => (Math.abs(ecartEnCents(hz, b.midi, la)) < Math.abs(ecartEnCents(hz, a.midi, la)) ? b : a))
 }
@@ -63,6 +66,19 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
   const voisine = abs > SEUIL_AUTRE_CORDE ? cordeLaPlusProche(hz, la) : corde
   const entendue = voisine.numero !== corde.numero && Math.abs(ecartEnCents(hz, voisine.midi, la)) <= 100 ? voisine : undefined
 
+  // Pile une octave au-dessus (à un demi-ton près) : souvent le micro du téléphone, qui entend
+  // mal le grave et prend le deuxième harmonique pour la note (issue 21). Le doute profite
+  // toujours à la corde — « Stop ! » reste — mais le geste dit d'abord comment vérifier, pour
+  // ne pas faire détendre une corde qui était juste.
+  if (Math.abs(cents - 1200) <= MARGE_OCTAVE) {
+    return {
+      etat: 'danger',
+      cents,
+      titre: 'Stop !',
+      geste: `Ne tendez plus. J'entends la note de la corde ${corde.numero}, mais une octave trop haut. Si la corde est souple sous le doigt, c'est le micro qui entend mal les sons graves : pincez plus doucement, vers le milieu de la corde, le téléphone à une main de la guitare. Si elle est dure comme un fil de fer, détendez-la tout de suite, doucement.`,
+    }
+  }
+
   // Au-dessus de sa note, le doute profite toujours à la corde : « Stop ! »
   // d'abord, l'hypothèse de l'autre corde ensuite (revue du lot 1, Gaspard).
   if (cents > SEUIL_DANGER) {
@@ -74,7 +90,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       // Peut-être une autre corde que celle choisie : la vérification passe avant le geste,
       // sinon on détend une corde qui était juste (revue globale, C1).
       geste: entendue
-        ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero}, ${corde.repere} : j'entends plutôt la corde ${entendue.numero}. Si c'est bien la corde ${corde.numero}, elle est beaucoup trop tendue (${distance(cents)} trop haut) et peut casser : détendez-la tout de suite, doucement.`
+        ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero}, ${corde.repere} : j'entends plutôt la corde ${entendue.numero}. Sinon, elle est beaucoup trop tendue (${distance(cents)} trop haut) et peut casser : détendez-la tout de suite, doucement.`
         : `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.`,
     }
   }
@@ -101,15 +117,15 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
           : 'Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens.',
     }
   }
-  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, très doucement.' }
+  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, jusqu’à passer juste sous la note, puis remontez très doucement vers le vert.' }
   return {
     etat: 'trop-aigu',
     cents,
     titre: 'Trop aigu',
     geste:
       abs > ETENDUE_AIGUILLE
-        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer.`
-        : 'Détendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
+        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. Par petits mouvements, jusqu'à passer un peu sous la note.`
+        : 'Détendez la corde d’un quart de tour, jusqu’à passer un peu sous la note, puis remontez doucement vers le vert, par petits mouvements. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
   }
 }
 

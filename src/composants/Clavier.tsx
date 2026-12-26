@@ -1,4 +1,5 @@
 import { couleur, estTouchNoire, nom } from '../core/notes'
+import { Signe } from './Signe'
 
 interface Props {
   /** Première touche (un Do), numéro MIDI. */
@@ -36,6 +37,7 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
           : { left: `${rangBlanche * largeur}%`, width: `${largeur}%` }
         const contenu = noire ? null : (
           <span className="gommette" style={{ background: c.fond, color: c.texte }}>
+            <Signe midi={m} taille={15} />
             {nom(m)}
           </span>
         )
