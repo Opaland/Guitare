@@ -61,12 +61,12 @@ jobs:
         with:
           path: dist
 
-  # Safari d'iPhone (WebKit). Informatif tant que ses échecs ne sont pas
-  # triés : il ne bloque ni la porte ni le déploiement.
+  # Safari d'iPhone (WebKit). Vert depuis le lot 6 (issue 9) : son échec
+  # rend le run rouge, et une PR ne se fusionne pas sans lui. Il ne retient
+  # pas le déploiement, qui suit la porte.
   webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
