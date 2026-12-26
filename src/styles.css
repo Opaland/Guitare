@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .arc span { display: block; }
 
 .pastille { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.12s, opacity 0.2s; }
-.pastille-active { transform: scale(1.22); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
+.pastille-active { transform: scale(1.12); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
 .pastille-faite { opacity: 0.35; }
 
 .tuiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -85,7 +85,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .alerte { border-color: var(--attention); background: var(--attention-fond); }
 
 /* —— Accordeur —— */
-.cordes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.carte-cordes { padding: 12px 8px; }
+.carte-cordes .corde-courante { padding: 0 8px; }
+.cordes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
 .corde { display: grid; justify-items: center; gap: 6px; padding: 8px 0 6px; min-height: 104px; border-radius: 16px; border: 2px solid transparent; background: transparent; }
 .corde.choisie { border-color: var(--encre); background: var(--fond); }
 .corde-fil { display: block; height: 18px; border-radius: 4px; background: #b9a98f; }
@@ -112,3 +114,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cadran-legende { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--encre-douce); }
 
 .reussite { background: var(--juste-fond); border-color: var(--juste); }
+
+/* —— Clavier —— */
+.clavier { position: relative; height: 150px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.touche { position: absolute; top: 0; border: 2px solid var(--encre); padding: 0; display: flex; align-items: flex-end; justify-content: center; }
+.touche.blanche { height: 100%; background: #fff; border-radius: 0 0 10px 10px; padding-bottom: 8px; }
+.touche.blanche + .touche.blanche, .touche.noire + .touche.blanche { margin-left: 0; }
+.touche.noire { height: 58%; background: var(--encre); border-radius: 0 0 6px 6px; z-index: 1; }
+.touche.blanche.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 4px var(--encre); }
+.touche.noire.en-avant { background: #8a6d00; }
+button.touche:active { filter: brightness(0.9); }
+.gommette { display: grid; place-items: center; width: min(100% - 6px, 40px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.8rem; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+
+/* —— Piano —— */
+.onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.onglet { min-height: 56px; display: grid; place-items: center; text-align: center; padding: 8px 10px; border-radius: 16px; border: 2px solid var(--trait); background: var(--carte); text-decoration: none; font-weight: 700; }
+.onglet[aria-current='page'] { border-color: var(--encre); background: var(--encre); color: #fff; }
+.note-entendue { display: grid; justify-items: center; gap: 10px; text-align: center; min-height: 260px; align-content: center; }
+.note-entendue .detail { color: var(--encre-douce); }
+.note-mot { font-size: 1.6rem; font-weight: 900; }
+.note-mot.juste { color: var(--juste); }
+.note-mot.decale { color: var(--attention); }
+.etapes { list-style: none; padding: 8px 0 0 !important; display: flex !important; flex-wrap: wrap; gap: 14px 10px; justify-content: center; }
+.etapes li { display: grid; justify-items: center; gap: 2px; font-size: 0.85rem; color: var(--encre-douce); min-width: 40px; }
+.consigne { font-size: 1.35rem; font-weight: 800; text-align: center; }

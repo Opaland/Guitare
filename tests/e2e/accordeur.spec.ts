@@ -75,9 +75,33 @@ test('micro refusé : l’explication est en français et on peut réessayer', a
 
 test('quitter l’écran rend le micro', async ({ page }) => {
   await ouvrir(page, [{ midi: 45 }])
-  await expect(page.getByTestId('verdict')).toContainText('Une autre corde')
+  await expect(page.getByTestId('verdict')).toContainText('Stop')
   expect(await etatDuFauxMicro(page)).toBe('live')
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
   expect(await etatDuFauxMicro(page)).toBe('ended')
+})
+
+test('une corde cochée qui redevient fausse est décochée', async ({ page }) => {
+  // La juste pendant 2 s, puis 40 centièmes trop grave.
+  await ouvrir(page, [{ midi: 45, duree: 2 }, { midi: 44.6, debut: 2.6 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByRole('button', { name: /^Corde 5, La.*accordée$/ })).toBeVisible()
+  await expect(page.getByTestId('verdict')).toContainText('Trop grave')
+  await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+})
+
+test('sur un petit téléphone (360 px), les six cordes font encore 48 px de large', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await ouvrir(page, [])
+  const cordes = page.getByRole('group', { name: /six cordes/ }).getByRole('button')
+  for (let i = 0; i < 6; i++) expect((await cordes.nth(i).boundingBox())!.width).toBeGreaterThanOrEqual(48)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('micro refusé : l’aide vaut aussi pour l’application installée (sans barre d’adresse)', async ({ page }) => {
+  await microRefuse(page)
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByRole('alert')).toContainText('Réglages du téléphone')
 })

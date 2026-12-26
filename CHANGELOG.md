@@ -5,6 +5,15 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.3.0] — 2026-12-26 — Le piano vérifié
+
+- « Quelle note je joue ? » : appuyez sur une touche, l'écran affiche son nom, sa couleur de gommette et si elle est juste.
+- « Contrôler le clavier » : sept touches, une minute, et un verdict clair — juste, décalé partout, ou réglage « Transpose » resté activé.
+- Si le clavier est un peu décalé, un bouton accorde la guitare sur lui pour que les deux sonnent ensemble.
+- Accordeur : « Stop ! » s'affiche dès qu'une corde est trop tendue, même si sa note ressemble à celle de la corde voisine.
+- Accordeur : loin de la note, l'écran donne la distance en demi-tons — si elle ne bouge pas, ce n'est pas la bonne mécanique.
+- Accordeur : une corde cochée qui redevient fausse est décochée ; l'écran reste allumé pendant l'accordage.
+
 ## [0.2.0] — 2026-12-26 — L'accordeur de guitare
 
 - Accorder la guitare corde par corde sans avoir l'oreille : l'écran dit « trop grave », « trop aigu » ou « juste », et le geste à faire.

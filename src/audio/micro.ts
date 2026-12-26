@@ -19,7 +19,7 @@ export interface Ecoute {
 export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ecoute'>, { titre: string; aide: string }> = {
   refuse: {
     titre: 'Le micro est refusé',
-    aide: 'Pour écouter l’instrument, il faut autoriser le micro. Touchez le petit cadenas (ou « aA ») à côté de l’adresse en haut de l’écran, choisissez « Micro » puis « Autoriser », et revenez ici.',
+    aide: 'Pour écouter l’instrument, il faut autoriser le micro. Dans le navigateur : touchez le petit cadenas (ou « aA ») à côté de l’adresse en haut de l’écran, puis « Micro » et « Autoriser ». Si l’application est installée sur l’écran d’accueil : ouvrez les Réglages du téléphone, cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android), puis « Micro » et « Autoriser ». Revenez ensuite ici.',
   },
   absent: {
     titre: 'Pas de micro trouvé',
@@ -29,6 +29,13 @@ export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ec
     titre: 'Le micro ne marche pas ici',
     aide: 'Ouvrez l’application depuis son adresse en https, dans Safari (iPhone) ou Chrome (Android).',
   },
+}
+
+interface Ressources {
+  flux: MediaStream
+  contexte: AudioContext
+  boucle: number
+  veille?: { release: () => Promise<void> }
 }
 
 const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
@@ -41,7 +48,7 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
 export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
   const [mesure, setMesure] = useState<{ hz: number | null; volume: number }>({ hz: null, volume: 0 })
-  const ressources = useRef<{ flux: MediaStream; contexte: AudioContext; boucle: number } | null>(null)
+  const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
   const opt = useRef(options)
   opt.current = options
@@ -53,6 +60,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     cancelAnimationFrame(r.boucle)
     r.flux.getTracks().forEach((piste) => piste.stop())
     void r.contexte.close()
+    void r.veille?.release().catch(() => undefined)
     setMesure({ hz: null, volume: 0 })
     setEtat('arret')
   }, [])
@@ -82,8 +90,16 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     const lissage = new Lissage()
     let derniere = 0
 
-    const r = { flux, contexte, boucle: 0 }
+    const r: Ressources = { flux, contexte, boucle: 0 }
     ressources.current = r
+    // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
+    void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
+      ?.request('screen')
+      .then((verrou) => {
+        if (ressources.current === r) r.veille = verrou
+        else void verrou.release()
+      })
+      .catch(() => undefined)
     const tourner = (maintenant: number) => {
       if (ressources.current !== r) return
       r.boucle = requestAnimationFrame(tourner)

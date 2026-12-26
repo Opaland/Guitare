@@ -46,7 +46,7 @@ function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
   )
 }
 
-export function Accueil({ tuiles }: { tuiles: Tuile[] }) {
+export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string }) {
   return (
     <main className="page accueil">
       <header className="banniere">
@@ -75,7 +75,7 @@ export function Accueil({ tuiles }: { tuiles: Tuile[] }) {
 
       <a className="lien-parents" href={lien('parents')}>
         Coin des parents
-        <small>Gommettes, séances de 5 minutes, conseils</small>
+        <small>{parents}</small>
       </a>
     </main>
   )
