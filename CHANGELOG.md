@@ -5,6 +5,11 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.7.1] — 2026-12-26 — La page ne saute plus
+
+- Morceaux : si le micro est refusé ou ne répond pas, le message s'affiche une fois, puis la page ne bouge plus toute seule : l'enfant peut continuer à l'écran, la note sous les yeux.
+- Le message « Le micro est ouvert, mais rien n'arrive » parle de « l'appareil » : il vaut aussi pour une tablette.
+
 ## [0.7.0] — 2026-12-26 — Tout tient à l'écran
 
 - Morceaux : la note à jouer et la touche (ou la corde) à toucher tiennent ensemble à l'écran, même sur un petit téléphone.
