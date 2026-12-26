@@ -201,7 +201,7 @@ export function Accordeur() {
               d'une autre corde.
             </li>
             <li>
-              <strong>« Stop ! »</strong> veut dire que la corde est trop tendue et peut casser : détendez-la avant tout.
+              <strong>« Stop ! »</strong> veut dire : ne tournez plus. Vérifiez que vous pincez bien la corde choisie à l'écran ; si c'est elle, elle est trop tendue et peut casser : détendez-la.
             </li>
             <li>Tournez toujours doucement, et jamais sans regarder l'écran.</li>
           </ul>

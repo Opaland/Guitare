@@ -44,13 +44,14 @@ export function Gommettes() {
 function Seances({ ouverte }: { ouverte?: number }) {
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [jour, setJour] = useState(lireJourDeSeance)
-  const [voirLaSuite, setVoirLaSuite] = useState(false)
   const duJour = seanceDuJour(faites)
   const toutFait = faites.length === SEANCES.length
   // Une séance ouverte depuis la liste (« à la demande ») passe devant celle du jour.
-  const aLaDemande = SEANCES.find((s) => s.numero === ouverte)
-  const montree = aLaDemande ?? duJour
   const finiPourAujourdhui = seanceFaiteAujourdhui(jour, new Date())
+  // (Ouvrir depuis la liste la séance qui est déjà celle du jour ne change rien — sauf
+  // si la journée est close : c'est alors prendre de l'avance, à la demande.)
+  const aLaDemande = SEANCES.find((s) => s.numero === ouverte && (s.numero !== duJour.numero || toutFait || finiPourAujourdhui))
+  const montree = aLaDemande ?? duJour
   const liste = (
     <section className="carte" aria-labelledby="t-seances">
       <h2 id="t-seances">Les huit séances</h2>
@@ -60,7 +61,7 @@ function Seances({ ouverte }: { ouverte?: number }) {
           const faite = faites.includes(s.numero)
           return (
             <li key={s.numero} className={faite ? 'faite' : ''}>
-              <a href={lien(`parents/seance/${s.numero}`)} aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`}>
+              <a href={lien(`parents/seance/${s.numero}`)} aria-label={`${s.numero}. ${s.titre} — ouvrir cette séance`}>
                 {s.numero}. {s.titre}
               </a>
               <button
@@ -86,16 +87,17 @@ function Seances({ ouverte }: { ouverte?: number }) {
 
   // Une séance a été faite aujourd'hui : on félicite et on s'arrête là jusqu'à demain,
   // sans afficher déjà la suivante — sauf si le parent la demande.
-  if (finiPourAujourdhui && !voirLaSuite && !aLaDemande) {
+  if (finiPourAujourdhui && !aLaDemande) {
     return (
       <>
         <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour">
           <h2>C'est noté, à demain !</h2>
           <p>{toutFait ? 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.' : `La prochaine fois : séance n° ${duJour.numero}, « ${duJour.titre} ».`}</p>
           <div className="boutons">
-            <button className="bouton secondaire" onClick={() => setVoirLaSuite(true)}>
-              Voir la prochaine séance
-            </button>
+            {/* Un lien, pas un état : la séance ouverte reste la même quand on revient d'une étape. */}
+            <a className="bouton secondaire" href={lien(`parents/seance/${duJour.numero}`)}>
+              {toutFait ? 'Rejouer le concert' : 'Voir la prochaine séance'}
+            </a>
           </div>
         </section>
         {liste}
@@ -125,7 +127,7 @@ function Seances({ ouverte }: { ouverte?: number }) {
             <li key={e.texte}>
               <span>{e.texte}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={() => partirEnSeance(aLaDemande ? `parents/seance/${montree.numero}` : 'parents')}>
+                <a className="bouton secondaire" href={lien(aLaDemande && e.route.startsWith('parents/') ? `${e.route}/${montree.numero}` : e.route)} onClick={() => partirEnSeance(aLaDemande ? `parents/seance/${montree.numero}` : 'parents')}>
                   {e.bouton}
                 </a>
               )}
@@ -133,14 +135,13 @@ function Seances({ ouverte }: { ouverte?: number }) {
           ))}
         </ol>
         <div className="boutons">
-          {!dejaFaite && (
+          {(!dejaFaite || aLaDemande) && (
             <button
               className="bouton"
               onClick={() => {
                 const aujourdhui = jourLocal(new Date())
                 noterJourDeSeance(aujourdhui)
                 setJour(aujourdhui)
-                setVoirLaSuite(false)
                 setFaites(marquerSeance(montree.numero, true))
                 if (aLaDemande) location.hash = lien('parents')
               }}
@@ -155,6 +156,7 @@ function Seances({ ouverte }: { ouverte?: number }) {
           )}
         </div>
         <p className="discret">Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.</p>
+        {!aLaDemande && <p className="discret">Il vous manque quelque chose ? Touchez une autre séance dans la liste, juste en dessous.</p>}
       </section>
 
       {liste}

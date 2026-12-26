@@ -59,6 +59,10 @@ test('sur un petit téléphone (360 × 640), les touches de l’accord sont à l
   await page.goto('./#/accords')
   const touches = page.getByRole('group', { name: 'Les touches de l\'accord' }).locator('button.blanche')
   await expect(touches).toHaveCount(7)
+  // Le doigt posé sur une noire joue la blanche du dessous.
+  const noire = (await page.locator('.clavier .touche.noire').first().boundingBox())!
+  const dessous = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.getAttribute('aria-label'), [noire.x + 3, noire.y + 20])
+  expect(dessous).toBe('Do, rouge')
   for (let i = 0; i < 7; i++) {
     const b = (await touches.nth(i).boundingBox())!
     expect(b.width).toBeGreaterThanOrEqual(48)

@@ -58,7 +58,6 @@ export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string 
           ))}
         </div>
         <h1>Do Ré Mi Couleurs</h1>
-        <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
 
       {/* Avant les tuiles : la séance du jour se voit sans faire défiler (revue globale, Samia). */}
@@ -78,6 +77,7 @@ export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string 
           </a>
         ))}
       </nav>
+      <p className="devise">La musique à quatre ans, avec un grand à côté.</p>
     </main>
   )
 }

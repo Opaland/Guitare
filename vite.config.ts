@@ -5,6 +5,10 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
+// Le « jour » des séances est celui de l'appareil : les tests se jouent à l'heure de Paris,
+// pour qu'un calcul fait en temps universel se voie (vérification des tests du lot 7).
+process.env.TZ = 'Europe/Paris'
+
 /**
  * Service worker écrit à la main (pas de dépendance) : après le build, la
  * liste des fichiers de dist/ est gravée dans sw.js avec une empreinte, pour

@@ -30,7 +30,7 @@ export function finDeSeance(): void {
 function seanceEnCours(): string | null {
   try {
     const route = sessionStorage.getItem(CLE)
-    return route === null ? null : /^parents\/seance\/\d$/.test(route) ? route : 'parents'
+    return route === null ? null : /^parents\/seance\/[1-8]$/.test(route) ? route : 'parents'
   } catch {
     return null
   }

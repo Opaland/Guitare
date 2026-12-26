@@ -59,16 +59,20 @@ describe('verdict sur une corde', () => {
     expect(v.etat).toBe('danger')
     expect(v.entendue?.numero).toBe(4)
     // La vérification vient avant « détendez » (revue globale, Cédric), sans jamais dire de tendre.
-    expect(v.geste).toMatch(/Vérifiez d'abord que vous pincez bien la corde 5.*corde 4.*détendez-la tout de suite/)
-    expect(v.geste.indexOf('Vérifiez')).toBeLessThan(v.geste.indexOf('détendez'))
+    expect(v.geste).toMatch(/vérifiez que vous pincez bien la corde 5.*Si c'est la corde 4.*détendez-la tout de suite/)
+    expect(v.geste.indexOf('vérifiez')).toBeLessThan(v.geste.indexOf('détendez'))
   })
 
   it('un La juste pincé alors que la corde 6 est choisie : on vérifie la corde avant de détendre', () => {
     const v = jugerCorde(frequence(45), corde(6))
     expect(v.titre).toBe('Stop !')
     expect(v.entendue?.numero).toBe(5)
-    expect(v.geste).toMatch(/^Arrêtez de tourner\. Vérifiez d'abord que vous pincez bien la corde 6, la plus grosse : j'entends la note de la corde 5\./)
-    expect(v.geste).toMatch(/touchez-la à l'écran/)
+    expect(v.geste).toMatch(/^Arrêtez de tourner et vérifiez que vous pincez bien la corde 6, la plus grosse\. Si c'est la corde 5, touchez-la à l'écran\./)
+    // Une guitare jamais accordée sonne entre deux cordes : la vérification vaut aussi un demi-ton sous la voisine, ou à l'octave.
+    expect(jugerCorde(frequence(40 + 3.99), corde(6)).geste).toMatch(/Si c'est la corde 5/)
+    expect(jugerCorde(frequence(40 + 12), corde(6)).geste).toMatch(/^Arrêtez de tourner et vérifiez/)
+    // Court : tout le geste doit tenir à l'écran d'un petit téléphone (revue du lot 7).
+    for (const c of CORDES) for (const autre of CORDES) if (autre.midi > c.midi + 2) expect(jugerCorde(frequence(autre.midi), c).geste.length).toBeLessThanOrEqual(205)
   })
 
   it('trop haut sans tomber sur une autre corde : on détend, sans détour', () => {

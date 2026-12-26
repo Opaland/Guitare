@@ -18,6 +18,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'retain-on-failure',
+    // Le « jour » des séances est celui de l'appareil : les parcours se jouent à l'heure de Paris.
+    timezoneId: 'Europe/Paris',
     launchOptions: { executablePath },
   },
   projects:

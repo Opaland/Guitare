@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ACCORDS } from './core/accords'
 import { morceau } from './core/morceaux'
 import { annonceDeSeance, lireJourDeSeance, lireSeancesFaites } from './core/seances'
@@ -19,6 +20,20 @@ const TUILES: Tuile[] = [
 
 export function App() {
   const route = useRoute()
+  // L'application reste souvent ouverte d'un jour à l'autre : à chaque retour au
+  // premier plan on redessine, pour que « à demain » cède la place à la séance suivante.
+  const [, setReprise] = useState(0)
+  useEffect(() => {
+    const reprendre = () => {
+      if (!document.hidden) setReprise((n) => n + 1)
+    }
+    document.addEventListener('visibilitychange', reprendre)
+    window.addEventListener('focus', reprendre)
+    return () => {
+      document.removeEventListener('visibilitychange', reprendre)
+      window.removeEventListener('focus', reprendre)
+    }
+  }, [])
   if (route === 'guitare') return <Accordeur />
   if (route === 'piano' || route === 'piano/controle') return <Piano mode={route === 'piano' ? 'note' : 'controle'} />
   if (route === 'accords' || route.startsWith('accords/')) {
@@ -33,7 +48,9 @@ export function App() {
   }
   if (route === 'parents' || route.startsWith('parents/')) {
     const [, ancre, numero] = route.split('/')
-    return <Parents key={route} ancre={ancre === 'seance' ? undefined : ancre} seance={ancre === 'seance' ? Number(numero) : undefined} />
+    // « parents/gommettes/5 » : « Voir où coller » depuis la séance 5 ouverte à la demande — elle reste au-dessus des gommettes.
+    const seance = numero !== undefined && /^[1-8]$/.test(numero) ? Number(numero) : undefined
+    return <Parents key={route} ancre={ancre === 'seance' ? undefined : ancre} seance={seance} />
   }
   return <Accueil tuiles={TUILES} parents={annonceDeSeance(lireSeancesFaites(), lireJourDeSeance(), new Date())} />
 }

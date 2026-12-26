@@ -96,7 +96,7 @@ describe('séance du jour', () => {
   it('l’accueil annonce « à demain » le jour même, la séance suivante le lendemain', () => {
     const jour = new Date(2026, 11, 27, 18)
     expect(annonceDeSeance([], null, jour)).toBe('Séance du jour (5 minutes) : n° 1, Coucou !')
-    expect(annonceDeSeance([1], '2026-12-27', jour)).toBe('Séance du jour : c’est fait, à demain ! Ensuite : n° 2, Les gommettes')
+    expect(annonceDeSeance([1], '2026-12-27', jour)).toBe('Séance faite, à demain ! Ensuite : n° 2, Les gommettes')
     expect(annonceDeSeance([1], '2026-12-27', new Date(2026, 11, 28, 8))).toBe('Séance du jour (5 minutes) : n° 2, Les gommettes')
     expect(annonceDeSeance([1, 2, 3, 4, 5, 6, 7, 8], '2026-12-27', jour)).toMatch(/^Les huit séances sont faites/)
   })
@@ -111,5 +111,19 @@ describe('séance du jour', () => {
     expect(lireJourDeSeance(s)).toBeNull()
     s.setItem('doremi.seance-jour', 'hier')
     expect(lireJourDeSeance(s)).toBeNull()
+  })
+
+  it('le jour est celui de l’appareil, pas le temps universel (tests joués à l’heure de Paris)', () => {
+    expect(new Date(2026, 11, 27, 0, 30).getTimezoneOffset()).toBe(-60)
+    // 0 h 30 à Paris le 27 : encore le 26 en temps universel.
+    expect(jourLocal(new Date('2026-12-26T23:30:00Z'))).toBe('2026-12-27')
+    expect(seanceFaiteAujourdhui('2026-12-26', new Date('2026-12-26T23:30:00Z'))).toBe(false)
+  })
+
+  it('un stockage qui refuse (navigation privée) ne casse rien', () => {
+    const refus = { getItem: () => { throw new Error('refus') }, setItem: () => { throw new Error('refus') }, removeItem: () => { throw new Error('refus') } }
+    expect(lireJourDeSeance(refus)).toBeNull()
+    expect(() => noterJourDeSeance('2026-12-27', refus)).not.toThrow()
+    expect(() => noterJourDeSeance(null, refus)).not.toThrow()
   })
 })

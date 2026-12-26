@@ -170,7 +170,7 @@ export function annonceDeSeance(faites: readonly number[], jourDeSeance: string 
   if (faites.length === SEANCES.length) return 'Les huit séances sont faites : gommettes, conseils, nouveautés'
   const s = seanceDuJour(faites)
   return seanceFaiteAujourdhui(jourDeSeance, aujourdhui)
-    ? `Séance du jour : c’est fait, à demain ! Ensuite : n° ${s.numero}, ${s.titre}`
+    ? `Séance faite, à demain ! Ensuite : n° ${s.numero}, ${s.titre}`
     : `Séance du jour (5 minutes) : n° ${s.numero}, ${s.titre}`
 }
 

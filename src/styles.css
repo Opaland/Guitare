@@ -32,10 +32,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .entete h1 { font-size: 1.5rem; line-height: 1.2; }
 .retour { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--carte); border: 2px solid var(--trait); }
 
-.banniere { text-align: center; padding: 20px 0 4px; display: grid; gap: 6px; }
-.banniere h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); letter-spacing: -0.02em; }
-.banniere p { color: var(--encre-douce); font-size: 1.05rem; }
-.arc { display: flex; justify-content: center; gap: 6px; height: 64px; }
+/* La bannière reste petite, même quand le texte est agrandi : la séance du jour et une tuile doivent tenir sous elle. */
+.banniere { text-align: center; padding: 12px 0 0; display: grid; gap: 4px; }
+.banniere h1 { font-size: min(2.6rem, 8vw, 2.4em); letter-spacing: -0.02em; }
+.devise { text-align: center; color: var(--encre-douce); font-size: 1.05rem; }
+.arc { display: flex; justify-content: center; gap: 6px; height: 56px; font-size: 16px; }
 .arc span { display: block; }
 
 .pastille { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.12s, opacity 0.2s; }
