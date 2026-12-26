@@ -14,6 +14,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Accords : le Fa est dessiné avec son doigt couché sur deux cordes.
 - Accords : la ronde sonne au diapason de votre clavier si la guitare a été accordée dessus.
 - Coin des parents : « Tout remettre à zéro » efface les étoiles et les séances cochées.
+- iPhone : le micro démarre plus sûrement quand on passe d'un écran d'écoute à un autre.
 
 ## [0.5.0] — 2026-12-26 — Les accords magiques et les séances
 

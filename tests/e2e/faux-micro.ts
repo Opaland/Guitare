@@ -21,7 +21,7 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
   await page.addInitScript((partitionJouee) => {
     navigator.mediaDevices.getUserMedia = async () => {
       const contexte = new AudioContext()
-      await contexte.resume()
+      void contexte.resume()
       const sortie = contexte.createMediaStreamDestination()
       for (const note of partitionJouee) {
         const debut = contexte.currentTime + 0.1 + note.debut

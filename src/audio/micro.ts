@@ -74,17 +74,22 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       return
     }
     setEtat('demande')
+    // Le contexte audio est créé tout de suite, pendant le geste de l'utilisateur :
+    // sur iPhone, un contexte créé après l'attente du micro peut rester suspendu.
+    // On ne l'attend pas non plus : il démarre dès que le micro est accordé.
+    const contexte = new AudioContext()
+    void contexte.resume().catch(() => undefined)
     let flux: MediaStream
     try {
       // Sans les traitements « téléphone » : ils déforment la note d'un instrument.
       flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (erreur) {
+      void contexte.close()
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
       return
     }
-    const contexte = new AudioContext()
-    if (contexte.state === 'suspended') await contexte.resume().catch(() => undefined)
+    if (contexte.state === 'suspended') void contexte.resume().catch(() => undefined)
     const analyseur = contexte.createAnalyser()
     analyseur.fftSize = contexte.sampleRate > 50000 ? 8192 : 4096
     contexte.createMediaStreamSource(flux).connect(analyseur)
