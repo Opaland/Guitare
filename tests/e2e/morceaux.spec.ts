@@ -73,6 +73,9 @@ test('à la guitare : on touche les cordes à l’écran, la grosse puis la fine
   // Six cordes dessinées, comme sur la guitare ; seules les deux du morceau se touchent.
   await expect(cordes.locator('.fil')).toHaveCount(6)
   await expect(cordes.getByRole('button')).toHaveCount(2)
+  // Les quatre autres sont plus fines : elles ne prennent pas la place d'une corde à toucher.
+  for (const muette of await cordes.locator('.fil.muet').all()) expect((await muette.boundingBox())!.height).toBeLessThanOrEqual(24)
+  await expect(cordes.locator('.fil.muet')).toHaveCount(4)
   // La petite corde de Mi ne vaut pas pour la grosse.
   await cordes.getByRole('button', { name: /^Corde 1, Mi/ }).click()
   await expect(active(page)).toHaveAccessibleName('Mi grave, jaune')
@@ -99,19 +102,31 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
 for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
-  test(`petit téléphone (${largeur} × ${hauteur}) : sur les huit morceaux, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+  test(`petit téléphone (${largeur} × ${hauteur}) : sur les huit morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+    test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const id of MORCEAUX) {
       await page.goto(`./#/morceaux/${id}`)
       await page.locator('h1').waitFor()
       const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
-      await expect(cible, id).toHaveCount(1)
-      await expect(active(page), `${id} : la note`).toBeInViewport({ ratio: 1 })
-      await expect(cible, `${id} : la cible`).toBeInViewport({ ratio: 1 })
-      expect(await page.evaluate(() => window.scrollY), id).toBe(0)
-      const b = (await cible.boundingBox())!
-      expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(48)
-      expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
+      const bravo = page.getByTestId('bravo')
+      let pas = 0
+      for (; pas < 100 && !(await bravo.isVisible()); pas++) {
+        const ou = `${id}, note ${pas + 1}`
+        await expect(cible, ou).toHaveCount(1)
+        await expect(active(page), `${ou} : la note`).toBeInViewport({ ratio: 1 })
+        await expect(cible, `${ou} : la cible`).toBeInViewport({ ratio: 1 })
+        expect(await page.evaluate(() => window.scrollY), ou).toBe(0)
+        const b = (await cible.boundingBox())!
+        expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(48)
+        expect(Math.max(b.width, b.height), ou).toBeGreaterThanOrEqual(64)
+        const avant = await active(page).evaluate((e) => e.parentElement!.innerHTML)
+        await cible.click()
+        // La partition a bougé (note suivante) ou le morceau est fini.
+        await expect.poll(async () => (await bravo.isVisible()) || (await active(page).evaluate((e) => e.parentElement!.innerHTML).catch(() => '')) !== avant, { message: ou }).toBe(true)
+      }
+      expect(pas, `${id} : joué jusqu’au bout`).toBeGreaterThan(3)
+      await expect(bravo, id).toBeVisible()
     }
   })
 }
@@ -141,10 +156,18 @@ test('l’instrument ne bouge pas sous le doigt entre la première et la derniè
   await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
 })
 
-test('micro ouvert mais muet sur un morceau : le geste « Réessayer » existe et se voit', async ({ page }) => {
+test('micro ouvert mais muet sur un morceau : le geste « Réessayer » existe, se voit, et relance l’écoute', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.addInitScript(() => {
-    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get: () => 0 })
+    const vrai = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!
+    const w = window as unknown as { gele: boolean }
+    w.gele = true
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', {
+      configurable: true,
+      get(this: BaseAudioContext) {
+        return w.gele ? 0 : (vrai.get!.call(this) as number)
+      },
+    })
   })
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
@@ -152,6 +175,10 @@ test('micro ouvert mais muet sur un morceau : le geste « Réessayer » existe e
   const reessayer = page.getByRole('alert').getByRole('button', { name: 'Réessayer' })
   await expect(reessayer).toBeVisible({ timeout: 8000 })
   await expect(reessayer).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => ((window as unknown as { gele: boolean }).gele = false))
+  await reessayer.click()
+  await expect(page.getByText(/^J'écoute/)).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('quitter un morceau rend le micro', async ({ page }) => {

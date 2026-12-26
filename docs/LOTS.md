@@ -48,7 +48,14 @@ Tout ce qui était noté ici est devenu une issue :
 - Échec constant du job WebKit → #9, élucidé au lot 6 : le faux micro des
   tests était posé sur `navigator.mediaDevices`, que WebKit recrée en cours de
   page ; le vrai micro répondait « refusé ». L'application n'y était pour
-  rien. Le job WebKit est désormais exigé.
+  rien. Le job WebKit n'est plus « informatif » : son échec rend le run rouge,
+  et la consigne de fusion l'exige vert (aucune protection de branche ne
+  l'impose).
+- Dettes du lot 6 (vérification des tests, 26/12/2026) : la pose du faux micro
+  sur le prototype n'est prouvée que par le job WebKit de la CI ; l'alerte
+  « rien n'arrive » n'a pas de parcours sur l'écran du piano ; un refus du
+  micro arrivé après qu'on a quitté l'écran n'a pas de test ; rien de tout
+  cela n'a été vu sur un vrai iPhone → #43.
 - PR Dependabot #1 et #2 : fusionnées le 26/12/2026.
 
 Écarté par l'étude, sans issue : `AudioWorklet`, détection par réseau de

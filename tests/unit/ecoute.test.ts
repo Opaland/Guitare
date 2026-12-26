@@ -20,6 +20,10 @@ describe('surveillance du contexte audio', () => {
     expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE, tempsAuDepart: 42, temps: 42 })).toBe(true)
   })
 
+  it('une horloge qui recule (contexte recréé par le téléphone) ne vaut pas un progrès', () => {
+    expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE, tempsAuDepart: 42, temps: 0 })).toBe(true)
+  })
+
   it('le délai laisse le temps de pincer une corde, sans faire attendre plus de cinq secondes', () => {
     expect(DELAI_DE_MISE_EN_ROUTE).toBeGreaterThanOrEqual(2000)
     expect(DELAI_DE_MISE_EN_ROUTE).toBeLessThanOrEqual(5000)
@@ -30,5 +34,7 @@ describe('surveillance du contexte audio', () => {
     expect(aReprendre('interrupted')).toBe(true)
     expect(aReprendre('running')).toBe(false)
     expect(aReprendre('closed')).toBe(false)
+    // Un état que le navigateur inventerait demain : tout ce qui ne tourne pas se reprend.
+    expect(aReprendre('autre' as AudioContextState)).toBe(true)
   })
 })
