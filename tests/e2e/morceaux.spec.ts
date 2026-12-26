@@ -70,7 +70,9 @@ test('sur le vrai clavier : le micro suit l’enfant, note répétée comprise, 
 test('à la guitare : on touche les cordes à l’écran, la grosse puis la fine', async ({ page }) => {
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   const cordes = page.getByRole('group', { name: 'Les cordes de la guitare' })
-  await expect(cordes.getByRole('button')).toHaveCount(6)
+  // Six cordes dessinées, comme sur la guitare ; seules les deux du morceau se touchent.
+  await expect(cordes.locator('.fil')).toHaveCount(6)
+  await expect(cordes.getByRole('button')).toHaveCount(2)
   // La petite corde de Mi ne vaut pas pour la grosse.
   await cordes.getByRole('button', { name: /^Corde 1, Mi/ }).click()
   await expect(active(page)).toHaveAccessibleName('Mi grave, jaune')
@@ -93,6 +95,38 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
 })
+
+const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
+
+for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
+  test(`petit téléphone (${largeur} × ${hauteur}) : sur les huit morceaux, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    for (const id of MORCEAUX) {
+      await page.goto(`./#/morceaux/${id}`)
+      await page.locator('h1').waitFor()
+      const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
+      await expect(cible, id).toHaveCount(1)
+      await expect(active(page), `${id} : la note`).toBeInViewport({ ratio: 1 })
+      await expect(cible, `${id} : la cible`).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => window.scrollY), id).toBe(0)
+      const b = (await cible.boundingBox())!
+      expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(48)
+      expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
+    }
+  })
+}
+
+for (const [id, bouton] of [['coucou', 'Jouer sur le vrai clavier'], ['petit-train', 'Jouer sur la vraie guitare'], ['frere-jacques', 'Jouer sur le vrai clavier']] as const) {
+  test(`au vrai instrument (${id}) : la note à jouer est à l’écran dès que le micro écoute`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await fauxMicro(page, [])
+    await page.goto(`./#/morceaux/${id}`)
+    await page.getByRole('button', { name: bouton }).click()
+    await expect(page.getByText(/^J'écoute/)).toBeVisible()
+    await expect(active(page)).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('entendu')).toBeInViewport({ ratio: 1 })
+  })
+}
 
 test('quitter un morceau rend le micro', async ({ page }) => {
   await fauxMicro(page, [])

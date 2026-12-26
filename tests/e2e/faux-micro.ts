@@ -14,12 +14,15 @@ export interface NoteJouee {
 /**
  * Remplace le micro par un instrument de synthèse (fondamentale + harmoniques,
  * comme une corde) : la page croit entendre ces notes. Le flux est gardé dans
- * `window.fauxFlux` pour vérifier qu'il est bien rendu.
+ * `window.fauxFlux` pour vérifier qu'il est bien rendu. `retard` : millisecondes
+ * avant que le micro ne réponde.
  */
-export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
+export async function fauxMicro(page: Page, notes: NoteJouee[], retard = 0): Promise<void> {
   const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null }))
-  await page.addInitScript((partitionJouee) => {
+  await page.addInitScript(({ partitionJouee, attente }) => {
     const fabriquer = async () => {
+      // Un vrai micro met du temps à répondre (le parent lit la demande d'autorisation).
+      if (attente > 0) await new Promise((suite) => setTimeout(suite, attente))
       // Un seul contexte pour tout le test : un vrai micro n'en ouvre pas un par écoute.
       const w = window as unknown as { fauxContexte?: AudioContext }
       const contexte = (w.fauxContexte ??= new AudioContext())
@@ -58,7 +61,7 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
         ;(w.fauxErreurs ??= []).push(String(erreur))
         throw erreur
       })
-  }, partition)
+  }, { partitionJouee: partition, attente: retard })
 }
 
 export async function microRefuse(page: Page): Promise<void> {

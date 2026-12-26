@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { aReprendre, contexteFige, DELAI_DE_MISE_EN_ROUTE } from '../../src/core/ecoute'
+
+describe('surveillance du contexte audio', () => {
+  it('un contexte qui avance n’est jamais dit figé', () => {
+    expect(contexteFige({ ecoule: 10_000, tempsAuDepart: 3, temps: 3.01 })).toBe(false)
+  })
+
+  it('on laisse au contexte le temps de se mettre en route', () => {
+    expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE - 1, tempsAuDepart: 0, temps: 0 })).toBe(false)
+  })
+
+  it('passé le délai, un contexte qui n’a pas avancé est figé', () => {
+    expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE, tempsAuDepart: 12.5, temps: 12.5 })).toBe(true)
+    expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE + 500, tempsAuDepart: 0, temps: 0 })).toBe(true)
+  })
+
+  it('le délai laisse le temps de pincer une corde, sans faire attendre plus de cinq secondes', () => {
+    expect(DELAI_DE_MISE_EN_ROUTE).toBeGreaterThanOrEqual(2000)
+    expect(DELAI_DE_MISE_EN_ROUTE).toBeLessThanOrEqual(5000)
+  })
+
+  it('on reprend un contexte en pause ou interrompu (iPhone), pas un contexte qui tourne ni un contexte fermé', () => {
+    expect(aReprendre('suspended')).toBe(true)
+    expect(aReprendre('interrupted')).toBe(true)
+    expect(aReprendre('running')).toBe(false)
+    expect(aReprendre('closed')).toBe(false)
+  })
+})

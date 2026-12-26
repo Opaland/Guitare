@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { aReprendre, contexteFige } from '../core/ecoute'
 import { detecterHauteur, Lissage, type OptionsDeDetection } from '../core/hauteur'
 
-export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible'
+export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible' | 'muet'
+
+/** Les états où l'on explique une panne au lieu d'écouter. */
+export type Panne = Exclude<EtatMicro, 'arret' | 'demande' | 'ecoute'>
+
+export function estPanne(etat: EtatMicro): etat is Panne {
+  return etat !== 'arret' && etat !== 'demande' && etat !== 'ecoute'
+}
 
 export interface Ecoute {
   etat: EtatMicro
@@ -18,7 +26,7 @@ export interface Ecoute {
 }
 
 /** Ce qu'on dit à l'écran pour chaque état, sans jargon. */
-export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ecoute'>, { titre: string; aide: string }> = {
+export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string }> = {
   refuse: {
     titre: 'Le micro est refusé',
     aide: 'Pour écouter l’instrument, il faut autoriser le micro. Dans le navigateur : touchez le petit cadenas (ou « aA ») à côté de l’adresse en haut de l’écran, puis « Micro » et « Autoriser ». Si l’application est installée sur l’écran d’accueil : ouvrez les Réglages du téléphone, cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android), puis « Micro » et « Autoriser ». Revenez ensuite ici.',
@@ -26,6 +34,10 @@ export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ec
   absent: {
     titre: 'Pas de micro trouvé',
     aide: 'Cet appareil n’a pas de micro, ou il est utilisé par une autre application. Fermez les autres applications et réessayez.',
+  },
+  muet: {
+    titre: 'Le micro est ouvert, mais rien n’arrive',
+    aide: 'Le téléphone n’a pas remis le son en route (cela arrive après un appel ou un écran verrouillé). Touchez « Réessayer ». Si cela ne suffit pas, fermez complètement l’application puis rouvrez-la.',
   },
   indisponible: {
     titre: 'Le micro ne marche pas ici',
@@ -78,12 +90,20 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   const [mesure, setMesure] = useState<{ hz: number | null; volume: number; trame: number }>({ hz: null, volume: 0, trame: 0 })
   const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
+  // Change à chaque démarrage et à chaque arrêt : un démarrage qui revient du micro
+  // après qu'on a quitté l'écran se reconnaît périmé, et rend le micro (règle 5).
+  const tentative = useRef(0)
   const opt = useRef(options)
   opt.current = options
 
   const arreter = useCallback(() => {
+    tentative.current++
     const r = ressources.current
-    if (!r) return
+    if (!r) {
+      // Arrêt demandé pendant que le micro démarre : le bouton redevient libre tout de suite.
+      setEtat((etat) => (etat === 'demande' ? 'arret' : etat))
+      return
+    }
     ressources.current = null
     noter(`arrêt (contexte ${r.contexte.state})`)
     cancelAnimationFrame(r.boucle)
@@ -105,6 +125,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       setEtat('indisponible')
       return
     }
+    const moi = ++tentative.current
     setEtat('demande')
     // Le contexte audio est créé tout de suite, pendant le geste de l'utilisateur :
     // sur iPhone, un contexte créé après l'attente du micro peut rester suspendu.
@@ -112,7 +133,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     noter(contextePartage ? `démarrage (contexte existant, ${contextePartage.state})` : 'démarrage (premier contexte)')
     const contexte = (contextePartage ??= new AudioContext())
     noter(`contexte prêt (${contexte.state}, ${contexte.sampleRate} Hz)`)
-    void contexte.resume().then(
+    const reprise = contexte.resume().then(
       () => noter(`contexte repris (${contexte.state})`),
       (erreur: unknown) => noter(`reprise du contexte refusée — ${direErreur(erreur)}`),
     )
@@ -123,12 +144,21 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     } catch (erreur) {
       noter(`micro non obtenu — ${direErreur(erreur)}`)
       void contexte.suspend().catch(() => undefined)
+      if (moi !== tentative.current) return
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
       return
     }
     noter(`micro obtenu (${flux.getAudioTracks().length} piste, contexte ${contexte.state})`)
-    if (contexte.state === 'suspended') void contexte.resume().catch(() => undefined)
+    if (moi !== tentative.current) {
+      // On a quitté l'écran pendant la demande : le micro est rendu aussitôt.
+      noter('micro rendu : l’écran a été quitté pendant le démarrage')
+      flux.getTracks().forEach((piste) => piste.stop())
+      void reprise.then(() => contexte.suspend()).catch(() => undefined)
+      return
+    }
+    // En pause, ou « interrompu » sur iPhone (appel, écran verrouillé) : on reprend.
+    if (aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
     let analyseur: AnalyserNode
     let source: MediaStreamAudioSourceNode
     try {
@@ -148,6 +178,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     let derniere = 0
 
     const r: Ressources = { flux, contexte, source, boucle: 0 }
+    const debut = performance.now()
+    const tempsAuDepart = contexte.currentTime
     ressources.current = r
     // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
     void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
@@ -162,6 +194,16 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       r.boucle = requestAnimationFrame(tourner)
       if (maintenant - derniere < INTERVALLE) return
       derniere = maintenant
+      if (contexteFige({ ecoule: maintenant - debut, tempsAuDepart, temps: contexte.currentTime })) {
+        // Le contexte se dit peut-être en marche, mais n'avance pas : on n'entendrait jamais rien.
+        // On rend le micro, on jette ce contexte, et on le dit au lieu de rester muet.
+        noter(`contexte figé (${contexte.state}, t = ${contexte.currentTime.toFixed(2)} s) : micro rendu, contexte abandonné`)
+        arreter()
+        if (contextePartage === contexte) contextePartage = undefined
+        void contexte.close().catch(() => undefined)
+        setEtat('muet')
+        return
+      }
       if (maintenant < sourdeJusqua.current) {
         lissage.vider()
         setMesure((m) => ({ hz: null, volume: 0, trame: m.trame + 1 }))
@@ -175,7 +217,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.boucle = requestAnimationFrame(tourner)
     noter('écoute')
     setEtat('ecoute')
-  }, [])
+  }, [arreter])
 
   const sourdine = useCallback((ms: number) => {
     sourdeJusqua.current = performance.now() + ms
