@@ -142,10 +142,12 @@ function Seances() {
         </p>
         <ol className="etapes-seance">
           {montree.etapes.map((e) => (
+            // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
+            // pas de lien « Revenir à la séance » vers la page où l'on est déjà (revue globale, S4).
             <li key={e.texte}>
               <span>{e.texte}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={partirEnSeance}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? undefined : partirEnSeance}>
                   {e.bouton}
                 </a>
               )}
@@ -198,6 +200,10 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
             À la guitare, pincer une corde à vide est déjà de la musique. Appuyer sur une case en même temps vient souvent vers 5 ou 6 ans : les
             accords « à un doigt » sont là pour essayer, sans insister — posez le doigt pour lui si besoin.
           </li>
+          <li>Chantez le morceau avec lui avant de le jouer : une chanson qu'on a dans l'oreille se retrouve souvent mieux sous les doigts.</li>
+          <li>
+            Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux et laissez-le chercher la touche à l'oreille.
+          </li>
           <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
         </ul>
       </section>
@@ -211,6 +217,11 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
             <strong>Android :</strong> dans Chrome, menu ⋮, puis « Installer l'application ».
           </li>
         </ul>
+        <p>
+          <strong>Installez-la avant de commencer.</strong> Installée, l'application garde les étoiles et les séances cochées. Ouverte seulement
+          dans Safari, l'iPhone peut les effacer après une semaine sans visite — et l'application installée ne reprend pas celles gagnées dans
+          Safari.
+        </p>
         <p className="discret">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
       </section>
       <section className="carte" aria-labelledby="t-etoiles">

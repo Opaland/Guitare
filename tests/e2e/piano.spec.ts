@@ -1,4 +1,5 @@
 import { expect, test } from './banc'
+import { COULEURS } from '../../src/core/notes'
 import { fauxMicro, type NoteJouee } from './faux-micro'
 
 const BLANCHES = [60, 62, 64, 65, 67, 69, 71]
@@ -17,7 +18,12 @@ test('quelle note je joue : le La du diapason s’affiche juste, avec sa couleur
   await expect(note.getByRole('img', { name: 'La, violet' })).toBeVisible()
   await expect(note).toContainText('Juste')
   await expect(note).toContainText('La 3')
-  await expect(note).toContainText('440,0 Hz')
+  // Les chiffres sont rangés : rien à lire qu'un parent ne comprenne (revue globale, M2).
+  await expect(note.getByText(/440,0 Hz/)).toBeHidden()
+  await expect(note.locator('.detail')).toHaveText('La 3')
+  await note.getByText('Pour les curieux').click()
+  await expect(note.getByText('440,0 Hz · 0 centièmes de demi-ton')).toBeVisible()
+  expect((await note.getByText('Pour les curieux').boundingBox())!.height).toBeGreaterThanOrEqual(48)
 })
 
 test('quelle note je joue : une touche 40 centièmes trop haut est dite « trop haut »', async ({ page }) => {
@@ -57,7 +63,10 @@ test('contrôle : clavier 30 centièmes trop haut → on accorde la guitare dess
   await expect(page.getByText('Guitare accordée sur votre clavier')).toBeVisible()
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await expect(page.getByTestId('verdict')).toBeVisible()
-  await expect(page.getByText(/La à 447,\d Hz/)).toBeVisible()
+  await expect(page.getByText(/qui sonne un peu plus haut que la normale/)).toBeVisible()
+  await expect(page.getByText(/à 447,\d Hz au lieu de 440/)).toBeHidden()
+  await page.getByText('Pour les curieux').click()
+  await expect(page.getByText(/Le La de votre clavier est à 447,\d Hz au lieu de 440/)).toBeVisible()
   await page.getByRole('button', { name: 'Revenir à l\'accord normal' }).click()
   await expect(page.getByText('Guitare accordée sur votre clavier')).toHaveCount(0)
 })
@@ -67,6 +76,14 @@ test('contrôle : clavier transposé d’un ton → l’écran demande confirmat
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await expect(page.getByTestId('consigne')).toContainText('J\'entends un Ré')
+  // La touche à appuyer est « entourée » : ni le mot « jaune », ni la couleur d'une note (revue globale, C4).
+  await expect(page.getByTestId('consigne')).toContainText('la touche entourée à l\'écran')
+  await expect(page.getByTestId('consigne')).not.toContainText(/jaune/i)
+  const fond = await page.locator('.clavier .touche.en-avant').first().evaluate((e) => getComputedStyle(e).backgroundColor)
+  const notes = await page.evaluate((couleurs: string[]) => couleurs.map((c) => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v }), Object.values(COULEURS).map((c) => c.fond))
+  expect(notes.length).toBeGreaterThanOrEqual(7)
+  expect(notes).not.toContain(fond)
+  expect(fond).not.toBe('rgb(255, 255, 255)')
   // On confirme à chaque touche : le faux clavier sonne toujours un ton plus haut.
   const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
   await confirmer.click()

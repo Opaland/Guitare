@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cordeLaPlusProche, CORDES, jugerCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
+import { cordeLaPlusProche, CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
 import { frequence, nom } from '../../src/core/notes'
 
 const corde = (n: number) => CORDES.find((c) => c.numero === n)!
@@ -135,5 +135,24 @@ describe('aiguille', () => {
     expect(positionAiguille(-30)).toBe(-0.5)
     expect(positionAiguille(400)).toBe(1)
     expect(positionAiguille(-400)).toBe(-1)
+  })
+
+  it('près de la note aussi, le geste dit quoi faire si l’aiguille ne bouge pas (revue globale, C3)', () => {
+    const c = corde(4)
+    for (const cents of [-45, -15, 15, 45]) {
+      const v = jugerCorde(frequence(c.midi + cents / 100), c)
+      expect(['presque-grave', 'presque-aigu', 'trop-grave', 'trop-aigu'], `${cents}`).toContain(v.etat)
+      expect(v.geste, `${cents} centièmes`).toMatch(/Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique\.$/)
+      // Court : le geste tient à l'écran d'un petit téléphone.
+      expect(v.geste.length, `${cents} centièmes`).toBeLessThanOrEqual(205)
+    }
+    // Juste : on ne touche plus, rien à ajouter.
+    expect(jugerCorde(frequence(c.midi), c).geste).not.toMatch(/mécanique/)
+  })
+
+  it('cordes neuves : une à deux semaines, et un tour avant chaque séance (étude, E25)', () => {
+    expect(CORDES_NEUVES).toMatch(/une à deux semaines/)
+    expect(CORDES_NEUVES).toMatch(/avant chaque séance/)
+    expect(CORDES_NEUVES).not.toMatch(/plusieurs jours/)
   })
 })

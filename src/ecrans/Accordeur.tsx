@@ -5,7 +5,7 @@ import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { CORDES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
+import { CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { ecrireLa, lireLa } from '../core/reglages'
 
@@ -93,8 +93,12 @@ export function Accordeur() {
       {la !== LA_REFERENCE && (
         <section className="carte alerte">
           <p>
-            <strong>Guitare accordée sur votre clavier</strong> (La à {la.toFixed(1).replace('.', ',')} Hz au lieu de 440).
+            <strong>Guitare accordée sur votre clavier</strong>, qui sonne un peu plus {la > LA_REFERENCE ? 'haut' : 'bas'} que la normale.
           </p>
+          <details className="curieux">
+            <summary>Pour les curieux</summary>
+            <p>Le La de votre clavier est à {la.toFixed(1).replace('.', ',')} Hz au lieu de 440.</p>
+          </details>
           <div className="boutons">
             <button
               className="bouton secondaire"
@@ -173,7 +177,7 @@ export function Accordeur() {
         {toutEstJuste ? (
           <section className="carte reussite" role="status">
             <h2>La guitare est accordée</h2>
-            <p>Les six cordes sont justes. Des cordes neuves se détendent pendant plusieurs jours : refaites un tour avant chaque séance.</p>
+            <p>Les six cordes sont justes. {CORDES_NEUVES}</p>
           </section>
         ) : (
           <div className="boutons">

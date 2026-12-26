@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.9.1] — 2026-12-27 — Des mots plus clairs
+
+- Accordeur : près de la note aussi, l'écran dit quoi faire si l'aiguille ne bouge pas — arrêtez, ce n'est pas la bonne mécanique.
+- Accordeur : des cordes neuves se détendent pendant une à deux semaines ; les séances avec la guitare rappellent de l'accorder juste avant.
+- Accords à la guitare : pour le Fa et le La mineur, c'est vous qui posez les doigts. Un seul doigt, il peut essayer.
+- Séances : la gommette de l'ours (jaune, avec deux oreilles) est annoncée à la séance 3, là où elle sert.
+- Contrôle du clavier : la touche à appuyer est « entourée », sans emprunter le jaune du Mi.
+- Les chiffres (Hz, centièmes) sont rangés sous « Pour les curieux » ; plus de mots techniques dans les messages du micro.
+- Coin des parents : chanter le morceau avant de le jouer, retirer les gommettes peu à peu, et installer l'application avant de commencer pour qu'elle garde les étoiles.
+
 ## [0.9.0] — 2026-12-27 — Un signe par note, et la grosse corde mieux entendue
 
 - Chaque note a maintenant un signe en plus de sa couleur (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes : utile si votre enfant confond des couleurs. Vous pouvez le dessiner au feutre sur les gommettes.

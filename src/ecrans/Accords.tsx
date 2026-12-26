@@ -4,7 +4,7 @@ import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { accord, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
+import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
 import { couleur, nom, rang } from '../core/notes'
 import { lireLa } from '../core/reglages'
 
@@ -137,7 +137,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
                 ? `L'enfant appuie sur la touche ${teinte.nom} : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
-                ? `Il gratte seulement les trois cordes fines, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`
+                ? consigneEnfant(a)
                 : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
           </p>
         </div>

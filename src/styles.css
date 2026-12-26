@@ -129,8 +129,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.blanche { height: 100%; background: #fff; border-radius: 0 0 10px 10px; padding-bottom: 8px; }
 .touche.blanche + .touche.blanche, .touche.noire + .touche.blanche { margin-left: 0; }
 .touche.noire { height: 58%; background: var(--encre); border-radius: 0 0 6px 6px; z-index: 1; }
-.touche.blanche.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 4px var(--encre); }
-.touche.noire.en-avant { background: #8a6d00; }
+/* Ni jaune ni aucune couleur de note : la touche montrée est entourée, sur un gris sable (revue globale, C4). */
+.touche.blanche.en-avant { background: #ebe6da; box-shadow: inset 0 0 0 5px var(--encre); }
+.touche.noire.en-avant { background: #6b6558; box-shadow: inset 0 0 0 3px #fff; }
 button.touche:active { filter: brightness(0.9); }
 .touche.traversee { pointer-events: none; }
 .gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.66rem; line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
@@ -172,7 +173,7 @@ button.touche:active { filter: brightness(0.9); }
 .fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
 .fil.muet { height: 18px; }
 .fil.muet .fil-trait { opacity: 0.4; }
-.fil.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; }
+.fil.en-avant { background: #ebe6da; box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; }
 .fil:active .fil-trait { background: var(--encre); }
 
 .oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
@@ -232,3 +233,8 @@ button.onglet { font-weight: 700; }
 .manche:not(:has(button)) .fil.muet { height: 10px; }
 .manche:not(:has(button)) .fil .gommette { width: 36px; font-size: 0.6rem; }
 .clavier:not(:has(button)) { height: 132px; }
+
+/* —— Pour les curieux : les chiffres, rangés —— */
+.curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }
+.curieux summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: underline; }
+.curieux p { margin: 0 0 8px; }

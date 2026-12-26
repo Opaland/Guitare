@@ -166,3 +166,46 @@ for (const largeur of [360, 320]) {
     }
   })
 }
+
+// —— Lot 9 : textes ——
+
+test('conseils : chanter d’abord, et retirer les gommettes peu à peu (étude, E4 à E12)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await expect(page.getByText(/Chantez le morceau avec lui avant de le jouer/)).toBeVisible()
+  await expect(page.getByText(/Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux/)).toBeVisible()
+})
+
+test('installer : dit que l’installation garde les étoiles, et d’installer avant de commencer (étude, S4, S5)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const carte = page.locator('section', { has: page.getByRole('heading', { name: 'Sur l\'écran d\'accueil du téléphone' }) })
+  await expect(carte).toContainText('Installez-la avant de commencer.')
+  await expect(carte).toContainText('garde les étoiles et les séances cochées')
+  await expect(carte).toContainText('après une semaine sans visite')
+})
+
+test('« Voir où coller » depuis la séance : on reste au coin des parents, sans lien « Revenir à la séance » vers la page où l’on est (revue globale, S4)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1]'))
+  await page.reload()
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('n° 2 sur 8')
+  await seance.getByRole('link', { name: 'Voir où coller' }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(0)
+  // La séance est sur cette même page : on y remonte d'un geste.
+  await expect(seance).toContainText('n° 2 sur 8')
+  // Et depuis un morceau, le lien ramène bien à la séance.
+  await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
+  await expect(seance).toContainText('n° 2 sur 8')
+})
+
+test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue globale, Cl2)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2]'))
+  await page.reload()
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('n° 3 sur 8')
+  await expect(seance).toContainText('deux gommettes jaunes : sur l’une, dessinez deux oreilles')
+  await expect(seance.getByRole('link', { name: 'Voir où coller' })).toBeVisible()
+})

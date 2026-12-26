@@ -29,6 +29,11 @@ de personas dans `docs/revues/`.
   d'accueil ».
 - **Android** : ouvrir dans Chrome → menu ⋮ → « Installer l'application ».
 
+Mieux vaut installer avant de commencer : installée, l'application garde les
+étoiles et les séances cochées. Ouverte seulement dans Safari, l'iPhone peut
+les effacer après une semaine sans visite, et l'application installée ne
+reprend pas celles gagnées dans Safari.
+
 Le micro n'est utilisé que pour écouter la note jouée, sur l'appareil :
 rien n'est enregistré ni envoyé.
 

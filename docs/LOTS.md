@@ -16,7 +16,8 @@ suivant ; le reste est noté ici.
 | 6 bis | Régression du lot 6 trouvée par sa revue : l'alerte de micro faisait sauter la page sur un morceau — issue #46 ; revue : `docs/revues/lot-6.md` | livré |
 | 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | livré |
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
-| 9 | Détails d'écran et de texte — issues #24 à #39, #47 à #52 | à faire |
+| 9a | Détails de texte — issues #24, #25, #29, #31, #32, #35, #37, #38, #39 | livré |
+| 9b | Détails d'écran — issues #26 à #28, #30, #33, #34, #36, #47 à #52 | à faire |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
 | 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
