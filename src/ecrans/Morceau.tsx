@@ -1,33 +1,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MESSAGES_MICRO, useEcoute } from '../audio/micro'
-import { jouerNote } from '../audio/synthe'
+import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, nom, rang } from '../core/notes'
+import { couleur, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile } from '../core/progres'
 import { lireLa } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
-function Ronde({ midi, temps, etat }: { midi: number; temps: number; etat: 'faite' | 'active' | 'attente' }) {
+/** La grosse corde de Mi est « l'ours » : même couleur que la petite, mais avec deux oreilles. */
+const estOurs = (midi: number) => midi < 52
+
+function Ronde({ midi, temps, etat, echelle }: { midi: number; temps: number; etat: 'faite' | 'active' | 'attente'; echelle: number }) {
   const c = couleur(midi)
-  const base = midi < 52 ? 66 : 56
-  const hauteur = temps < 1 ? base * 0.72 : base
+  const hauteur = largeurRonde(midi, 1) * echelle * (temps < 1 ? 0.72 : 1)
   return (
     <span
-      className={`ronde ronde-${etat}`}
-      style={{ background: c.fond, color: c.texte, height: hauteur, width: temps >= 2 ? hauteur * (temps >= 4 ? 2.4 : 1.7) : hauteur, fontSize: hauteur * 0.32 }}
+      className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
+      style={{ background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(11, hauteur * 0.32) }}
       role="img"
-      aria-label={`${nom(midi)}, ${c.nom}${temps >= 2 ? ', longue' : temps < 1 ? ', courte' : ''}`}
+      aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps < 1 ? ', courte' : ''}`}
       aria-current={etat === 'active' ? 'step' : undefined}
     >
       {nom(midi)}
     </span>
   )
 }
+
+const ECART = 12
+/** Largeur d'un rond à l'échelle 1 : plus gros pour l'ours, allongé pour une note longue, plus petit pour une courte. */
+function largeurRonde(midi: number, temps: number): number {
+  const base = estOurs(midi) ? 66 : 56
+  return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps < 1 ? base * 0.72 : base
+}
+
+/** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */
+function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288): number {
+  const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
+  return Math.min(1, disponible / besoin)
+}
+
+/** Au-delà de quatre lignes, on ne montre que la ligne en cours et la suivante. */
+const LIGNES_VISIBLES = 4
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
 function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer: (midi: number) => void }) {
@@ -40,11 +58,11 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
           <button
             key={c.numero}
             className={`fil${enAvant === c.midi ? ' en-avant' : ''}${utile ? '' : ' muet'}`}
-            aria-label={`Corde ${c.numero}, ${nom(c.midi)}, ${teinte.nom}`}
+            aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`}
             onPointerDown={() => onJouer(c.midi)}
           >
             {utile && (
-              <span className="gommette" style={{ background: teinte.fond, color: teinte.texte }}>
+              <span className={`gommette${estOurs(c.midi) ? ' ours' : ''}`} style={{ background: teinte.fond, color: teinte.texte }}>
                 {nom(c.midi)}
               </span>
             )}
@@ -59,7 +77,7 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
 export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
-  const suivi = useRef(new Suivi(notes.map((n) => n.midi), la))
+  const suivi = useRef(new Suivi(notes.map((n) => n.midi), la, morceau.instrument === 'guitare'))
   const [position, setPosition] = useState(0)
   const [lecture, setLecture] = useState<number | null>(null)
   const [etoiles, setEtoiles] = useState<number | null>(null)
@@ -73,8 +91,11 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const arreterLecture = useCallback(() => {
     minuteurs.current.forEach((m) => window.clearTimeout(m))
     minuteurs.current = []
+    // « Stop » coupe vraiment le son, et le micro réentend tout de suite (revue du lot 3).
+    couperLeSon()
+    sourdine(0)
     setLecture(null)
-  }, [])
+  }, [sourdine])
   useEffect(() => arreterLecture, [arreterLecture])
 
   const avancer = useCallback(() => {
@@ -121,26 +142,50 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
       minuteurs.current.push(window.setTimeout(() => setLecture(i), debut * 1000))
       debut += n.temps * temps
     })
-    minuteurs.current.push(window.setTimeout(() => setLecture(null), debut * 1000 + 200))
+    minuteurs.current.push(
+      window.setTimeout(() => {
+        minuteurs.current = []
+        setLecture(null)
+      }, debut * 1000 + 200),
+    )
     setLecture(-1)
   }
 
   const courante = lecture ?? position
   const attendue = lecture === null && !fini ? notes[position]! : null
   const prochain = suivant(morceau)
-  let rangNote = -1
+  const entendue = auMicro && ecoute.hz !== null ? noteLaPlusProche(ecoute.hz, la).midi : null
+
+  // Où commence chaque ligne, et laquelle est en cours.
+  const debuts = morceau.lignes.map((_, l) => morceau.lignes.slice(0, l).reduce((a, ligne) => a + ligne.length, 0))
+  const repere = Math.max(0, Math.min(courante, notes.length - 1))
+  const ligneEnCours = Math.max(0, debuts.filter((d) => d <= repere).length - 1)
+  const lignesFaites = debuts.filter((d, l) => position >= d + morceau.lignes[l]!.length).length
+  const longue = morceau.lignes.length > LIGNES_VISIBLES
+  const visibles = longue ? [ligneEnCours, ligneEnCours + 1].filter((l) => l < morceau.lignes.length) : morceau.lignes.map((_, l) => l)
 
   return (
     <Page titre={morceau.titre} retour="morceaux">
       <section className={`carte partition${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
-        {morceau.lignes.map((ligne, l) => (
-          <div className="ligne" key={l}>
-            {ligne.map((n) => {
-              rangNote++
-              return <Ronde key={rangNote} midi={n.midi} temps={n.temps} etat={rangNote < courante ? 'faite' : rangNote === courante ? 'active' : 'attente'} />
-            })}
-          </div>
-        ))}
+        {visibles.map((l) => {
+          const ligne = morceau.lignes[l]!
+          const echelle = echelleDeLigne(ligne)
+          return (
+            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelle }}>
+              {ligne.map((n, i) => {
+                const r = debuts[l]! + i
+                return <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+              })}
+            </div>
+          )
+        })}
+        {morceau.lignes.length > 1 && (
+          <p className="lignes-faites" role="img" aria-label={`${lignesFaites} ligne${lignesFaites > 1 ? 's' : ''} sur ${morceau.lignes.length}`}>
+            {morceau.lignes.map((_, l) => (
+              <Etoile key={l} taille={20} pleine={l < lignesFaites} />
+            ))}
+          </p>
+        )}
       </section>
 
       {fini ? (
@@ -156,11 +201,17 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           </p>
           <div className="boutons centre">
             <button className="bouton grand" onClick={recommencer}>
+              <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                <path d="M5 12a7 7 0 1 1 2.2 5.1M5 18v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
               Encore !
             </button>
             {prochain && (
               <a className="bouton grand secondaire" href={lien(`morceaux/${prochain.id}`)}>
                 Le suivant
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </a>
             )}
           </div>
@@ -172,6 +223,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               <span className="onde" aria-hidden="true" />
               <p>
                 <strong>J'écoute {morceau.instrument === 'guitare' ? 'la guitare' : 'le clavier'}.</strong> Joue la note entourée.
+              </p>
+              <p className="discret entendu" data-testid="entendu">
+                {entendue === null ? 'Pour le parent : je n’entends aucune note pour l’instant.' : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
               </p>
             </section>
           ) : morceau.instrument === 'clavier' ? (

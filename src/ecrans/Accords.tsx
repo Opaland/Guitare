@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
+import { Clavier } from '../composants/Clavier'
+import { Diagramme } from '../composants/Diagramme'
+import { Page } from '../composants/Page'
+import { Pastille } from '../composants/Pastille'
+import { accord, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
+import { couleur, nom, rang } from '../core/notes'
+
+type Instrument = 'clavier' | 'guitare'
+type Qui = 'enfant' | 'parent'
+
+/** Quatre temps par accord, à un tempo où un enfant a le temps de trouver sa touche. */
+const TEMPS = 0.85
+const TOUR = [...RONDE, 'mim'] as const
+
+function notesJouees(a: Accord, instrument: Instrument, qui: Qui): number[] {
+  if (instrument === 'guitare') return notesDuDoigte(qui === 'enfant' ? a.guitare.facile : a.guitare.complet)
+  return qui === 'enfant' ? [a.fondamentale] : [...a.clavier]
+}
+
+export function Accords() {
+  const [choisi, setChoisi] = useState<Accord['id']>('do')
+  const [instrument, setInstrument] = useState<Instrument>('clavier')
+  const [qui, setQui] = useState<Qui>('enfant')
+  const [ronde, setRonde] = useState(false)
+  const [battement, setBattement] = useState(0)
+  const minuteur = useRef<number | null>(null)
+  const a = accord(choisi)
+  const teinte = couleur(a.fondamentale)
+
+  const arreter = useCallback(() => {
+    if (minuteur.current !== null) window.clearInterval(minuteur.current)
+    minuteur.current = null
+    couperLeSon()
+    setRonde(false)
+  }, [])
+  useEffect(() => arreter, [arreter])
+
+  const sonner = (id: Accord['id']) => {
+    const x = accord(id)
+    // On entend toujours l'accord entier, quel que soit ce que l'enfant joue par-dessus.
+    jouerAccord(instrument === 'guitare' ? notesDuDoigte(x.guitare.complet) : [x.fondamentale - 12, ...x.clavier], TEMPS * 3.6, instrument === 'guitare' ? 'corde' : 'clavier')
+  }
+
+  const lancer = () => {
+    arreter()
+    let n = 0
+    const battre = () => {
+      const temps = n % 4
+      const id = RONDE[Math.floor(n / 4) % RONDE.length]!
+      if (temps === 0) {
+        setChoisi(id)
+        sonner(id)
+      }
+      setBattement(n)
+      n++
+    }
+    battre()
+    minuteur.current = window.setInterval(battre, TEMPS * 1000)
+    setRonde(true)
+  }
+
+  const choisir = (id: Accord['id']) => {
+    arreter()
+    setChoisi(id)
+    sonner(id)
+  }
+
+  const jouees = notesJouees(a, instrument, qui)
+  const doigte = qui === 'enfant' ? a.guitare.facile : a.guitare.complet
+
+  return (
+    <Page titre="Accords magiques">
+      <section className="carte" aria-labelledby="t-ronde">
+        <h2 id="t-ronde">La ronde magique</h2>
+        <div className="ronde-magique" role="group" aria-label="Les quatre accords magiques, dans l'ordre">
+          {TOUR.map((id) => {
+            const x = accord(id)
+            const c = couleur(x.fondamentale)
+            return (
+              <button
+                key={id}
+                className={`accord${id === choisi ? ' choisi' : ''}${id === 'mim' ? ' bonus' : ''}`}
+                style={{ background: c.fond, color: c.texte }}
+                aria-pressed={id === choisi}
+                aria-label={`${x.nomComplet}, ${c.nom}`}
+                onClick={() => choisir(id)}
+              >
+                {x.nom}
+              </button>
+            )
+          })}
+        </div>
+        <div className="boutons centre">
+          <button className="bouton grand" onClick={ronde ? arreter : lancer}>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+              {ronde ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M7 4l13 8-13 8z" fill="currentColor" />}
+            </svg>
+            {ronde ? 'Stop' : 'Faire tourner la ronde'}
+          </button>
+        </div>
+        {ronde && (
+          <p className="battements" aria-hidden="true">
+            {[0, 1, 2, 3].map((t) => (
+              <span key={t} className={battement % 4 === t ? 'bat' : ''} style={{ background: teinte.fond }} />
+            ))}
+          </p>
+        )}
+      </section>
+
+      <section className="carte chef" aria-live="polite" data-testid="chef">
+        <Pastille midi={a.fondamentale} taille={96} />
+        <div>
+          <p className="consigne">{a.nomComplet}</p>
+          <p>
+            {instrument === 'clavier'
+              ? qui === 'enfant'
+                ? `L'enfant appuie sur la touche ${teinte.nom} : c'est la note du chef.`
+                : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
+              : qui === 'enfant'
+                ? `Il gratte seulement les trois cordes fines, avec ${['aucun doigt', 'un doigt', 'deux doigts', 'trois doigts'][doigts(doigte)]} de l'autre main.`
+                : `L'accord complet, ${['aucun doigt', 'un doigt', 'deux doigts', 'trois doigts'][doigts(doigte)]}.`}
+          </p>
+        </div>
+      </section>
+
+      <div className="onglets" role="group" aria-label="Instrument">
+        {(['clavier', 'guitare'] as const).map((i) => (
+          <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => setInstrument(i)}>
+            {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
+          </button>
+        ))}
+      </div>
+      <div className="onglets" role="group" aria-label="Qui joue">
+        {(['enfant', 'parent'] as const).map((q) => (
+          <button key={q} className="onglet" aria-pressed={qui === q} onClick={() => setQui(q)}>
+            {q === 'enfant' ? 'Version enfant' : 'Version parent'}
+          </button>
+        ))}
+      </div>
+
+      {instrument === 'clavier' ? (
+        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1)} etiquette="Les touches de l'accord" />
+      ) : (
+        <div className="carte centre-diagramme">
+          <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
+          <p className="discret">
+            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette. Une croix = corde qu'on ne gratte pas.
+          </p>
+        </div>
+      )}
+
+      <section className="carte" aria-labelledby="t-conseil">
+        <h2 id="t-conseil">Pour le parent</h2>
+        <p>{instrument === 'guitare' ? a.conseil : 'Au clavier, les quatre accords se jouent sans déplacer la main. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'}</p>
+        <p className="discret">
+          Pourquoi « magiques » ? Do, Sol, La mineur, Fa, dans cet ordre et en boucle : ces quatre accords accompagnent des centaines de chansons.
+          Le Mi mineur, à droite, est le cadeau de la guitare : il se joue sans aucun doigt.
+        </p>
+      </section>
+    </Page>
+  )
+}

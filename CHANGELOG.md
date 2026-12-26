@@ -5,6 +5,17 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.5.0] — 2026-12-26 — Les accords magiques et les séances
+
+- Les accords magiques : Do, Sol, La mineur, Fa, plus le Mi mineur qui se joue sans aucun doigt à la guitare.
+- La ronde magique tourne toute seule : l'enfant joue une seule touche, celle de la couleur affichée.
+- Chaque accord en version enfant (une touche, ou trois cordes fines) et en version parent (trois touches, accord complet).
+- Huit séances de cinq minutes dans le coin des parents ; la séance du jour est annoncée dès l'accueil.
+- Morceaux : « Stop » coupe vraiment le son ; les longs morceaux montrent deux lignes à la fois ; une petite étoile par ligne terminée.
+- Morceaux : la grosse corde de Mi est « l'ours », avec deux oreilles ; au micro, elle ne se confond plus avec la petite.
+- Frère Jacques : « ding, dang, dong » descend au vrai Sol grave.
+- Sur le vrai instrument, une ligne dit au parent quelle note l'application entend.
+
 ## [0.4.0] — 2026-12-26 — Les morceaux en couleurs
 
 - Huit morceaux très courts à suivre en couleurs : cinq au clavier (de « Coucou ! » à « Frère Jacques »), trois à la guitare sur les cordes à vide.

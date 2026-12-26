@@ -17,7 +17,16 @@ export class Suivi {
   constructor(
     private readonly notes: readonly number[],
     private readonly la?: number,
+    /**
+     * Vrai à la guitare : la grosse corde de Mi et la fine ne sont pas la même
+     * note. Faux au clavier : n'importe quel Do fait l'affaire.
+     */
+    private readonly octaveExacte = false,
   ) {}
+
+  private cle(midi: number): number {
+    return this.octaveExacte ? Math.round(midi) : rang(midi)
+  }
 
   get fini(): boolean {
     return this.position >= this.notes.length
@@ -43,12 +52,12 @@ export class Suivi {
    */
   entendre(hz: number | null, volume: number): boolean {
     if (this.fini) return false
-    const attendue = rang(this.notes[this.position]!)
-    const entendue = hz === null ? null : rang(Math.round(midiDe(hz, this.la)))
+    const attendue = this.cle(this.notes[this.position]!)
+    const entendue = hz === null ? null : this.cle(Math.round(midiDe(hz, this.la)))
 
     if (!this.arme) {
       this.volumeBas = Math.min(this.volumeBas, volume)
-      const precedente = rang(this.notes[this.position - 1]!)
+      const precedente = this.cle(this.notes[this.position - 1]!)
       // On se réarme : silence, autre note, ou nouvelle attaque (le volume remonte nettement).
       if (entendue === null || entendue !== precedente || volume > Math.max(this.volumeBas * 1.8, 0.02)) this.arme = true
       // Une autre note que la précédente peut être tout de suite la bonne.

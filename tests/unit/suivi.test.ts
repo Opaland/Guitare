@@ -61,6 +61,16 @@ describe('suivre l’enfant qui joue', () => {
     expect(s.fini).toBe(true)
   })
 
+  it('à la guitare, la grosse corde de Mi et la fine ne se remplacent pas', () => {
+    const s = new Suivi([40, 64], undefined, true)
+    jouer(s, [64, 0.3, 4], [null, 0, 3])
+    expect(s.position).toBe(0)
+    jouer(s, [40, 0.3, 4], [null, 0, 3], [40, 0.3, 4])
+    expect(s.position).toBe(1)
+    jouer(s, [null, 0, 3], [64, 0.3, 4])
+    expect(s.fini).toBe(true)
+  })
+
   it('toucher l’écran avance aussi, et on peut recommencer', () => {
     const s = new Suivi([60, 62])
     s.avancer()

@@ -3,7 +3,8 @@
  *
  * Au clavier, tout tient sur six touches blanches voisines, du Do du milieu
  * au La : une main de 4 ans n'a pas à se déplacer, et un petit clavier
- * d'enfant les a toujours. À la guitare, seulement des cordes à vide : à
+ * d'enfant les a toujours. Seule exception, le « ding, dang, dong » de Frère
+ * Jacques descend au Sol grave — et l'application accepte l'autre Sol. À la guitare, seulement des cordes à vide : à
  * 4 ans, appuyer sur une case d'une main et pincer de l'autre viendra plus tard.
  *
  * Les mélodies « traditionnelles » sont du domaine public ; les « jeux » sont
@@ -103,9 +104,9 @@ export const MORCEAUX: readonly Morceau[] = [
     niveau: 5,
     origine: 'traditionnel',
     tempo: 84,
-    lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol do-', 'do sol do-'),
+    lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol0 do-', 'do sol0 do-'),
     pourLeParent:
-      'Le plus long : une ligne par jour suffit. Chaque ligne se joue deux fois. Dans la vraie chanson, le Sol de « ding, dang, dong » est celui d’en dessous ; ici on garde le Sol bleu pour ne pas déplacer la main.',
+      'Le plus long : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le Sol bleu habituel marche aussi.',
   },
   {
     id: 'grosse-voix-petite-voix',

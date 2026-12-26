@@ -47,10 +47,17 @@ describe('adaptés à 4 ans', () => {
     for (const m of MORCEAUX.filter((x) => x.instrument === 'clavier')) {
       for (const n of notesDe(m)) {
         expect(estTouchNoire(n.midi), m.id).toBe(false)
+        // Seule exception : le Sol grave de « ding, dang, dong » (revue du lot 3, Claire).
+        if (m.id === 'frere-jacques' && n.midi === 55) continue
         expect(n.midi, m.id).toBeGreaterThanOrEqual(60)
         expect(n.midi, m.id).toBeLessThanOrEqual(69)
       }
     }
+  })
+
+  it('Frère Jacques : « ding, dang, dong » descend au Sol grave, une quarte sous le Do', () => {
+    const fin = morceau('frere-jacques')!.lignes[7]!.map((n) => n.midi)
+    expect(fin).toEqual([60, 55, 60])
   })
 
   it('à la guitare : seulement des cordes à vide, rien à appuyer', () => {
