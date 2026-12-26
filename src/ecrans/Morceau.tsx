@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MESSAGES_MICRO, useEcoute } from '../audio/micro'
+import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
@@ -44,8 +44,11 @@ function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], dispo
   return Math.min(1, disponible / besoin)
 }
 
-/** Au-delà de quatre lignes, on ne montre que la ligne en cours et la suivante. */
-const LIGNES_VISIBLES = 4
+/**
+ * On ne montre que la ligne en cours et la suivante : au-delà, la note à jouer
+ * et l'instrument ne tiennent plus ensemble sur un petit téléphone (revue globale, P1).
+ */
+const LIGNES_VISIBLES = 2
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
 function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer: (midi: number) => void }) {
@@ -54,18 +57,25 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
       {CORDES.map((c) => {
         const teinte = couleur(c.midi)
         const utile = utiles.has(c.midi)
+        // Une corde que le morceau n'utilise pas reste dessinée, fine, pour reconnaître
+        // sa guitare — mais elle ne se touche pas et ne prend pas la place des autres.
+        if (!utile) {
+          return (
+            <span key={c.numero} className="fil muet" aria-hidden="true">
+              <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+            </span>
+          )
+        }
         return (
           <button
             key={c.numero}
-            className={`fil${enAvant === c.midi ? ' en-avant' : ''}${utile ? '' : ' muet'}`}
+            className={`fil${enAvant === c.midi ? ' en-avant' : ''}`}
             aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`}
             onPointerDown={() => onJouer(c.midi)}
           >
-            {utile && (
-              <span className={`gommette${estOurs(c.midi) ? ' ours' : ''}`} style={{ background: teinte.fond, color: teinte.texte }}>
-                {nom(c.midi)}
-              </span>
-            )}
+            <span className={`gommette${estOurs(c.midi) ? ' ours' : ''}`} style={{ background: teinte.fond, color: teinte.texte }}>
+              {nom(c.midi)}
+            </span>
             <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
           </button>
         )
@@ -113,6 +123,12 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
     if (!auMicro || lecture !== null) return
     if (suivi.current.entendre(ecoute.hz, ecoute.volume)) avancer()
   }, [ecoute.trame, ecoute.hz, ecoute.volume, auMicro, lecture, avancer])
+
+  // Le bouton « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
+  // micro écoute, on remonte pour que l'enfant voie la note à jouer (revue globale, P2).
+  useEffect(() => {
+    if (auMicro) window.scrollTo({ top: 0 })
+  }, [auMicro])
 
   const toucher = (midi: number) => {
     if (lecture !== null) return
@@ -162,7 +178,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const ligneEnCours = Math.max(0, debuts.filter((d) => d <= repere).length - 1)
   const lignesFaites = debuts.filter((d, l) => position >= d + morceau.lignes[l]!.length).length
   const longue = morceau.lignes.length > LIGNES_VISIBLES
-  const visibles = longue ? [ligneEnCours, ligneEnCours + 1].filter((l) => l < morceau.lignes.length) : morceau.lignes.map((_, l) => l)
+  // Toujours deux lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
+  const premiere = Math.min(ligneEnCours, morceau.lignes.length - LIGNES_VISIBLES)
+  const visibles = longue ? [premiere, premiere + 1] : morceau.lignes.map((_, l) => l)
 
   return (
     <Page titre={morceau.titre} retour="morceaux">
@@ -234,10 +252,15 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={toucher} />
           )}
 
-          {(ecoute.etat === 'refuse' || ecoute.etat === 'absent' || ecoute.etat === 'indisponible') && (
-            <section className="carte alerte" role="alert">
+          {estPanne(ecoute.etat) && (
+            <section className="carte alerte" role="alert" ref={(carte) => carte?.scrollIntoView({ block: 'nearest' })}>
               <h2>{MESSAGES_MICRO[ecoute.etat].titre}</h2>
               <p>{MESSAGES_MICRO[ecoute.etat].aide}</p>
+              <div className="boutons">
+                <button className="bouton" onClick={() => void ecoute.demarrer()}>
+                  Réessayer
+                </button>
+              </div>
             </section>
           )}
 

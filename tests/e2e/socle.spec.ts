@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './banc'
 
 test('l’accueil mène au coin des parents, et le retour ramène à l’accueil', async ({ page }) => {
   await page.goto('./')

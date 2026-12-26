@@ -161,6 +161,7 @@ button.touche:active { filter: brightness(0.9); }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
 .fil .gommette { width: 44px; flex: none; z-index: 1; font-size: 0.85rem; }
 .fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
+.fil.muet { height: 18px; }
 .fil.muet .fil-trait { opacity: 0.4; }
 .fil.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; }
 .fil:active .fil-trait { background: var(--encre); }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MESSAGES_MICRO, type Ecoute } from '../audio/micro'
+import { estPanne, MESSAGES_MICRO, type Ecoute } from '../audio/micro'
 
 interface Props {
   ecoute: Ecoute
@@ -14,7 +14,7 @@ interface Props {
 /** Porte d'entrée du micro : demande, refus expliqué en français, puis l'écran d'écoute. */
 export function Micro({ ecoute, inviter, avant, children }: Props) {
   if (ecoute.etat === 'ecoute') return <>{children}</>
-  if (ecoute.etat === 'refuse' || ecoute.etat === 'absent' || ecoute.etat === 'indisponible') {
+  if (estPanne(ecoute.etat)) {
     const m = MESSAGES_MICRO[ecoute.etat]
     return (
       <section className="carte alerte" role="alert">

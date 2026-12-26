@@ -5,6 +5,14 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.7.0] — 2026-12-26 — Tout tient à l'écran
+
+- Morceaux : la note à jouer et la touche (ou la corde) à toucher tiennent ensemble à l'écran, même sur un petit téléphone.
+- Morceaux à la guitare : seules les cordes du morceau se touchent ; les autres restent dessinées, plus fines.
+- « Jouer sur la vraie guitare » ou « le vrai clavier » : l'écran remonte tout seul sur la note à jouer.
+- Si vous quittez un écran pendant que le micro démarre, le micro est coupé dès qu'il arrive.
+- iPhone : si le son ne se remet pas en route après un appel ou un écran verrouillé, l'écran le dit et propose de réessayer, au lieu de rester muet.
+
 ## [0.6.0] — 2026-12-26 — Les finitions
 
 - Depuis une étape de séance, chaque écran propose de revenir à la séance du jour.

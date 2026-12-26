@@ -12,7 +12,7 @@ suivant ; le reste est noté ici.
 | 3 | Partitions en couleurs pour 4 ans (piano et guitare) ; corrections de la revue du lot 2 | livré |
 | 4 | Accords magiques, séances de 5 minutes, coin des parents ; corrections de la revue du lot 3 | livré |
 | 5 | Finitions : corrections de la revue du lot 4, vérification de la page publiée | livré |
-| 6 | Bloquants : le micro redémarre sur iPhone (WebKit), la note à jouer et l'instrument tiennent à l'écran, le micro est toujours rendu — issues #9, #11 à #14 | en cours |
+| 6 | Bloquants : le micro redémarre sur iPhone (WebKit), la note à jouer et l'instrument tiennent à l'écran, le micro est toujours rendu — issues #9, #11 à #14 | livré |
 | 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | à faire |
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 | à faire |
 | 9 | Détails d'écran et de texte — issues #24 à #39 | à faire |
@@ -45,7 +45,17 @@ Tout ce qui était noté ici est devenu une issue :
 - Verrou d'écran non testé → #40.
 - Couleur des ronds d'un diagramme → #26 ; séance 3 avant ses gommettes → #32.
 - Jamais essayé sur de vrais instruments → #43 (attend Cédric).
-- Échec constant du job WebKit → #9.
+- Échec constant du job WebKit → #9, élucidé au lot 6 : le faux micro des
+  tests était posé sur `navigator.mediaDevices`, que WebKit recrée en cours de
+  page ; le vrai micro répondait « refusé ». L'application n'y était pour
+  rien. Le job WebKit n'est plus « informatif » : son échec rend le run rouge,
+  et la consigne de fusion l'exige vert (aucune protection de branche ne
+  l'impose).
+- Dettes du lot 6 (vérification des tests, 26/12/2026) : la pose du faux micro
+  sur le prototype n'est prouvée que par le job WebKit de la CI ; l'alerte
+  « rien n'arrive » n'a pas de parcours sur l'écran du piano ; un refus du
+  micro arrivé après qu'on a quitté l'écran n'a pas de test ; rien de tout
+  cela n'a été vu sur un vrai iPhone → #43.
 - PR Dependabot #1 et #2 : fusionnées le 26/12/2026.
 
 Écarté par l'étude, sans issue : `AudioWorklet`, détection par réseau de

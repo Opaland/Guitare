@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './banc'
 import { etatDuFauxMicro, fauxMicro, microRefuse, type NoteJouee } from './faux-micro'
 
 async function ouvrir(page: Page, notes: NoteJouee[]) {
@@ -7,6 +8,55 @@ async function ouvrir(page: Page, notes: NoteJouee[]) {
   await page.getByRole('link', { name: /Accorder la guitare/ }).click()
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
 }
+
+/** Le temps du contexte audio se gèle tant que `window.gele` est vrai ; les fermetures de contexte sont comptées. */
+async function horlogeGelable(page: Page, geleAuDepart: boolean) {
+  await page.addInitScript((gele) => {
+    const w = window as unknown as { gele: boolean; fermes: number }
+    const vrai = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!
+    w.gele = gele
+    w.fermes = 0
+    let fige: number | undefined
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', {
+      configurable: true,
+      get(this: BaseAudioContext) {
+        const t = vrai.get!.call(this) as number
+        if (!w.gele) return (fige = undefined), t
+        return (fige ??= t)
+      },
+    })
+    const fermer = AudioContext.prototype.close
+    AudioContext.prototype.close = function () {
+      w.fermes++
+      return fermer.call(this)
+    }
+  }, geleAuDepart)
+}
+
+/** Les contextes audio de l'application (pas celui du faux micro), rangés dans `window.contextesApp`. */
+async function suivreLesContextes(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { contextesApp: AudioContext[]; reprises: string[]; fauxContexte?: AudioContext; interrompu?: boolean }
+    w.contextesApp = []
+    w.reprises = []
+    const reprendre = AudioContext.prototype.resume
+    AudioContext.prototype.resume = function () {
+      if (this !== w.fauxContexte) {
+        if (!w.contextesApp.includes(this)) w.contextesApp.push(this)
+        w.reprises.push(this.state)
+      }
+      return reprendre.call(this)
+    }
+    const etat = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state')!
+    Object.defineProperty(BaseAudioContext.prototype, 'state', {
+      configurable: true,
+      get(this: BaseAudioContext) {
+        return w.interrompu && this !== w.fauxContexte ? 'interrupted' : etat.get!.call(this)
+      },
+    })
+  })
+}
+const etatsDesContextes = (page: Page) => page.evaluate(() => (window as unknown as { contextesApp: AudioContext[] }).contextesApp.map((c) => c.state))
 
 test('corde de La juste : l’écran dit « Juste ! », coche la corde et propose la suivante', async ({ page }) => {
   await ouvrir(page, [{ midi: 45 }])
@@ -80,6 +130,101 @@ test('quitter l’écran rend le micro', async ({ page }) => {
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
   expect(await etatDuFauxMicro(page)).toBe('ended')
+})
+
+test('quitter l’écran pendant que le micro démarre : il est rendu dès qu’il arrive', async ({ page }) => {
+  await suivreLesContextes(page)
+  await fauxMicro(page, [{ midi: 45 }], 800)
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  // Le micro répond après le départ : la piste doit être coupée aussitôt, pas laissée ouverte.
+  await page.waitForFunction(() => 'fauxFlux' in window)
+  await expect.poll(() => etatDuFauxMicro(page), { timeout: 2000 }).toBe('ended')
+  // Et le contexte audio, réveillé pour rien, est remis en pause (règle 5).
+  await expect.poll(() => etatsDesContextes(page), { timeout: 2000 }).toEqual(['suspended'])
+})
+
+test('cacher l’application pendant que le micro démarre : le bouton redevient libre, le micro est rendu', async ({ page }) => {
+  await suivreLesContextes(page)
+  await fauxMicro(page, [{ midi: 45 }], 800)
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByRole('button', { name: 'Autorisez le micro…' })).toBeDisabled()
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeEnabled()
+  await page.waitForFunction(() => 'fauxFlux' in window)
+  await expect.poll(() => etatDuFauxMicro(page), { timeout: 2000 }).toBe('ended')
+  await expect.poll(() => etatsDesContextes(page), { timeout: 2000 }).toEqual(['suspended'])
+  await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeEnabled()
+})
+
+test('un démarrage périmé qui répond tard ne coupe pas l’écoute suivante', async ({ page }) => {
+  // Premier micro : 1,5 s pour répondre, et on est déjà reparti. Second : 0,2 s. Le La n'arrive qu'après le retour du premier.
+  await fauxMicro(page, [{ midi: 45, debut: 2.2 }], [1500, 200])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Pincez la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('Juste !', { timeout: 8000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('contexte audio qui n’avance pas (iPhone après un appel) : l’écran le dit, rend le micro, et « Réessayer » repart', async ({ page }) => {
+  await horlogeGelable(page, true)
+  await ouvrir(page, [{ midi: 45 }])
+  const alerte = page.getByRole('alert')
+  await expect(alerte).toContainText('Le micro est ouvert, mais rien n’arrive', { timeout: 8000 })
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+  // Le contexte figé est fermé : « Réessayer » en ouvre un neuf.
+  expect(await page.evaluate(() => (window as unknown as { fermes: number }).fermes)).toBe(1)
+  await page.evaluate(() => ((window as unknown as { gele: boolean }).gele = false))
+  await alerte.getByRole('button', { name: 'Réessayer' }).click()
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+})
+
+test('contexte audio qui se fige en cours d’écoute : l’écran le dit aussi, et rend le micro', async ({ page }) => {
+  await horlogeGelable(page, false)
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+  await page.evaluate(() => ((window as unknown as { gele: boolean }).gele = true))
+  await expect(page.getByRole('alert')).toContainText('Le micro est ouvert, mais rien n’arrive', { timeout: 8000 })
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+})
+
+test('contexte « interrompu » quand le micro arrive (iPhone) : on le reprend, et l’écoute marche', async ({ page }) => {
+  await suivreLesContextes(page)
+  await page.addInitScript(() => ((window as unknown as { interrompu: boolean }).interrompu = true))
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+  // Une reprise au geste, une seconde une fois le micro accordé : sans elle, un iPhone interrompu reste sourd.
+  expect(await page.evaluate(() => (window as unknown as { reprises: string[] }).reprises)).toEqual(['interrupted', 'interrupted'])
+})
+
+test('écouter, revenir, écouter encore : le micro redémarre dans la même page', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+  for (const tour of [2, 3]) {
+    await page.getByRole('link', { name: 'Retour' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+    expect(await etatDuFauxMicro(page), `micro rendu avant l'écoute n° ${tour}`).toBe('ended')
+    await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+    await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+    await expect(page.getByTestId('verdict'), `écoute n° ${tour}`).toContainText('Juste !')
+    expect(await etatDuFauxMicro(page)).toBe('live')
+  }
 })
 
 test('une corde cochée qui redevient fausse est décochée', async ({ page }) => {
