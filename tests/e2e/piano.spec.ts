@@ -53,8 +53,10 @@ test('contrôle : clavier 30 centièmes trop haut → on accorde la guitare dess
   await expect(bilan).toContainText('un peu trop haut partout', { timeout: 20_000 })
   await bilan.getByRole('button', { name: 'Accorder la guitare sur ce clavier' }).click()
   await bilan.getByRole('link', { name: /accorder la guitare/ }).click()
-  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  // Le parent le sait avant même d'ouvrir le micro.
   await expect(page.getByText('Guitare accordée sur votre clavier')).toBeVisible()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByTestId('verdict')).toBeVisible()
   await expect(page.getByText(/La à 447,\d Hz/)).toBeVisible()
   await page.getByRole('button', { name: 'Revenir à l\'accord normal' }).click()
   await expect(page.getByText('Guitare accordée sur votre clavier')).toHaveCount(0)

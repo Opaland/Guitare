@@ -89,6 +89,25 @@ export function Accordeur() {
 
   return (
     <Page titre="Accorder la guitare">
+      {la !== LA_REFERENCE && (
+        <section className="carte alerte">
+          <p>
+            <strong>Guitare accordée sur votre clavier</strong> (La à {la.toFixed(1).replace('.', ',')} Hz au lieu de 440).
+          </p>
+          <div className="boutons">
+            <button
+              className="bouton secondaire"
+              onClick={() => {
+                ecrireLa(LA_REFERENCE)
+                setLa(LA_REFERENCE)
+                setAccordees(new Set())
+              }}
+            >
+              Revenir à l'accord normal
+            </button>
+          </div>
+        </section>
+      )}
       <Micro
         ecoute={ecoute}
         inviter="Écouter la guitare"
@@ -103,25 +122,6 @@ export function Accordeur() {
           </section>
         }
       >
-        {la !== LA_REFERENCE && (
-          <section className="carte alerte">
-            <p>
-              <strong>Guitare accordée sur votre clavier</strong> (La à {la.toFixed(1).replace('.', ',')} Hz au lieu de 440).
-            </p>
-            <div className="boutons">
-              <button
-                className="bouton secondaire"
-                onClick={() => {
-                  ecrireLa(LA_REFERENCE)
-                  setLa(LA_REFERENCE)
-                  setAccordees(new Set())
-                }}
-              >
-                Revenir à l'accord normal
-              </button>
-            </div>
-          </section>
-        )}
         <section className="carte carte-cordes" aria-label="Choisir la corde">
           <div className="cordes" role="group" aria-label="Les six cordes, de la plus grosse à la plus fine">
             {CORDES.map((c) => (
