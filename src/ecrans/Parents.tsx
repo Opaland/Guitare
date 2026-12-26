@@ -5,7 +5,7 @@ import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { COULEURS } from '../core/notes'
 import { effacerEtoiles } from '../core/progres'
-import { effacerSeances, lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../core/seances'
+import { effacerSeances, jourLocal, lireJourDeSeance, lireSeancesFaites, marquerSeance, noterJourDeSeance, seanceDuJour, seanceFaiteAujourdhui, SEANCES } from '../core/seances'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
@@ -41,27 +41,37 @@ export function Gommettes() {
   )
 }
 
-function Seances() {
+function Seances({ ouverte }: { ouverte?: number }) {
   const [faites, setFaites] = useState(lireSeancesFaites)
-  const [vientDeFinir, setVientDeFinir] = useState<number | null>(null)
+  const [jour, setJour] = useState(lireJourDeSeance)
+  const [voirLaSuite, setVoirLaSuite] = useState(false)
   const duJour = seanceDuJour(faites)
   const toutFait = faites.length === SEANCES.length
+  // Une séance ouverte depuis la liste (« à la demande ») passe devant celle du jour.
+  const aLaDemande = SEANCES.find((s) => s.numero === ouverte)
+  const montree = aLaDemande ?? duJour
+  const finiPourAujourdhui = seanceFaiteAujourdhui(jour, new Date())
   const liste = (
     <section className="carte" aria-labelledby="t-seances">
       <h2 id="t-seances">Les huit séances</h2>
+      <p className="discret">Touchez une séance pour l'ouvrir, même si ce n'est pas son tour.</p>
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)
           return (
             <li key={s.numero} className={faite ? 'faite' : ''}>
-              <span>
+              <a href={lien(`parents/seance/${s.numero}`)} aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`}>
                 {s.numero}. {s.titre}
-              </span>
+              </a>
               <button
                 aria-pressed={faite}
                 aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`}
                 onClick={() => {
-                  setVientDeFinir(null)
+                  // Décocher, c'est corriger : on oublie aussi le « à demain ».
+                  if (faite) {
+                    noterJourDeSeance(null)
+                    setJour(null)
+                  }
                   setFaites(marquerSeance(s.numero, !faite))
                 }}
               >
@@ -74,15 +84,16 @@ function Seances() {
     </section>
   )
 
-  // On vient de cocher : on félicite et on s'arrête là, sans afficher déjà la séance de demain.
-  if (vientDeFinir !== null) {
+  // Une séance a été faite aujourd'hui : on félicite et on s'arrête là jusqu'à demain,
+  // sans afficher déjà la suivante — sauf si le parent la demande.
+  if (finiPourAujourdhui && !voirLaSuite && !aLaDemande) {
     return (
       <>
         <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour">
           <h2>C'est noté, à demain !</h2>
           <p>{toutFait ? 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.' : `La prochaine fois : séance n° ${duJour.numero}, « ${duJour.titre} ».`}</p>
           <div className="boutons">
-            <button className="bouton secondaire" onClick={() => setVientDeFinir(null)}>
+            <button className="bouton secondaire" onClick={() => setVoirLaSuite(true)}>
               Voir la prochaine séance
             </button>
           </div>
@@ -92,41 +103,57 @@ function Seances() {
     )
   }
 
+  const dejaFaite = faites.includes(montree.numero)
   return (
     <>
       <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour">
         <h2 id="t-seance">
-          <small>{toutFait ? 'Toutes les séances sont faites — à rejouer :' : `Séance du jour · 5 minutes · n° ${duJour.numero} sur ${SEANCES.length}`}</small>
-          {duJour.titre}
+          <small>
+            {aLaDemande
+              ? `Séance à la demande · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`
+              : toutFait
+                ? 'Toutes les séances sont faites — à rejouer :'
+                : `Séance du jour · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`}
+          </small>
+          {montree.titre}
         </h2>
         <p>
-          <strong>Il vous faut :</strong> {duJour.materiel}
+          <strong>Il vous faut :</strong> {montree.materiel}
         </p>
         <ol className="etapes-seance">
-          {duJour.etapes.map((e) => (
+          {montree.etapes.map((e) => (
             <li key={e.texte}>
               <span>{e.texte}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={partirEnSeance}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={() => partirEnSeance(aLaDemande ? `parents/seance/${montree.numero}` : 'parents')}>
                   {e.bouton}
                 </a>
               )}
             </li>
           ))}
         </ol>
-        {!toutFait && (
-          <div className="boutons">
+        <div className="boutons">
+          {!dejaFaite && (
             <button
               className="bouton"
               onClick={() => {
-                setVientDeFinir(duJour.numero)
-                setFaites(marquerSeance(duJour.numero, true))
+                const aujourdhui = jourLocal(new Date())
+                noterJourDeSeance(aujourdhui)
+                setJour(aujourdhui)
+                setVoirLaSuite(false)
+                setFaites(marquerSeance(montree.numero, true))
+                if (aLaDemande) location.hash = lien('parents')
               }}
             >
               C'est fait pour aujourd'hui
             </button>
-          </div>
-        )}
+          )}
+          {aLaDemande && (
+            <a className="bouton secondaire" href={lien('parents')}>
+              Revenir à la séance du jour
+            </a>
+          )}
+        </div>
         <p className="discret">Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.</p>
       </section>
 
@@ -186,15 +213,16 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
   )
 }
 
-export function Parents({ ancre }: { ancre?: string }) {
+export function Parents({ ancre, seance }: { ancre?: string; seance?: number }) {
   const [generation, setGeneration] = useState(0)
   useEffect(finDeSeance, [])
   useEffect(() => {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
-  }, [ancre])
+    else if (seance !== undefined) window.scrollTo({ top: 0 })
+  }, [ancre, seance])
   return (
     <Page titre="Coin des parents">
-      <Seances key={generation} />
+      <Seances key={generation} ouverte={seance} />
       <Gommettes />
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">

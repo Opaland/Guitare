@@ -61,6 +61,12 @@ export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string 
         <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
 
+      {/* Avant les tuiles : la séance du jour se voit sans faire défiler (revue globale, Samia). */}
+      <a className="lien-parents" href={lien('parents')}>
+        Coin des parents
+        <small>{parents}</small>
+      </a>
+
       <nav className="tuiles" aria-label="Activités">
         {tuiles.map((t) => (
           <a key={t.route} className="tuile" href={lien(t.route)} style={{ background: t.teinte }}>
@@ -72,11 +78,6 @@ export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string 
           </a>
         ))}
       </nav>
-
-      <a className="lien-parents" href={lien('parents')}>
-        Coin des parents
-        <small>{parents}</small>
-      </a>
     </main>
   )
 }

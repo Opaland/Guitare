@@ -10,9 +10,9 @@ interface Props {
 const CLE = 'doremi.seance-en-cours'
 
 /** On vient d'une étape de séance : les écrans suivants proposent d'y revenir. */
-export function partirEnSeance(): void {
+export function partirEnSeance(retour = 'parents'): void {
   try {
-    sessionStorage.setItem(CLE, '1')
+    sessionStorage.setItem(CLE, retour)
   } catch {
     /* sans stockage, pas de raccourci : le coin des parents reste à un geste de l'accueil */
   }
@@ -26,15 +26,18 @@ export function finDeSeance(): void {
   }
 }
 
-function enSeance(): boolean {
+/** La route de la séance d'où l'on vient (celle du jour, ou une séance ouverte à la demande), ou null. */
+function seanceEnCours(): string | null {
   try {
-    return sessionStorage.getItem(CLE) === '1'
+    const route = sessionStorage.getItem(CLE)
+    return route === null ? null : /^parents\/seance\/\d$/.test(route) ? route : 'parents'
   } catch {
-    return false
+    return null
   }
 }
 
 export function Page({ titre, retour = '', children }: Props) {
+  const seance = seanceEnCours()
   return (
     <main className="page">
       <header className="entete">
@@ -46,9 +49,9 @@ export function Page({ titre, retour = '', children }: Props) {
         <h1>{titre}</h1>
       </header>
       {children}
-      {enSeance() && (
-        <a className="lien-parents" href={lien('parents')}>
-          Revenir à la séance du jour
+      {seance !== null && (
+        <a className="lien-parents" href={lien(seance)}>
+          {seance === 'parents' ? 'Revenir à la séance du jour' : 'Revenir à la séance'}
           <small>La suite des étapes est dans le coin des parents</small>
         </a>
       )}

@@ -255,7 +255,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               </p>
             </section>
           ) : morceau.instrument === 'clavier' ? (
-            <Clavier blanches={6} enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined} onJouer={toucher} etiquette="Le clavier à l'écran" />
+            <Clavier blanches={6} noiresMuettes enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined} onJouer={toucher} etiquette="Le clavier à l'écran" />
           ) : (
             <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={toucher} />
           )}

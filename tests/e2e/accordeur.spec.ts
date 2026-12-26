@@ -255,7 +255,7 @@ test('pincer la corde voisine ne décoche pas la corde qui était juste', async 
   // Mi grave juste 2 s, puis on pince la corde de La sans l'avoir choisie.
   await ouvrir(page, [{ midi: 40, duree: 2 }, { midi: 45, debut: 2.6 }])
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
-  await expect(page.getByTestId('verdict')).toContainText('Ou bien vous pincez la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('Vérifiez d\'abord que vous pincez bien la corde 6')
   await page.waitForTimeout(1500)
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
 })

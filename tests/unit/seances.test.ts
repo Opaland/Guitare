@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { morceau } from '../../src/core/morceaux'
 import { accord, type Accord } from '../../src/core/accords'
-import { lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../../src/core/seances'
+import { annonceDeSeance, effacerSeances, jourLocal, lireJourDeSeance, lireSeancesFaites, marquerSeance, noterJourDeSeance, seanceDuJour, seanceFaiteAujourdhui, SEANCES } from '../../src/core/seances'
 
 const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes']
 
@@ -75,5 +75,41 @@ describe('séance du jour', () => {
     expect(lireSeancesFaites(s)).toEqual([1, 3])
     s.setItem('doremi.seances', '{')
     expect(lireSeancesFaites(s)).toEqual([])
+  })
+
+  it('« à demain » : la séance suivante attend le lendemain', () => {
+    const s = faux()
+    const soir = new Date(2026, 11, 27, 18, 30)
+    const tard = new Date(2026, 11, 27, 23, 59)
+    const lendemain = new Date(2026, 11, 28, 0, 1)
+    expect(jourLocal(soir)).toBe('2026-12-27')
+    expect(jourLocal(new Date(2027, 0, 5, 9))).toBe('2027-01-05')
+    expect(seanceFaiteAujourdhui(lireJourDeSeance(s), soir)).toBe(false)
+    noterJourDeSeance(jourLocal(soir), s)
+    expect(seanceFaiteAujourdhui(lireJourDeSeance(s), soir)).toBe(true)
+    expect(seanceFaiteAujourdhui(lireJourDeSeance(s), tard)).toBe(true)
+    expect(seanceFaiteAujourdhui(lireJourDeSeance(s), lendemain)).toBe(false)
+    // Une horloge de l'appareil reculée ne bloque pas la suite.
+    expect(seanceFaiteAujourdhui(lireJourDeSeance(s), new Date(2026, 11, 20))).toBe(false)
+  })
+
+  it('l’accueil annonce « à demain » le jour même, la séance suivante le lendemain', () => {
+    const jour = new Date(2026, 11, 27, 18)
+    expect(annonceDeSeance([], null, jour)).toBe('Séance du jour (5 minutes) : n° 1, Coucou !')
+    expect(annonceDeSeance([1], '2026-12-27', jour)).toBe('Séance du jour : c’est fait, à demain ! Ensuite : n° 2, Les gommettes')
+    expect(annonceDeSeance([1], '2026-12-27', new Date(2026, 11, 28, 8))).toBe('Séance du jour (5 minutes) : n° 2, Les gommettes')
+    expect(annonceDeSeance([1, 2, 3, 4, 5, 6, 7, 8], '2026-12-27', jour)).toMatch(/^Les huit séances sont faites/)
+  })
+
+  it('le jour noté s’oublie, s’efface avec les séances, et un stockage abîmé ne compte pas', () => {
+    const s = faux()
+    noterJourDeSeance('2026-12-27', s)
+    noterJourDeSeance(null, s)
+    expect(lireJourDeSeance(s)).toBeNull()
+    noterJourDeSeance('2026-12-27', s)
+    effacerSeances(s)
+    expect(lireJourDeSeance(s)).toBeNull()
+    s.setItem('doremi.seance-jour', 'hier')
+    expect(lireJourDeSeance(s)).toBeNull()
   })
 })

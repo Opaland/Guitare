@@ -99,3 +99,15 @@ test('la ronde sonne au diapason du clavier quand la guitare a été accordée d
   expect(frequences.some((f) => Math.abs(f - 447.7) < 0.1)).toBe(true)
   expect(frequences.some((f) => Math.abs(f - 440) < 0.1)).toBe(false)
 })
+
+test('accords au clavier : toute cible touchable fait au moins 48 px sur 64, les noires ne se touchent pas', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('./#/accords')
+  const touches = page.getByRole('group', { name: 'Les touches de l\'accord' }).getByRole('button')
+  await expect(touches).toHaveCount(7)
+  for (const touche of await touches.all()) {
+    const b = (await touche.boundingBox())!
+    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48)
+    expect(Math.max(b.width, b.height)).toBeGreaterThanOrEqual(64)
+  }
+})

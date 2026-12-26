@@ -5,6 +5,14 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.8.0] — 2026-12-27 — La séance, quand vous voulez
+
+- Accueil : la séance du jour est tout en haut, visible dès l'ouverture.
+- Séances : touchez n'importe laquelle des huit pour l'ouvrir et la faire aujourd'hui, même si ce n'est pas son tour (pas de gommettes à la maison ? passez à une autre).
+- « C'est fait pour aujourd'hui » : l'accueil dit « à demain » jusqu'au lendemain, puis propose la séance suivante.
+- Accordeur : la consigne de départ dit de toucher à l'écran la corde que vous allez pincer. Si l'écran entend la note d'une autre corde, il vous fait d'abord vérifier laquelle vous pincez, avant de parler de détendre.
+- Morceaux et accords au clavier : les touches noires sont dessinées mais ne se touchent plus ; un doigt posé dessus joue la touche blanche.
+
 ## [0.7.1] — 2026-12-26 — La page ne saute plus
 
 - Morceaux : si le micro est refusé ou ne répond pas, le message s'affiche une fois, puis la page ne bouge plus toute seule : l'enfant peut continuer à l'écran, la note sous les yeux.

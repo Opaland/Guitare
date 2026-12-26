@@ -116,7 +116,7 @@ export function Accordeur() {
             <h2>Pas besoin d'avoir l'oreille</h2>
             <ol>
               <li>Posez le téléphone tout près de la guitare, dans une pièce calme.</li>
-              <li>Pincez une seule corde à la fois, en commençant par la plus grosse.</li>
+              <li>Touchez à l'écran la corde que vous allez pincer, puis pincez-la, seule. Commencez par la plus grosse.</li>
               <li>L'écran dit « trop grave », « trop aigu » ou « juste », et quel geste faire.</li>
             </ol>
           </section>

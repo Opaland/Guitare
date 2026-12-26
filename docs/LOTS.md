@@ -14,7 +14,7 @@ suivant ; le reste est noté ici.
 | 5 | Finitions : corrections de la revue du lot 4, vérification de la page publiée | livré |
 | 6 | Bloquants : le micro redémarre sur iPhone (WebKit), la note à jouer et l'instrument tiennent à l'écran, le micro est toujours rendu — issues #9, #11 à #14 | livré |
 | 6 bis | Régression du lot 6 trouvée par sa revue : l'alerte de micro faisait sauter la page sur un morceau — issue #46 ; revue : `docs/revues/lot-6.md` | livré |
-| 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | à faire |
+| 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | livré |
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 | à faire |
 | 9 | Détails d'écran et de texte — issues #24 à #39, #47 à #52 | à faire |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |

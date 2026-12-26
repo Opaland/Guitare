@@ -115,7 +115,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
 
       {instrument === 'clavier' ? (
         <div className="clavier-large">
-        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
+        <Clavier blanches={7} noiresMuettes enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
         </div>
       ) : (
         <div className="carte centre-diagramme">

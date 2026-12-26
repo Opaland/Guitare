@@ -1,6 +1,6 @@
 import { ACCORDS } from './core/accords'
 import { morceau } from './core/morceaux'
-import { lireSeancesFaites, seanceDuJour, SEANCES } from './core/seances'
+import { annonceDeSeance, lireJourDeSeance, lireSeancesFaites } from './core/seances'
 import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
@@ -31,13 +31,9 @@ export function App() {
     const m = morceau(route.slice('morceaux/'.length))
     return m ? <Morceau key={m.id} morceau={m} /> : <Morceaux />
   }
-  if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
-  const faites = lireSeancesFaites()
-  const duJour = seanceDuJour(faites)
-  return (
-    <Accueil
-      tuiles={TUILES}
-      parents={faites.length === SEANCES.length ? 'Les huit séances sont faites : gommettes, conseils, nouveautés' : `Séance du jour (5 minutes) : n° ${duJour.numero}, ${duJour.titre}`}
-    />
-  )
+  if (route === 'parents' || route.startsWith('parents/')) {
+    const [, ancre, numero] = route.split('/')
+    return <Parents key={route} ancre={ancre === 'seance' ? undefined : ancre} seance={ancre === 'seance' ? Number(numero) : undefined} />
+  }
+  return <Accueil tuiles={TUILES} parents={annonceDeSeance(lireSeancesFaites(), lireJourDeSeance(), new Date())} />
 }

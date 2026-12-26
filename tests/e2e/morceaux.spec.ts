@@ -88,7 +88,7 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
   for (const id of ['frere-jacques', 'petit-train']) {
     await page.goto(`./#/morceaux/${id}`)
     await page.locator('h1').waitFor()
-    const cibles = page.locator('.clavier button.blanche, .manche button, .boutons.centre .bouton')
+    const cibles = page.locator('.clavier button, .manche button, .boutons.centre .bouton')
     expect(await cibles.count()).toBeGreaterThan(2)
     for (let i = 0; i < (await cibles.count()); i++) {
       const b = (await cibles.nth(i).boundingBox())!
@@ -97,6 +97,22 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
+})
+
+test('une touche noire ne détourne pas le doigt : toucher dessus joue la blanche du dessous', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('./#/morceaux/coucou')
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  await expect(clavier.locator('.touche.noire')).toHaveCount(4)
+  await expect(clavier.getByRole('button')).toHaveCount(6)
+  // Coucou ! commence par Sol : on touche en haut de la touche, sur la noire Sol dièse, côté Sol.
+  const noire = (await clavier.locator('.touche.noire').nth(3).boundingBox())!
+  const sol = (await clavier.getByRole('button', { name: 'Sol, bleu' }).boundingBox())!
+  const x = (noire.x + sol.x + sol.width) / 2
+  expect(x).toBeGreaterThan(noire.x)
+  expect(x).toBeLessThan(sol.x + sol.width)
+  await page.mouse.click(x, noire.y + 20)
+  await expect(active(page)).toHaveAccessibleName(/^Mi, jaune/)
 })
 
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']

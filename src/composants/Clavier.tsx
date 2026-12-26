@@ -10,10 +10,16 @@ interface Props {
   /** Si présent, les touches sont des boutons. */
   onJouer?: (midi: number) => void
   etiquette?: string
+  /**
+   * Les touches noires sont dessinées mais ne se touchent pas : le doigt qui
+   * tombe dessus joue la blanche du dessous (écrans de l'enfant, où aucune
+   * noire n'est jamais demandée).
+   */
+  noiresMuettes?: boolean
 }
 
 /** Un bout de clavier avec ses gommettes : le même dessin que sur le vrai. */
-export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette = 'Clavier' }: Props) {
+export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette = 'Clavier', noiresMuettes = false }: Props) {
   const touches: number[] = []
   for (let m = debut, n = 0; n < blanches; m++) {
     touches.push(m)
@@ -40,12 +46,12 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
           </span>
         )
         const classe = `touche ${noire ? 'noire' : 'blanche'}${avant ? ' en-avant' : ''}`
-        return onJouer ? (
+        return onJouer && !(noire && noiresMuettes) ? (
           <button key={m} className={classe} style={style} aria-label={noire ? `${nom(m)}, touche noire` : `${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)}>
             {contenu}
           </button>
         ) : (
-          <span key={m} className={classe} style={style} aria-hidden="true">
+          <span key={m} className={`${classe}${onJouer ? ' muette' : ''}`} style={style} aria-hidden="true">
             {contenu}
           </span>
         )

@@ -101,6 +101,7 @@ export const SEANCES: readonly Seance[] = [
 ]
 
 const CLE = 'doremi.seances'
+const CLE_JOUR = 'doremi.seance-jour'
 type Stockage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function lireSeancesFaites(stockage: Stockage | undefined = globalThis.localStorage): number[] {
@@ -124,15 +125,56 @@ export function marquerSeance(numero: number, faite: boolean, stockage: Stockage
   return faites
 }
 
-/** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
 export function effacerSeances(stockage: Stockage | undefined = globalThis.localStorage): void {
   try {
     stockage?.removeItem(CLE)
+    stockage?.removeItem(CLE_JOUR)
   } catch {
     /* rien à effacer */
   }
 }
 
+/** Le jour du calendrier, à l'heure de l'appareil : « 2026-12-27 ». */
+export function jourLocal(date: Date): string {
+  const deux = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}`
+}
+
+/** Le jour où l'on a dit « C'est fait pour aujourd'hui » pour la dernière fois, ou null. */
+export function lireJourDeSeance(stockage: Stockage | undefined = globalThis.localStorage): string | null {
+  try {
+    const brut = stockage?.getItem(CLE_JOUR) ?? null
+    return brut !== null && /^\d{4}-\d{2}-\d{2}$/.test(brut) ? brut : null
+  } catch {
+    return null
+  }
+}
+
+/** Retient (ou oublie, avec null) le jour de la dernière séance faite. */
+export function noterJourDeSeance(jour: string | null, stockage: Stockage | undefined = globalThis.localStorage): void {
+  try {
+    if (jour === null) stockage?.removeItem(CLE_JOUR)
+    else stockage?.setItem(CLE_JOUR, jour)
+  } catch {
+    /* navigation privée */
+  }
+}
+
+/** Une séance a été faite aujourd'hui : la suivante attend demain. */
+export function seanceFaiteAujourdhui(jourDeSeance: string | null, aujourdhui: Date): boolean {
+  return jourDeSeance !== null && jourDeSeance === jourLocal(aujourdhui)
+}
+
+/** Ce que l'accueil dit de la séance, en une ligne. */
+export function annonceDeSeance(faites: readonly number[], jourDeSeance: string | null, aujourdhui: Date): string {
+  if (faites.length === SEANCES.length) return 'Les huit séances sont faites : gommettes, conseils, nouveautés'
+  const s = seanceDuJour(faites)
+  return seanceFaiteAujourdhui(jourDeSeance, aujourdhui)
+    ? `Séance du jour : c’est fait, à demain ! Ensuite : n° ${s.numero}, ${s.titre}`
+    : `Séance du jour (5 minutes) : n° ${s.numero}, ${s.titre}`
+}
+
+/** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
 export function seanceDuJour(faites: readonly number[]): Seance {
   return SEANCES.find((s) => !faites.includes(s.numero)) ?? SEANCES[SEANCES.length - 1]!
 }

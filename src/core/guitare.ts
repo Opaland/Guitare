@@ -63,17 +63,20 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
   const voisine = abs > SEUIL_AUTRE_CORDE ? cordeLaPlusProche(hz, la) : corde
   const entendue = voisine.numero !== corde.numero && Math.abs(ecartEnCents(hz, voisine.midi, la)) <= 100 ? voisine : undefined
 
-  // Au-dessus de sa note, le doute profite toujours à la corde : « Stop ! »
-  // d'abord, l'hypothèse de l'autre corde ensuite (revue du lot 1, Gaspard).
+  // Au-dessus de sa note, le doute profite toujours à la corde : le titre reste
+  // « Stop ! », on ne tend plus (revue du lot 1, Gaspard). Mais si l'on entend
+  // la note d'une autre corde, le premier geste est de vérifier laquelle on pince :
+  // détendre d'emblée dérèglerait une corde juste (revue globale, Cédric).
   if (cents > SEUIL_DANGER) {
+    const tendue = `beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser`
     return {
       etat: 'danger',
       cents,
       entendue,
       titre: 'Stop !',
-      geste:
-        `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.` +
-        (entendue ? ` Ou bien vous pincez la corde ${entendue.numero} : la corde ${corde.numero} est ${corde.repere}.` : ''),
+      geste: entendue
+        ? `Arrêtez de tourner. Vérifiez d'abord que vous pincez bien la corde ${corde.numero}, ${corde.repere} : j'entends la note de la corde ${entendue.numero}. Si vous pincez la corde ${entendue.numero}, touchez-la à l'écran. Si c'est bien la corde ${corde.numero}, elle est ${tendue} : détendez-la tout de suite, doucement.`
+        : `Cette corde est ${tendue}. Détendez-la tout de suite, doucement.`,
     }
   }
 

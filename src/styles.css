@@ -123,6 +123,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.noire { height: 58%; background: var(--encre); border-radius: 0 0 6px 6px; z-index: 1; }
 .touche.blanche.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 4px var(--encre); }
 .touche.noire.en-avant { background: #8a6d00; }
+/* Dessinée, pas touchable : le doigt passe à travers et joue la blanche du dessous. */
+.touche.muette { pointer-events: none; }
 button.touche:active { filter: brightness(0.9); }
 .gommette { display: grid; place-items: center; width: min(100% - 6px, 40px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.8rem; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
@@ -212,5 +214,6 @@ button.onglet { font-weight: 700; }
 .liste-seances { list-style: none; padding: 0 !important; }
 .liste-seances li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 52px; }
 .liste-seances button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); font-weight: 700; padding: 0 12px; }
+.liste-seances a { display: flex; align-items: center; min-height: 48px; font-weight: 700; }
 .liste-seances .faite { color: var(--encre-douce); }
 .partition { row-gap: 20px; }
