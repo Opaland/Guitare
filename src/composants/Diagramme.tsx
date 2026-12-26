@@ -1,4 +1,4 @@
-import type { Doigte } from '../core/accords'
+import { barre, type Doigte } from '../core/accords'
 import { CORDES } from '../core/guitare'
 import { couleur, nom } from '../core/notes'
 
@@ -17,12 +17,23 @@ export function Diagramme({ doigte, titre }: { doigte: Doigte; titre: string }) 
   const description = doigte
     .map((c, i) => `corde ${CORDES[i]!.numero} : ${c < 0 ? 'ne pas gratter' : c === 0 ? 'à vide' : `case ${c}`}`)
     .join(', ')
+  const couche = barre(doigte)
   return (
-    <svg className="diagramme" viewBox={`0 0 ${L} ${H}`} role="img" aria-label={`${titre} — ${description}`}>
+    <svg className="diagramme" viewBox={`0 0 ${L} ${H}`} role="img" aria-label={`${titre} — ${description}${couche.length ? ' ; un seul doigt couché sur les deux cordes de la case 1' : ''}`}>
       <rect x={gauche - 3} y={haut - 6} width={L - 2 * gauche + 6} height="6" rx="2" fill="#2b2140" />
       {[1, 2, 3].map((c) => (
         <line key={c} x1={gauche} x2={L - gauche} y1={haut + c * pasCase} y2={haut + c * pasCase} stroke="#b9a98f" strokeWidth="3" />
       ))}
+      {couche.length > 0 && (
+        <rect
+          x={gauche + couche[0]! * pasCorde - 15}
+          y={haut + 0.5 * pasCase - 15}
+          width={(couche.length - 1) * pasCorde + 30}
+          height="30"
+          rx="15"
+          fill="#2b2140"
+        />
+      )}
       {doigte.map((c, i) => {
         const x = gauche + i * pasCorde
         const midi = CORDES[i]!.midi + Math.max(0, c)

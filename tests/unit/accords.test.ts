@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accord, ACCORDS, doigts, notesDuDoigte, notesTheoriques, RONDE } from '../../src/core/accords'
+import { accord, ACCORDS, barre, doigts, notesDuDoigte, notesTheoriques, RONDE } from '../../src/core/accords'
 import { estTouchNoire, nom, rang } from '../../src/core/notes'
 
 const rangs = (midis: readonly number[]) => [...new Set(midis.map(rang))].sort((a, b) => a - b)
@@ -57,6 +57,15 @@ describe('les accords magiques', () => {
     expect(accord('mim').conseil).toMatch(/sans aucun doigt/)
     expect(accord('lam').conseil).toMatch(/trop tôt/)
     expect(accord('fa').conseil).toMatch(/plus tard/)
+  })
+
+  it('seul le Fa a un barré : deux cordes voisines à la première case', () => {
+    expect(barre(accord('fa').guitare.complet)).toEqual([4, 5])
+    expect(barre(accord('fa').guitare.facile)).toEqual([4, 5])
+    for (const id of ['do', 'sol', 'lam', 'mim'] as const) {
+      expect(barre(accord(id).guitare.complet), id).toEqual([])
+      expect(barre(accord(id).guitare.facile), id).toEqual([])
+    }
   })
 
   it('compte un barré pour un seul doigt', () => {

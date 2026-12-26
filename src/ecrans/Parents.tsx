@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
-import { Page } from '../composants/Page'
+import { finDeSeance, Page, partirEnSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { COULEURS } from '../core/notes'
 import { effacerEtoiles } from '../core/progres'
-import { lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../core/seances'
+import { effacerSeances, lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../core/seances'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
@@ -43,8 +43,55 @@ export function Gommettes() {
 
 function Seances() {
   const [faites, setFaites] = useState(lireSeancesFaites)
+  const [vientDeFinir, setVientDeFinir] = useState<number | null>(null)
   const duJour = seanceDuJour(faites)
   const toutFait = faites.length === SEANCES.length
+  const liste = (
+    <section className="carte" aria-labelledby="t-seances">
+      <h2 id="t-seances">Les huit séances</h2>
+      <ul className="liste-seances">
+        {SEANCES.map((s) => {
+          const faite = faites.includes(s.numero)
+          return (
+            <li key={s.numero} className={faite ? 'faite' : ''}>
+              <span>
+                {s.numero}. {s.titre}
+              </span>
+              <button
+                aria-pressed={faite}
+                aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`}
+                onClick={() => {
+                  setVientDeFinir(null)
+                  setFaites(marquerSeance(s.numero, !faite))
+                }}
+              >
+                {faite ? '✓ faite' : 'à faire'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+
+  // On vient de cocher : on félicite et on s'arrête là, sans afficher déjà la séance de demain.
+  if (vientDeFinir !== null) {
+    return (
+      <>
+        <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour">
+          <h2>C'est noté, à demain !</h2>
+          <p>{toutFait ? 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.' : `La prochaine fois : séance n° ${duJour.numero}, « ${duJour.titre} ».`}</p>
+          <div className="boutons">
+            <button className="bouton secondaire" onClick={() => setVientDeFinir(null)}>
+              Voir la prochaine séance
+            </button>
+          </div>
+        </section>
+        {liste}
+      </>
+    )
+  }
+
   return (
     <>
       <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour">
@@ -60,7 +107,7 @@ function Seances() {
             <li key={e.texte}>
               <span>{e.texte}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={partirEnSeance}>
                   {e.bouton}
                 </a>
               )}
@@ -69,7 +116,13 @@ function Seances() {
         </ol>
         {!toutFait && (
           <div className="boutons">
-            <button className="bouton" onClick={() => setFaites(marquerSeance(duJour.numero, true))}>
+            <button
+              className="bouton"
+              onClick={() => {
+                setVientDeFinir(duJour.numero)
+                setFaites(marquerSeance(duJour.numero, true))
+              }}
+            >
               C'est fait pour aujourd'hui
             </button>
           </div>
@@ -77,29 +130,12 @@ function Seances() {
         <p className="discret">Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.</p>
       </section>
 
-      <section className="carte" aria-labelledby="t-seances">
-        <h2 id="t-seances">Les huit séances</h2>
-        <ul className="liste-seances">
-          {SEANCES.map((s) => {
-            const faite = faites.includes(s.numero)
-            return (
-              <li key={s.numero} className={faite ? 'faite' : ''}>
-                <span>
-                  {s.numero}. {s.titre}
-                </span>
-                <button aria-pressed={faite} aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`} onClick={() => setFaites(marquerSeance(s.numero, !faite))}>
-                  {faite ? '✓ faite' : 'à faire'}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {liste}
     </>
   )
 }
 
-function Conseils() {
+function Conseils({ onEfface }: { onEfface: () => void }) {
   const [efface, setEfface] = useState(false)
   return (
     <>
@@ -109,7 +145,10 @@ function Conseils() {
           <li>Cinq minutes par jour valent mieux qu'une demi-heure le dimanche.</li>
           <li>Vous à côté, toujours : c'est un jeu à deux, pas un devoir.</li>
           <li>Une fausse note n'est pas une faute. On rit et on recommence.</li>
-          <li>À la guitare, pincer une corde à vide est déjà de la musique ; appuyer sur une case viendra vers 5 ou 6 ans.</li>
+          <li>
+            À la guitare, pincer une corde à vide est déjà de la musique. Appuyer sur une case en même temps vient souvent vers 5 ou 6 ans : les
+            accords « à un doigt » sont là pour essayer, sans insister — posez le doigt pour lui si besoin.
+          </li>
           <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
         </ul>
       </section>
@@ -126,18 +165,20 @@ function Conseils() {
         <p className="discret">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
       </section>
       <section className="carte" aria-labelledby="t-etoiles">
-        <h2 id="t-etoiles">Étoiles</h2>
-        <p>{efface ? 'Les étoiles sont effacées.' : 'Pour repartir de zéro avec un petit frère ou une petite sœur.'}</p>
+        <h2 id="t-etoiles">Repartir de zéro</h2>
+        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Pour recommencer avec un petit frère ou une petite sœur : efface les étoiles et les séances cochées.'}</p>
         <div className="boutons">
           <button
             className="bouton secondaire"
             disabled={efface}
             onClick={() => {
               effacerEtoiles()
+              effacerSeances()
               setEfface(true)
+              onEfface()
             }}
           >
-            Effacer les étoiles
+            Tout remettre à zéro
           </button>
         </div>
       </section>
@@ -146,14 +187,16 @@ function Conseils() {
 }
 
 export function Parents({ ancre }: { ancre?: string }) {
+  const [generation, setGeneration] = useState(0)
+  useEffect(finDeSeance, [])
   useEffect(() => {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
   }, [ancre])
   return (
     <Page titre="Coin des parents">
-      <Seances />
+      <Seances key={generation} />
       <Gommettes />
-      <Conseils />
+      <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>
         {JOURNAL.map((v) => (

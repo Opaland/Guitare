@@ -56,8 +56,8 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
 }
 
 /** Plusieurs notes ensemble (un accord), légèrement égrenées comme un coup de pouce sur les cordes. */
-export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'corde', dans = 0): void {
-  midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035))
+export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'corde', dans = 0, la = LA_REFERENCE): void {
+  midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035, la))
 }
 
 /** Coupe tout ce qui sonne et tout ce qui était programmé (« Stop », ou on quitte l'écran). */

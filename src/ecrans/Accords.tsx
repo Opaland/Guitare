@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
@@ -6,6 +6,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { accord, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
 import { couleur, nom, rang } from '../core/notes'
+import { lireLa } from '../core/reglages'
 
 type Instrument = 'clavier' | 'guitare'
 type Qui = 'enfant' | 'parent'
@@ -19,9 +20,12 @@ function notesJouees(a: Accord, instrument: Instrument, qui: Qui): number[] {
   return qui === 'enfant' ? [a.fondamentale] : [...a.clavier]
 }
 
-export function Accords() {
-  const [choisi, setChoisi] = useState<Accord['id']>('do')
-  const [instrument, setInstrument] = useState<Instrument>('clavier')
+const NOMBRE_DE_DOIGTS = ['sans l’autre main', 'avec un doigt de l’autre main', 'avec deux doigts de l’autre main', 'avec trois doigts de l’autre main']
+
+export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id']; instrumentDeDepart?: Instrument }) {
+  const [choisi, setChoisi] = useState<Accord['id']>(depart ?? 'do')
+  const [instrument, setInstrument] = useState<Instrument>(instrumentDeDepart ?? 'clavier')
+  const la = useMemo(lireLa, [])
   const [qui, setQui] = useState<Qui>('enfant')
   const [ronde, setRonde] = useState(false)
   const [battement, setBattement] = useState(0)
@@ -40,7 +44,7 @@ export function Accords() {
   const sonner = (id: Accord['id']) => {
     const x = accord(id)
     // On entend toujours l'accord entier, quel que soit ce que l'enfant joue par-dessus.
-    jouerAccord(instrument === 'guitare' ? notesDuDoigte(x.guitare.complet) : [x.fondamentale - 12, ...x.clavier], TEMPS * 3.6, instrument === 'guitare' ? 'corde' : 'clavier')
+    jouerAccord(instrument === 'guitare' ? notesDuDoigte(x.guitare.complet) : [x.fondamentale - 12, ...x.clavier], TEMPS * 3.6, instrument === 'guitare' ? 'corde' : 'clavier', 0, la)
   }
 
   const lancer = () => {
@@ -109,6 +113,20 @@ export function Accords() {
         )}
       </section>
 
+      {instrument === 'clavier' ? (
+        <div className="clavier-large">
+        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
+        </div>
+      ) : (
+        <div className="carte centre-diagramme">
+          <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
+          <p className="discret">
+            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette. Deux ronds reliés par une barre sombre = un
+            seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
+          </p>
+        </div>
+      )}
+
       <section className="carte chef" aria-live="polite" data-testid="chef">
         <Pastille midi={a.fondamentale} taille={96} />
         <div>
@@ -119,8 +137,8 @@ export function Accords() {
                 ? `L'enfant appuie sur la touche ${teinte.nom} : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
-                ? `Il gratte seulement les trois cordes fines, avec ${['aucun doigt', 'un doigt', 'deux doigts', 'trois doigts'][doigts(doigte)]} de l'autre main.`
-                : `L'accord complet, ${['aucun doigt', 'un doigt', 'deux doigts', 'trois doigts'][doigts(doigte)]}.`}
+                ? `Il gratte seulement les trois cordes fines, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`
+                : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
           </p>
         </div>
       </section>
@@ -140,20 +158,15 @@ export function Accords() {
         ))}
       </div>
 
-      {instrument === 'clavier' ? (
-        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1)} etiquette="Les touches de l'accord" />
-      ) : (
-        <div className="carte centre-diagramme">
-          <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
-          <p className="discret">
-            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette. Une croix = corde qu'on ne gratte pas.
-          </p>
-        </div>
-      )}
-
       <section className="carte" aria-labelledby="t-conseil">
         <h2 id="t-conseil">Pour le parent</h2>
-        <p>{instrument === 'guitare' ? a.conseil : 'Au clavier, les quatre accords se jouent sans déplacer la main. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'}</p>
+        <p>
+          {instrument === 'clavier'
+            ? 'Au clavier, les quatre accords tiennent sur les sept touches à gommettes. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'
+            : qui === 'enfant'
+              ? a.conseil
+              : 'Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier.'}
+        </p>
         <p className="discret">
           Pourquoi « magiques » ? Do, Sol, La mineur, Fa, dans cet ordre et en boucle : ces quatre accords accompagnent des centaines de chansons.
           Le Mi mineur, à droite, est le cadeau de la guitare : il se joue sans aucun doigt.

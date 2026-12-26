@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { morceau } from '../../src/core/morceaux'
+import { accord, type Accord } from '../../src/core/accords'
 import { lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../../src/core/seances'
 
-const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'parents/gommettes']
+const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes']
 
 describe('les séances de cinq minutes', () => {
   it('huit séances numérotées de 1 à 8, deux à trois étapes chacune', () => {
@@ -24,13 +25,26 @@ describe('les séances de cinq minutes', () => {
     }
   })
 
+  it('la séance du premier accord ouvre bien le Mi mineur à la guitare (revue du lot 4)', () => {
+    const etape = SEANCES[4]!.etapes.find((e) => e.route?.startsWith('accords/'))!
+    const [, id, instrument] = etape.route!.split('/')
+    expect(accord(id as Accord['id']).nomComplet).toBe('Mi mineur')
+    expect(instrument).toBe('guitare')
+    expect(etape.texte).toMatch(/Mi mineur/)
+  })
+
+  it('séance 7 : le parent accompagne à la guitare, pas sur les touches de l’enfant', () => {
+    expect(SEANCES[6]!.etapes[2]!.texte).toMatch(/à la guitare.*chef au clavier/)
+  })
+
   it('la toute première séance ne demande aucun matériel ni aucune préparation', () => {
     expect(SEANCES[0]!.materiel).toMatch(/rien d’autre/)
     expect(SEANCES[0]!.etapes.some((e) => e.route === 'guitare')).toBe(false)
   })
 
   it('toute séance avec la guitare commence par dire de l’accorder, ou le rappelle dans le matériel', () => {
-    for (const s of SEANCES.filter((x) => /guitare/i.test(x.materiel) && x.numero < 7)) expect(s.materiel, s.titre).toMatch(/accordée/)
+    for (const s of SEANCES.filter((x) => /guitare/i.test(x.materiel) && x.numero !== 7)) expect(s.materiel, s.titre).toMatch(/accordée/)
+    expect(SEANCES.filter((x) => /guitare/i.test(x.materiel)).length).toBeGreaterThanOrEqual(3)
   })
 
   it('aucune étape n’est un pavé : 220 caractères au plus', () => {
