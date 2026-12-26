@@ -28,20 +28,25 @@ export function finDeSeance(): void {
 
 const CLE_OUVERTE = 'doremi.seance-ouverte'
 
-/** La séance ouverte à la demande, gardée le temps de la visite. */
-export function garderSeanceOuverte(numero: number | null): void {
+/**
+ * La séance ouverte à la demande, gardée le temps de la visite — et de la
+ * journée seulement : le lendemain, l'accueil annonce la séance du jour, et
+ * c'est elle qu'on doit trouver (revue du lot 7, S1).
+ */
+export function garderSeanceOuverte(numero: number | null, aujourdhui = ''): void {
   try {
     if (numero === null) sessionStorage.removeItem(CLE_OUVERTE)
-    else sessionStorage.setItem(CLE_OUVERTE, String(numero))
+    else sessionStorage.setItem(CLE_OUVERTE, `${numero}@${aujourdhui}`)
   } catch {
     /* sans stockage, on retombe sur la séance du jour */
   }
 }
 
-export function lireSeanceOuverte(): number | null {
+export function lireSeanceOuverte(aujourdhui: string): number | null {
   try {
-    const n = Number(sessionStorage.getItem(CLE_OUVERTE))
-    return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null
+    const [numero, jour] = (sessionStorage.getItem(CLE_OUVERTE) ?? '').split('@')
+    const n = Number(numero)
+    return jour === aujourdhui && Number.isInteger(n) && n >= 1 && n <= 8 ? n : null
   } catch {
     return null
   }
@@ -69,7 +74,7 @@ export function Page({ titre, retour = '', children }: Props) {
       {children}
       {enSeance() && (
         <a className="lien-parents" href={lien('parents')}>
-          Revenir à la séance du jour
+          Revenir à la séance
           <small>La suite des étapes est dans le coin des parents</small>
         </a>
       )}

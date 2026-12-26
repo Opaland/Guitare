@@ -56,6 +56,9 @@ Dettes notées au fil des lots :
   corde réellement montée jusqu'à la note de sa voisine (relecture adverse) ;
   le titre « Stop ! » et « Vérifiez d'abord » restent devant. À revoir avec
   le profil d'instrument du lot 11.
+- Lot 7, revue de personas (`docs/revues/lot-7.md`) : la liste des séances ne dit pas le
+  matériel de chacune (S3) ; « C'est la corde N que je pince » juge sur le son déjà en cours,
+  sans nouveau pincement (G1).
 - Lot 8 : le détecteur durci n'est prouvé que sur des sons de synthèse ; en
   dessous d'un demi pour cent d'énergie dans les harmoniques impairs il rend
   encore l'octave au-dessus (`src/core/hauteur.ts`). 8192 échantillons et un

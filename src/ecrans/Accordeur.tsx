@@ -152,7 +152,7 @@ export function Accordeur() {
           {affiche ? (
             <>
               <p className="verdict-titre">{affiche.titre}</p>
-              <p className="verdict-geste">{affiche.geste}</p>
+              {/* Avant le geste : sur un petit téléphone, le texte le poussait sous l'écran (revue du lot 7, C1). */}
               {affiche.entendue && (
                 <div className="boutons centre">
                   <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!)}>
@@ -160,6 +160,7 @@ export function Accordeur() {
                   </button>
                 </div>
               )}
+              <p className="verdict-geste">{affiche.geste}</p>
             </>
           ) : (
             <>

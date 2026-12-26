@@ -52,13 +52,15 @@ function Seances() {
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
   // Gardée le temps de la visite : suivre une étape quitte cette page, et au retour
   // on retrouve la séance qu'on était en train de faire (relecture du lot 7).
-  const [ouverte, setOuverteEtat] = useState<number | null>(lireSeanceOuverte)
-  const setOuverte = (numero: number | null) => {
-    garderSeanceOuverte(numero)
-    setOuverteEtat(numero)
-  }
-  const carte = useRef<HTMLElement>(null)
   const aujourdhui = useJour()
+  const [choisie, setChoisie] = useState<number | null>(() => lireSeanceOuverte(jour(new Date())))
+  const setOuverte = (numero: number | null) => {
+    garderSeanceOuverte(numero, jour(new Date()))
+    setChoisie(numero)
+  }
+  // Relue à chaque affichage : passé minuit, la séance choisie la veille ne tient plus.
+  const ouverte = choisie !== null && lireSeanceOuverte(aujourdhui) === choisie ? choisie : null
+  const carte = useRef<HTMLElement>(null)
   const ou = programme(faites, derniere, aujourdhui)
   const toutFait = faites.length === SEANCES.length
   const duJour = seanceDuJour(faites)
@@ -71,7 +73,7 @@ function Seances() {
   const liste = (
     <section className="carte" aria-labelledby="t-seances">
       <h2 id="t-seances">Les huit séances</h2>
-      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple si le matériel d'une autre vous manque.</p>
+      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple s'il vous manque le matériel de la séance du jour.</p>
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)

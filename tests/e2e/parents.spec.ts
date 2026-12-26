@@ -44,7 +44,7 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
   // Suivre une étape puis revenir : on retrouve la séance qu'on faisait, pas « à demain ».
   await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
   // L'application reste ouverte sur l'accueil toute la nuit : passé minuit à Paris (encore le 27
   // à Greenwich), sans recharger, la séance suivante devient la séance du jour.
@@ -54,6 +54,11 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await expect(page.getByTestId('annonce')).toBeInViewport({ ratio: 1 })
   await page.clock.setFixedTime(new Date('2026-12-28T00:20:00+01:00'))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  // La séance ouverte à la demande la veille ne tient plus : on trouve celle que l'accueil annonce (revue du lot 7, S1).
+  await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
+  await page.getByTestId('annonce').click()
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
+  await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
   await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
   await page.getByTestId('annonce').click()
@@ -86,7 +91,7 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
   await expect(seance.getByRole('heading')).toBeInViewport({ ratio: 1 })
   // Suivre une étape et revenir : c'est toujours la séance 4.
   await seance.getByRole('link', { name: 'Ouvrir le morceau' }).click()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
   // On peut y renoncer…
@@ -138,12 +143,26 @@ test('depuis une étape de séance, chaque écran propose de revenir à la séan
   await page.goto('./#/parents')
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
-  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 1 sur 8')
   // Revenu au coin des parents, la séance n'est plus « en cours ».
   await page.getByRole('link', { name: 'Retour' }).click()
   await page.getByRole('link', { name: /Jouer un morceau/ }).click()
   await page.getByRole('link', { name: /^Coucou !/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Revenir à la séance du jour/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(0)
 })
+
+// —— Revue de personas du lot 7 ——
+
+for (const largeur of [360, 320]) {
+  test(`texte agrandi à 200 % (${largeur} px) : l’accueil ne défile pas de côté et les titres restent dans leurs tuiles`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 640 })
+    await page.goto('./')
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    for (const tuile of await page.locator('.tuile').all()) {
+      expect(await tuile.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(0)
+    }
+  })
+}

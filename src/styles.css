@@ -43,10 +43,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pastille-active { transform: scale(1.12); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
 .pastille-faite { opacity: 0.35; }
 
-.tuiles { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tuiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
 .tuile { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 124px; padding: 12px 14px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
 .tuile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(43 33 64 / 0.12); }
 .tuile span { display: grid; gap: 2px; }
+.tuile span { min-width: 0; overflow-wrap: anywhere; }
 .tuile strong { font-size: 1.12rem; line-height: 1.15; }
 .tuile small { font-size: 0.9rem; line-height: 1.25; color: var(--encre); opacity: 0.8; }
 .tuile svg { flex: none; }
