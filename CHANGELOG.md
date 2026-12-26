@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.6.0] — 2026-12-26 — Les finitions
+
+- Depuis une étape de séance, chaque écran propose de revenir à la séance du jour.
+- « C'est fait pour aujourd'hui » félicite et s'arrête là ; la séance suivante attend demain.
+- La séance du premier accord ouvre directement le Mi mineur à la guitare.
+- Accords : les touches sont visibles sans faire défiler, même sur un petit téléphone.
+- Accords : le Fa est dessiné avec son doigt couché sur deux cordes.
+- Accords : la ronde sonne au diapason de votre clavier si la guitare a été accordée dessus.
+- Coin des parents : « Tout remettre à zéro » efface les étoiles et les séances cochées.
+
 ## [0.5.0] — 2026-12-26 — Les accords magiques et les séances
 
 - Les accords magiques : Do, Sol, La mineur, Fa, plus le Mi mineur qui se joue sans aucun doigt à la guitare.

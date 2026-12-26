@@ -194,6 +194,7 @@ button.touche:active { filter: brightness(0.9); }
 .battements span { width: 18px; height: 18px; border-radius: 50%; opacity: 0.25; }
 .battements span.bat { opacity: 1; transform: scale(1.3); }
 .chef { grid-template-columns: auto 1fr; align-items: center; }
+.clavier-large { margin: 0 -10px; }
 .chef .consigne { text-align: left; }
 .onglet[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
 button.onglet { font-weight: 700; }

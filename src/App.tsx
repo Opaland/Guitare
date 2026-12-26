@@ -1,3 +1,4 @@
+import { ACCORDS } from './core/accords'
 import { morceau } from './core/morceaux'
 import { lireSeancesFaites, seanceDuJour, SEANCES } from './core/seances'
 import { Accordeur } from './ecrans/Accordeur'
@@ -20,7 +21,11 @@ export function App() {
   const route = useRoute()
   if (route === 'guitare') return <Accordeur />
   if (route === 'piano' || route === 'piano/controle') return <Piano mode={route === 'piano' ? 'note' : 'controle'} />
-  if (route === 'accords') return <Accords />
+  if (route === 'accords' || route.startsWith('accords/')) {
+    const [, id, instrument] = route.split('/')
+    const depart = ACCORDS.find((a) => a.id === id)?.id
+    return <Accords key={route} depart={depart} instrumentDeDepart={instrument === 'guitare' ? 'guitare' : undefined} />
+  }
   if (route === 'morceaux') return <Morceaux />
   if (route.startsWith('morceaux/')) {
     const m = morceau(route.slice('morceaux/'.length))

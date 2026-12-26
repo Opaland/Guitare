@@ -11,7 +11,7 @@ suivant ; le reste est noté ici.
 | 2 | Vérification du piano : quelle note je joue, contrôle touche par touche ; corrections de la revue du lot 1 | livré |
 | 3 | Partitions en couleurs pour 4 ans (piano et guitare) ; corrections de la revue du lot 2 | livré |
 | 4 | Accords magiques, séances de 5 minutes, coin des parents ; corrections de la revue du lot 3 | livré |
-| 5 | Finitions : corrections de la revue du lot 4, vérification de la page publiée | à faire |
+| 5 | Finitions : corrections de la revue du lot 4, vérification de la page publiée | livré |
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 
@@ -32,3 +32,15 @@ suivant ; le reste est noté ici.
   porte le sens) ; au contrôle du clavier, deux touches enchaînées sans
   silence : la seconde attend qu'on relâche.
 - Verrou d'écran pendant l'écoute : non testé (API absente en test).
+- Revue du lot 4, détails non corrigés : sur un diagramme, un rond prend la
+  couleur de la note qu'il fait sonner, pas celle de la gommette de la
+  corde ; la séance 3 joue sur la guitare avant la pose de ses gommettes
+  (séance 5) — voulu : deux cordes sans gommette suffisent pour l'ours et
+  la souris.
+- Jamais essayé sur de vrais instruments ni avec un vrai enfant : le
+  détecteur est éprouvé sur des sons de synthèse (harmoniques, bruit), les
+  parcours sur un micro simulé. À confirmer en famille : la sensibilité du
+  micro d'un iPhone à la grosse corde de Mi, et la durée réelle des séances.
+- WebKit (Safari d'iPhone) est joué en CI à titre informatif seulement.
+- Dependabot a ouvert deux PR de mise à jour des actions (#1, #2) : à
+  fusionner à la main après ce lot.

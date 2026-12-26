@@ -66,7 +66,7 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Collez les trois gommettes sur le chevalet, en face des trois cordes fines.', route: 'parents/gommettes', bouton: 'Voir où coller' },
       { texte: 'Jouez « L’escalier des trois cordes ».', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
-      { texte: 'Il gratte les trois cordes fines d’un seul geste du pouce : c’est déjà un accord, le Mi mineur.', route: 'accords', bouton: 'Voir les accords' },
+      { texte: 'Il gratte les trois cordes fines d’un seul geste du pouce : c’est déjà un accord, le Mi mineur.', route: 'accords/mim/guitare', bouton: 'Voir le Mi mineur' },
     ],
   },
   {
@@ -75,7 +75,7 @@ export const SEANCES: readonly Seance[] = [
     materiel: 'Le clavier avec ses gommettes.',
     etapes: [
       { texte: 'Chantez-lui la chanson, puis écoutez-la dans l’application : il la reconnaît.', route: 'morceaux/au-clair-de-la-lune', bouton: 'Ouvrir le morceau' },
-      { texte: 'Il joue, vous chantez. Les ronds allongés sont des notes longues : on compte « un, deux ».' },
+      { texte: 'Il joue, vous chantez. Les ronds allongés sont des notes longues : on compte « un, deux » ; le tout dernier, très long, jusqu’à quatre.' },
     ],
   },
   {
@@ -85,13 +85,13 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, rouge, bleu, violet, vert.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
-      { texte: 'Si vous avez un peu de temps pour vous : apprenez les trois touches de chaque accord, il jouera le chef pendant que vous l’accompagnez.' },
+      { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
   },
   {
     numero: 8,
     titre: 'Le concert',
-    materiel: 'Les deux instruments, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+    materiel: 'Le clavier, la guitare accordée, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
@@ -125,6 +125,14 @@ export function marquerSeance(numero: number, faite: boolean, stockage: Stockage
 }
 
 /** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
+export function effacerSeances(stockage: Stockage | undefined = globalThis.localStorage): void {
+  try {
+    stockage?.removeItem(CLE)
+  } catch {
+    /* rien à effacer */
+  }
+}
+
 export function seanceDuJour(faites: readonly number[]): Seance {
   return SEANCES.find((s) => !faites.includes(s.numero)) ?? SEANCES[SEANCES.length - 1]!
 }

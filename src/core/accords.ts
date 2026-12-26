@@ -36,7 +36,7 @@ export const ACCORDS: readonly Accord[] = [
     mineur: false,
     clavier: [60, 64, 67],
     guitare: { complet: [-1, 3, 2, 0, 1, 0], facile: [-1, -1, -1, 0, 1, 0] },
-    conseil: 'Version enfant : un seul doigt, sur la 2e corde, juste derrière la première barrette. C’est le premier accord « avec un doigt ».',
+    conseil: 'Version enfant : un seul doigt, sur la 2e corde, juste derrière la première barrette. C’est le premier accord « avec un doigt » : s’il n’y arrive pas encore, posez le doigt vous-même pendant qu’il gratte.',
   },
   {
     id: 'sol',
@@ -46,7 +46,7 @@ export const ACCORDS: readonly Accord[] = [
     mineur: false,
     clavier: [62, 67, 71],
     guitare: { complet: [3, 2, 0, 0, 0, 3], facile: [-1, -1, -1, 0, 0, 3] },
-    conseil: 'Version enfant : un seul doigt, sur la corde la plus fine, à la troisième case. Plus loin sur le manche : aidez-le à trouver la case.',
+    conseil: 'Version enfant : un seul doigt, sur la corde la plus fine, à la troisième case. Plus loin sur le manche : posez le doigt pour lui si sa main est trop petite.',
   },
   {
     id: 'lam',
@@ -99,6 +99,12 @@ export function notesTheoriques(a: Accord): number[] {
 }
 
 /** Nombre de doigts de la main gauche (un barré compte pour un). */
+/** Les cordes (indices 0 à 5) couvertes par un barré à la première case, s'il y en a un. */
+export function barre(doigte: Doigte): number[] {
+  const cordes = doigte.flatMap((c, i) => (c === 1 ? [i] : []))
+  return cordes.length > 1 && cordes[cordes.length - 1]! - cordes[0]! === cordes.length - 1 ? cordes : []
+}
+
 export function doigts(doigte: Doigte): number {
   const appuyees = doigte.filter((c) => c > 0)
   const premiereCase = appuyees.filter((c) => c === 1).length
