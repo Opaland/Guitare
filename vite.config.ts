@@ -46,5 +46,7 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // Un fuseau loin de Greenwich : « le jour de l'appareil » doit se voir dans les tests.
+    env: { TZ: 'Pacific/Auckland' },
   },
 })

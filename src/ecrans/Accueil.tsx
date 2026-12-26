@@ -1,4 +1,5 @@
 import { Pastille } from '../composants/Pastille'
+import type { Programme } from '../core/seances'
 import { lien } from '../route'
 
 export interface Tuile {
@@ -14,7 +15,7 @@ const GAMME = [60, 62, 64, 65, 67, 69, 71]
 function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
   const trait = { fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
   return (
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
       {quoi === 'guitare' && (
         <>
           <path {...trait} d="M40 24L56 8M52 6l6 6" />
@@ -46,20 +47,33 @@ function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
   )
 }
 
-export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string }) {
+/** Ce que l'accueil annonce au parent, en deux lignes : quoi faire aujourd'hui. */
+export function annonce(p: Programme): { titre: string; detail: string } {
+  if (p.quoi === 'a-faire') return { titre: 'Séance du jour · 5 minutes', detail: `n° ${p.seance.numero} — ${p.seance.titre}` }
+  if (p.quoi === 'a-demain') return { titre: 'C’est fait pour aujourd’hui : à demain !', detail: p.prochaine ? `La prochaine fois : n° ${p.prochaine.numero} — ${p.prochaine.titre}` : 'Les huit séances sont faites' }
+  return { titre: 'Les huit séances sont faites', detail: 'Le concert se rejoue autant qu’il veut' }
+}
+
+export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Programme }) {
+  const a = annonce(programme)
   return (
     <main className="page accueil">
       <header className="banniere">
         <div className="arc" aria-hidden="true">
           {GAMME.map((m, i) => (
-            <span key={m} style={{ transform: `translateY(${Math.abs(i - 3) ** 1.6 * 5}px)` }}>
-              <Pastille midi={m} taille={34} muette />
+            <span key={m} style={{ transform: `translateY(${Math.abs(i - 3) ** 1.6 * 4}px)` }}>
+              <Pastille midi={m} taille={28} muette />
             </span>
           ))}
         </div>
         <h1>Do Ré Mi Couleurs</h1>
         <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
+
+      <a className={`lien-seance${programme.quoi === 'a-faire' ? '' : ' faite'}`} href={lien('parents')} data-testid="annonce">
+        <strong>{a.titre}</strong>
+        <small>{a.detail}</small>
+      </a>
 
       <nav className="tuiles" aria-label="Activités">
         {tuiles.map((t) => (
@@ -75,7 +89,7 @@ export function Accueil({ tuiles, parents }: { tuiles: Tuile[]; parents: string 
 
       <a className="lien-parents" href={lien('parents')}>
         Coin des parents
-        <small>{parents}</small>
+        <small>Séances, gommettes, conseils, nouveautés</small>
       </a>
     </main>
   )

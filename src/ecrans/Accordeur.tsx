@@ -116,7 +116,7 @@ export function Accordeur() {
             <h2>Pas besoin d'avoir l'oreille</h2>
             <ol>
               <li>Posez le téléphone tout près de la guitare, dans une pièce calme.</li>
-              <li>Pincez une seule corde à la fois, en commençant par la plus grosse.</li>
+              <li>Touchez à l'écran la corde que vous allez pincer, puis pincez-la, seule. Commencez par la plus grosse.</li>
               <li>L'écran dit « trop grave », « trop aigu » ou « juste », et quel geste faire.</li>
             </ol>
           </section>
@@ -152,11 +152,18 @@ export function Accordeur() {
             <>
               <p className="verdict-titre">{affiche.titre}</p>
               <p className="verdict-geste">{affiche.geste}</p>
+              {affiche.entendue && (
+                <div className="boutons centre">
+                  <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!)}>
+                    C'est la corde {affiche.entendue.numero} que je pince
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <>
               <p className="verdict-titre attente">Pincez la corde {corde.numero}</p>
-              <p className="verdict-geste">Une seule corde, et laissez-la sonner.</p>
+              <p className="verdict-geste">Une seule corde, et laissez-la sonner. Pour une autre corde, touchez-la d'abord ci-dessus.</p>
             </>
           )}
         </section>

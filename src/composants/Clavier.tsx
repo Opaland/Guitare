@@ -40,12 +40,15 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
           </span>
         )
         const classe = `touche ${noire ? 'noire' : 'blanche'}${avant ? ' en-avant' : ''}`
-        return onJouer ? (
-          <button key={m} className={classe} style={style} aria-label={noire ? `${nom(m)}, touche noire` : `${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)}>
+        // Une touche noire ne se touche pas : posée sur le haut des blanches, elle détournait
+        // le doigt de l'enfant vers une note grise (revue globale, P3). Le toucher la traverse
+        // et joue la blanche qui est dessous.
+        return onJouer && !noire ? (
+          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)}>
             {contenu}
           </button>
         ) : (
-          <span key={m} className={classe} style={style} aria-hidden="true">
+          <span key={m} className={`${classe}${onJouer ? ' traversee' : ''}`} style={style} aria-hidden="true">
             {contenu}
           </span>
         )

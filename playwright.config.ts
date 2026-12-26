@@ -18,6 +18,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'retain-on-failure',
+    // L'appareil de la famille n'est pas à l'heure de Greenwich : les dates se jugent à Paris.
+    timezoneId: 'Europe/Paris',
+    locale: 'fr-FR',
     launchOptions: { executablePath },
   },
   projects:

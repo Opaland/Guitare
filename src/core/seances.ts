@@ -101,6 +101,7 @@ export const SEANCES: readonly Seance[] = [
 ]
 
 const CLE = 'doremi.seances'
+const CLE_JOUR = 'doremi.seance-du-jour'
 type Stockage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function lireSeancesFaites(stockage: Stockage | undefined = globalThis.localStorage): number[] {
@@ -118,21 +119,79 @@ export function marquerSeance(numero: number, faite: boolean, stockage: Stockage
   faites.sort((a, b) => a - b)
   try {
     stockage?.setItem(CLE, JSON.stringify(faites))
+    // Décocher la séance finie aujourd'hui (cochée par erreur) : ce n'est plus « à demain ».
+    if (!faite && lireDerniere(stockage)?.numero === numero) stockage?.removeItem(CLE_JOUR)
   } catch {
     /* navigation privée */
   }
   return faites
 }
 
-/** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
+/** Le jour d'une date, à l'heure de l'appareil : « 2026-12-27 ». */
+export function jour(date: Date): string {
+  const deux = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}`
+}
+
+/** La dernière séance finie par « C'est fait pour aujourd'hui », et quel jour. */
+export interface Derniere {
+  numero: number
+  jour: string
+}
+
+export function lireDerniere(stockage: Stockage | undefined = globalThis.localStorage): Derniere | null {
+  try {
+    const brut: unknown = JSON.parse(stockage?.getItem(CLE_JOUR) ?? 'null')
+    if (typeof brut !== 'object' || brut === null) return null
+    const { numero, jour: j } = brut as Record<string, unknown>
+    return typeof numero === 'number' && SEANCES.some((s) => s.numero === numero) && typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) ? { numero, jour: j } : null
+  } catch {
+    return null
+  }
+}
+
+/** « C'est fait pour aujourd'hui » : la séance est cochée, et le jour est retenu. */
+export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage: Stockage | undefined = globalThis.localStorage): number[] {
+  const faites = marquerSeance(numero, true, stockage)
+  try {
+    stockage?.setItem(CLE_JOUR, JSON.stringify({ numero, jour: aujourdhui }))
+  } catch {
+    /* navigation privée : on reproposera une séance, rien de grave */
+  }
+  return faites
+}
+
 export function effacerSeances(stockage: Stockage | undefined = globalThis.localStorage): void {
   try {
     stockage?.removeItem(CLE)
+    stockage?.removeItem(CLE_JOUR)
   } catch {
     /* rien à effacer */
   }
 }
 
+/** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
 export function seanceDuJour(faites: readonly number[]): Seance {
   return SEANCES.find((s) => !faites.includes(s.numero)) ?? SEANCES[SEANCES.length - 1]!
+}
+
+/**
+ * Où en est la famille aujourd'hui. Une séance par jour : après « C'est fait
+ * pour aujourd'hui », on dit « à demain » jusqu'au lendemain — la suivante
+ * reste ouvrable à la demande, mais on ne la pousse pas.
+ */
+export type Programme =
+  | { quoi: 'a-faire'; seance: Seance }
+  | { quoi: 'a-demain'; prochaine: Seance | null }
+  | { quoi: 'tout-fait'; seance: Seance }
+
+export function programme(faites: readonly number[], derniere: Derniere | null, aujourdhui: string): Programme {
+  const toutFait = SEANCES.every((s) => faites.includes(s.numero))
+  const prochaine = seanceDuJour(faites)
+  if (derniere && derniere.jour === aujourdhui && faites.includes(derniere.numero)) return { quoi: 'a-demain', prochaine: toutFait ? null : prochaine }
+  return toutFait ? { quoi: 'tout-fait', seance: prochaine } : { quoi: 'a-faire', seance: prochaine }
+}
+
+export function seance(numero: number): Seance | undefined {
+  return SEANCES.find((s) => s.numero === numero)
 }

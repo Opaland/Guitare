@@ -49,7 +49,7 @@ describe('verdict sur une corde', () => {
         const v = jugerCorde(frequence(c.midi + cents / 100), c)
         expect(v.etat, `corde ${c.numero} +${cents}`).toBe('danger')
         expect(v.titre).toBe('Stop !')
-        expect(v.geste).toMatch(/Détendez-la tout de suite/)
+        expect(v.geste).toMatch(/[Dd]étendez-la tout de suite/)
       }
     }
   })
@@ -58,7 +58,17 @@ describe('verdict sur une corde', () => {
     const v = jugerCorde(frequence(50), corde(5))
     expect(v.etat).toBe('danger')
     expect(v.entendue?.numero).toBe(4)
-    expect(v.geste).toMatch(/Ou bien vous pincez la corde 4/)
+    expect(v.geste).toMatch(/j'entends plutôt la corde 4/)
+  })
+
+  it('corde 6 choisie, La juste pincé : « Stop ! » reste, mais le geste commence par vérifier la corde (revue globale, C1)', () => {
+    const v = jugerCorde(frequence(45), corde(6))
+    expect(v.titre).toBe('Stop !')
+    expect(v.entendue?.numero).toBe(5)
+    expect(v.geste).toMatch(/^Vérifiez d'abord que vous pincez bien la corde 6, la plus grosse/)
+    expect(v.geste.indexOf('Vérifiez')).toBeLessThan(v.geste.indexOf('détendez'))
+    // Sans corde voisine à soupçonner, on ne fait pas douter : on détend tout de suite.
+    expect(jugerCorde(frequence(42), corde(6)).geste).toMatch(/^Cette corde est beaucoup trop tendue/)
   })
 
   it('en dessous de la note, il y a toujours un geste « tendez », aussi loin qu’on soit', () => {

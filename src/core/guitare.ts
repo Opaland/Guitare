@@ -71,9 +71,11 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       cents,
       entendue,
       titre: 'Stop !',
-      geste:
-        `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.` +
-        (entendue ? ` Ou bien vous pincez la corde ${entendue.numero} : la corde ${corde.numero} est ${corde.repere}.` : ''),
+      // Peut-être une autre corde que celle choisie : la vérification passe avant le geste,
+      // sinon on détend une corde qui était juste (revue globale, C1).
+      geste: entendue
+        ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero}, ${corde.repere} : j'entends plutôt la corde ${entendue.numero}. Si c'est bien la corde ${corde.numero}, elle est beaucoup trop tendue (${distance(cents)} trop haut) et peut casser : détendez-la tout de suite, doucement.`
+        : `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.`,
     }
   }
 

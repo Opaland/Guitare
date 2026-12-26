@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { morceau } from '../../src/core/morceaux'
 import { accord, type Accord } from '../../src/core/accords'
-import { lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../../src/core/seances'
+import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES } from '../../src/core/seances'
 
 const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes']
 
@@ -75,5 +75,58 @@ describe('séance du jour', () => {
     expect(lireSeancesFaites(s)).toEqual([1, 3])
     s.setItem('doremi.seances', '{')
     expect(lireSeancesFaites(s)).toEqual([])
+  })
+
+  it('une séance par jour : après « C’est fait », à demain ; le lendemain, la suivante (revue globale, S3)', () => {
+    const s = faux()
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27')).toMatchObject({ quoi: 'a-faire', seance: { numero: 1 } })
+    finirPourAujourdhui(1, '2026-12-27', s)
+    expect(lireSeancesFaites(s)).toEqual([1])
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27')).toMatchObject({ quoi: 'a-demain', prochaine: { numero: 2 } })
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-28')).toMatchObject({ quoi: 'a-faire', seance: { numero: 2 } })
+    // Trois semaines plus tard aussi : on ne compte pas les jours, on regarde seulement si c'est aujourd'hui.
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2027-01-17')).toMatchObject({ quoi: 'a-faire', seance: { numero: 2 } })
+  })
+
+  it('décocher la séance finie aujourd’hui annule le « à demain » ; en décocher une autre, non', () => {
+    const s = faux()
+    finirPourAujourdhui(1, '2026-12-27', s)
+    finirPourAujourdhui(2, '2026-12-27', s)
+    marquerSeance(1, false, s)
+    expect(lireDerniere(s)).toEqual({ numero: 2, jour: '2026-12-27' })
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27').quoi).toBe('a-demain')
+    marquerSeance(2, false, s)
+    expect(lireDerniere(s)).toBeNull()
+    // Recochée depuis la liste, sans « C'est fait pour aujourd'hui » : ce n'est pas « à demain ».
+    marquerSeance(2, true, s)
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27').quoi).toBe('a-faire')
+    marquerSeance(2, false, s)
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27')).toMatchObject({ quoi: 'a-faire', seance: { numero: 1 } })
+  })
+
+  it('la huitième finie : à demain sans suivante, puis le concert se rejoue', () => {
+    const s = faux()
+    for (const x of SEANCES) finirPourAujourdhui(x.numero, '2026-12-27', s)
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27')).toEqual({ quoi: 'a-demain', prochaine: null })
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-28')).toMatchObject({ quoi: 'tout-fait', seance: { numero: 8 } })
+  })
+
+  it('remise à zéro : le jour est oublié avec les coches ; un jour abîmé est ignoré', () => {
+    const s = faux()
+    finirPourAujourdhui(1, '2026-12-27', s)
+    effacerSeances(s)
+    expect(lireDerniere(s)).toBeNull()
+    for (const abime of ['{', '{"numero":99,"jour":"2026-12-27"}', '{"numero":1,"jour":"demain"}', '[1]', 'null']) {
+      s.setItem('doremi.seance-du-jour', abime)
+      expect(lireDerniere(s), abime).toBeNull()
+    }
+  })
+
+  it('le jour est celui de l’appareil, pas celui de Greenwich', () => {
+    expect(jour(new Date(2026, 11, 27, 23, 59))).toBe('2026-12-27')
+    expect(jour(new Date(2027, 0, 1, 0, 1))).toBe('2027-01-01')
+    // 13 h à Greenwich le 27, c'est déjà le 28 à Auckland (fuseau des tests, vite.config.ts).
+    expect(new Date().getTimezoneOffset()).not.toBe(0)
+    expect(jour(new Date('2026-12-27T13:00:00Z'))).toBe('2026-12-28')
   })
 })
