@@ -202,7 +202,7 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
 test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, le clavier et les phrases les prennent (lot 11)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents/gommettes')
-  await page.getByText('Mon piano a déjà ses couleurs').click()
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
   // Le piano-jouet : Sol bleu clair, La rose, Si violet.
   await page.getByRole('button', { name: 'Sol en bleu clair' }).click()
   await page.getByRole('button', { name: 'La en rose' }).click()
@@ -227,7 +227,7 @@ test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, l
 
   // Et on peut revenir aux gommettes de l'application.
   await page.goto('./#/parents/gommettes')
-  await page.getByText('Mon piano a déjà ses couleurs').click()
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
   await page.getByRole('button', { name: 'Revenir aux couleurs de l\'application' }).click()
   await expect(page.getByRole('button', { name: 'Sol en bleu', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => localStorage.getItem('doremi.couleurs'))).toBeNull()
