@@ -20,7 +20,9 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
   const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null }))
   await page.addInitScript((partitionJouee) => {
     navigator.mediaDevices.getUserMedia = async () => {
-      const contexte = new AudioContext()
+      // Un seul contexte pour tout le test : un vrai micro n'en ouvre pas un par écoute.
+      const w = window as unknown as { fauxContexte?: AudioContext }
+      const contexte = (w.fauxContexte ??= new AudioContext())
       void contexte.resume()
       const sortie = contexte.createMediaStreamDestination()
       for (const note of partitionJouee) {
