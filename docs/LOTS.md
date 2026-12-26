@@ -69,8 +69,11 @@ Dettes notées au fil des lots :
   donc celui du lot 7, et l'octave est traitée au verdict : « Stop ! » reste,
   le geste fait d'abord vérifier que ce n'est pas le micro. Corriger
   l'écoute elle-même demande la vraie guitare (#43) : 8192 échantillons,
-  filtre passe-haut (étude, G2). Les gommettes à 200 % sur 360 px ne sont pas
-  vérifiées (signe + nom dans 34 px).
+  filtre passe-haut (étude, G2). Revue du lot 8 (`docs/revues/lot-8.md`) :
+  bloquant et gênants corrigés au lot 11 ; restent notés le bouton « C'est la
+  corde N » sous l'écran quand le bandeau « accordée sur votre clavier » est
+  affiché, « Écouter » sous l'écran au micro (#50), la ronde sans signes, les
+  accords qui défilent de côté à 200 % (#34).
 - Lot 11 : une seule couleur par note, à toutes les octaves — si le Do aigu
   du piano porte une autre pastille que le Do grave, l'écran le montre de la
   couleur du premier (dit dans le coin des parents). Un clavier appris n'est
@@ -78,7 +81,16 @@ Dettes notées au fil des lots :
   justes, pas les sons du jouet. La tolérance (40 centièmes autour de chaque
   touche apprise) n'est prouvée que sur des sons de synthèse (#43). « Copier
   les mesures » n'a pas de parcours (le presse-papiers n'est pas ouvert au
-  banc) ; la fiche affichée, elle, est tenue.
+  banc) ; la fiche affichée, elle, est tenue. Relecture adverse : deux
+  touches à moins d'un quart de ton l'une de l'autre ne s'apprennent pas
+  (dit à l'écran) ; un clavier parti du Ré, ou sept touches chromatiques,
+  s'apprennent si le parent confirme sept fois la mauvaise touche ; un
+  clavier électronique appris en « Transpose » puis remis à zéro sans
+  recontrôle est reconnu de travers (seule la ligne « j'entends la touche… »
+  le montre) ; « Tout remettre à zéro » garde couleurs et clavier appris (ce
+  sont des réglages de l'instrument, pas des progrès) ; les accords de
+  genre (« une gommette gris ») ne sont pas faits ; les couleurs choisies sur
+  l'écran des accords et le manche n'ont pas de parcours.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

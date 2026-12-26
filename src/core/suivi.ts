@@ -66,6 +66,12 @@ export class Suivi {
     if (this.fini) return false
     const attendue = this.cle(this.notes[this.position]!)
     const entendue = this.entendu(hz)
+    // Sur un clavier appris, un son qui ne ressemble à aucune touche n'est pas un silence : une
+    // note tenue qui vacille ne doit pas se revalider toute seule (relecture adverse du lot 11).
+    if (hz !== null && entendue === null) {
+      if (!this.arme) this.volumeBas = Math.min(this.volumeBas, volume)
+      return false
+    }
 
     if (!this.arme) {
       this.volumeBas = Math.min(this.volumeBas, volume)

@@ -4,6 +4,19 @@ import { MORCEAUX } from '../../src/core/morceaux'
 import { ecrireCouleurs, lireCouleurs } from '../../src/core/reglages'
 import { SEANCES } from '../../src/core/seances'
 
+describe('couleurs abîmées dans le stockage (relecture adverse du lot 11)', () => {
+  it('un nom de couleur hérité (« constructor ») ou une clé en trop ne passent pas', async () => {
+    const { attributionValide, attribuer, ATTRIBUTION_PAR_DEFAUT, couleur, attributionCourante } = await import('../../src/core/notes')
+    expect(attributionValide({ ...ATTRIBUTION_PAR_DEFAUT, Do: 'constructor' })).toBe(false)
+    expect(attributionValide({ ...ATTRIBUTION_PAR_DEFAUT, Do: 'toString' })).toBe(false)
+    // Une clé en trop ne colore pas une touche noire.
+    attribuer({ ...ATTRIBUTION_PAR_DEFAUT, 'Do♯': 'gris' } as never)
+    expect(couleur(61).nom).toBe('touche noire')
+    expect(Object.keys(attributionCourante())).toHaveLength(7)
+    attribuer(ATTRIBUTION_PAR_DEFAUT)
+  })
+})
+
 describe('notes', () => {
   it('le La du diapason est à 440 Hz et s’écrit La 3', () => {
     expect(frequence(69)).toBe(440)

@@ -233,3 +233,24 @@ test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, l
   await expect(page.getByRole('button', { name: 'Sol en bleu', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => localStorage.getItem('doremi.couleurs'))).toBeNull()
 })
+
+test('changer une couleur change tout de suite les phrases de la séance, sur la même page (relecture adverse du lot 11)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
+  await expect(seance).toContainText('bleu')
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await page.getByRole('button', { name: 'Sol en marron' }).click()
+  await expect(seance).toContainText('marron')
+  await expect(seance).not.toContainText('bleu')
+})
+
+for (const largeur of [320, 360]) {
+  test(`texte agrandi à 200 % (${largeur} px) : sur le clavier d’un morceau, le nom reste dans sa gommette (revue du lot 8, Mamie Odile)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 640 })
+    await page.goto('./#/morceaux/coucou')
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    for (const g of await page.locator('.clavier .gommette').all()) {
+      expect(await g.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight))).toBeLessThanOrEqual(0)
+    }
+  })
+}

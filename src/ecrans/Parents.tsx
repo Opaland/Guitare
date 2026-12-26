@@ -13,11 +13,12 @@ import { lien } from '../route'
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 const JOURNAL = lireJournal(journalBrut)
 
-export function Gommettes() {
+export function Gommettes({ onChange }: { onChange?: () => void } = {}) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const choisir = (a: typeof couleurs) => {
     ecrireCouleurs(a)
     setCouleurs(attribuer(a))
+    onChange?.()
   }
   return (
     <section className="carte" aria-labelledby="t-gommettes">
@@ -72,7 +73,7 @@ export function Gommettes() {
         </p>
       </details>
       <p className="discret">
-        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même partout dans l'application. Si votre
+        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Si votre
         enfant confond des couleurs proches, dessinez le signe au feutre sur chaque gommette.
       </p>
       <p className="discret">
@@ -290,6 +291,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
 
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
+  const [, setTeinte] = useState(0)
   useEffect(finDeSeance, [])
   useEffect(() => {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
@@ -297,7 +299,8 @@ export function Parents({ ancre }: { ancre?: string }) {
   return (
     <Page titre="Coin des parents">
       <Seances key={generation} />
-      <Gommettes />
+      {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
+      <Gommettes onChange={() => setTeinte((t) => t + 1)} />
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>

@@ -13,10 +13,16 @@ export interface ProfilClavier {
   hz: readonly number[]
 }
 
-/** Deux touches plus proches que cela (en centièmes) ne se distinguent pas à l'oreille du micro. */
-export const ECART_MIN = 80
-/** On reconnaît une touche à 40 centièmes près : la moitié de l'écart minimal. */
-export const TOLERANCE_TOUCHE = ECART_MIN / 2
+/**
+ * Deux touches plus proches que cela (en centièmes) ne se distinguent pas au micro. Un demi-ton
+ * juste en fait 100 : un jouet dont le Mi est un peu haut et le Fa un peu bas reste apprenable
+ * (relecture adverse du lot 11 : à 80, la moitié des jouets inégaux étaient refusés).
+ */
+export const ECART_MIN = 50
+/** On ne reconnaît jamais une touche à plus de 40 centièmes de ce qu'on a appris. */
+export const TOLERANCE_TOUCHE = 40
+/** … ni au-delà de cette part du chemin vers sa voisine la plus proche : jamais deux candidates. */
+export const PART_DU_CHEMIN = 0.45
 /** D'une touche blanche à la suivante, jamais plus qu'une quarte sur un vrai clavier. */
 const PAS_MAX = 500
 
@@ -33,11 +39,12 @@ function montee(a: number, b: number): number {
 
 export type Refus = 'incomplet' | 'desordre' | 'confondues'
 
+const A_L_ECRAN = 'Si ce piano est fait ainsi, il ne peut pas être suivi au micro : votre enfant joue les morceaux sur l’écran, et les jeux d’oreille n’ont pas besoin de lui.'
+
 export const MOT_REFUS: Record<Refus, string> = {
   incomplet: 'Il faut les sept touches, de Do à Si, pour apprendre le clavier.',
-  desordre:
-    'Les touches mesurées ne montent pas de gauche à droite : l’une d’elles n’était sans doute pas la touche montrée. Recommencez le contrôle, une touche à la fois.',
-  confondues: 'Deux touches sonnent presque pareil : le micro ne saurait pas les distinguer pendant un morceau.',
+  desordre: `Je ne peux pas apprendre ce clavier : d’une touche à la suivante, le son ne monte pas comme sur un clavier. Si une touche a été appuyée à la place d’une autre, recommencez le contrôle. ${A_L_ECRAN}`,
+  confondues: `Je ne peux pas apprendre ce clavier : deux de ses touches sonnent presque pareil, le micro ne saurait pas les distinguer. ${A_L_ECRAN}`,
 }
 
 /**
@@ -52,7 +59,9 @@ export function apprendreClavier(mesures: readonly Mesure[]): { profil: ProfilCl
   let total = 0
   for (let i = 1; i < hz.length; i++) {
     const pas = montee(hz[i]!, hz[i - 1]!)
-    if (pas < ECART_MIN || pas > PAS_MAX) return { refus: 'desordre' }
+    // Une touche qui redescend se lit, à l'octave près, comme un très grand pas.
+    if (pas > PAS_MAX) return { refus: 'desordre' }
+    if (pas < ECART_MIN) return { refus: 'confondues' }
     total += pas
   }
   // Du Do au Si, on ne fait pas le tour de l'octave : sinon le Si rejoint le Do.
@@ -73,16 +82,12 @@ export function profilValide(p: unknown): p is ProfilClavier {
  * aucune touche apprise.
  */
 export function reconnaitreTouche(profil: ProfilClavier, hz: number): number | null {
-  let meilleure: number | null = null
-  let distance = Infinity
-  profil.hz.forEach((f, i) => {
-    const d = Math.abs(ecartCirculaire(hz, f))
-    if (d < distance) {
-      distance = d
-      meilleure = rang(TOUCHES_BLANCHES[i]!)
-    }
-  })
-  return distance <= TOLERANCE_TOUCHE ? meilleure : null
+  if (!Number.isFinite(hz) || hz <= 0) return null
+  const ecarts = profil.hz.map((f) => Math.abs(ecartCirculaire(hz, f)))
+  const i = ecarts.indexOf(Math.min(...ecarts))
+  // La voisine la plus proche de cette touche, sur ce clavier-ci.
+  const voisine = Math.min(...profil.hz.filter((_, j) => j !== i).map((f) => Math.abs(ecartCirculaire(f, profil.hz[i]!))))
+  return ecarts[i]! <= Math.min(TOLERANCE_TOUCHE, voisine * PART_DU_CHEMIN) ? rang(TOUCHES_BLANCHES[i]!) : null
 }
 
 function virgule(n: number, decimales: number): string {

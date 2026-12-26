@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apprendreClavier, ECART_MIN, ecartCirculaire, ficheDeMesures, profilValide, reconnaitreTouche, TOLERANCE_TOUCHE } from '../../src/core/instruments'
+import { apprendreClavier, MOT_REFUS, ECART_MIN, ecartCirculaire, ficheDeMesures, profilValide, reconnaitreTouche, TOLERANCE_TOUCHE } from '../../src/core/instruments'
 import { frequence, rang } from '../../src/core/notes'
 import { TOUCHES_BLANCHES } from '../../src/core/piano'
 import { ecrireClavier, lireClavier } from '../../src/core/reglages'
@@ -47,30 +47,49 @@ describe('apprendre un clavier tel qu’il est (lot 11)', () => {
     expect(reconnaitreTouche(p, frequence(64.7 - 0.45))).toBeNull()
   })
 
-  it('jamais deux touches candidates pour un même son : la tolérance vaut la moitié de l’écart minimal', () => {
-    expect(TOLERANCE_TOUCHE * 2).toBeLessThanOrEqual(ECART_MIN)
-    // Mi et Fa à 85 centièmes l'un de l'autre : le milieu n'appartient à personne ou à un seul.
-    const serre = profil([60, 62, 64, 64.85, 67, 69, 71])
-    for (let m = 63.5; m <= 65.5; m += 0.01) {
+  it('jamais deux touches candidates : entre deux touches serrées, le milieu n’appartient à personne', () => {
+    expect(ECART_MIN).toBe(50)
+    // Mi et Fa à 55 centièmes l'un de l'autre : chacun n'est reconnu qu'à moins de 45 % du chemin.
+    const serre = profil([60, 62, 64, 64.55, 67, 69, 71])
+    for (let m = 63.5; m <= 65.2; m += 0.005) {
       const t = reconnaitreTouche(serre, frequence(m))
-      if (t === MI) expect(Math.abs(m - 64)).toBeLessThanOrEqual(0.4 + 1e-9)
-      if (t === FA) expect(Math.abs(m - 64.85)).toBeLessThanOrEqual(0.4 + 1e-9)
+      if (t === MI) expect(Math.abs(m - 64), `${m}`).toBeLessThanOrEqual(0.55 * 0.45 + 1e-9)
+      if (t === FA) expect(Math.abs(m - 64.55), `${m}`).toBeLessThanOrEqual(0.55 * 0.45 + 1e-9)
     }
+    expect(reconnaitreTouche(serre, frequence(64.275))).toBeNull()
+    expect(reconnaitreTouche(serre, frequence(64.1))).toBe(MI)
+    expect(reconnaitreTouche(serre, frequence(64.45))).toBe(FA)
+    // Loin de toute voisine serrée, la tolérance ordinaire : 40 centièmes.
+    expect(reconnaitreTouche(serre, frequence(67.35))).toBe(SOL)
   })
 
-  it('refuse d’apprendre ce qui ne ressemble pas à un clavier', () => {
+  it('les jouets inégaux mais montants s’apprennent (relecture adverse du lot 11)', () => {
+    // Mi +15, Fa −10, La +45 : Mi et Fa à 75 centièmes.
+    expect(apprendreClavier(mesures([60, 62, 64.15, 64.9, 67, 69.45, 71]))).toHaveProperty('profil')
+    // Do −26, Si +25 : du Si au Do d'après il reste 49 centièmes… trop peu, refusé pour la bonne raison.
+    expect(apprendreClavier(mesures([59.74, 62, 64, 65, 67, 69, 71.25]))).toEqual({ refus: 'confondues' })
+    // Do −20, Si +20 : il en reste 60, appris.
+    expect(apprendreClavier(mesures([59.8, 62, 64, 65, 67, 69, 71.2]))).toHaveProperty('profil')
+  })
+
+  it('refuse d’apprendre ce qui ne ressemble pas à un clavier, et dit pourquoi sans accuser le parent', () => {
     // Pas les sept touches.
     expect(apprendreClavier(mesures(JOUET).slice(0, 6))).toEqual({ refus: 'incomplet' })
-    // La même note sept fois (le doigt n'a pas bougé).
-    expect(apprendreClavier(mesures([62, 62, 62, 62, 62, 62, 62]))).toEqual({ refus: 'desordre' })
-    // Une touche qui redescend (mauvaise touche appuyée).
+    // La même note sept fois (le doigt n'a pas bougé) : des touches qu'on ne distingue pas.
+    expect(apprendreClavier(mesures([62, 62, 62, 62, 62, 62, 62]))).toEqual({ refus: 'confondues' })
+    // Une touche qui redescend (mauvaise touche appuyée, ou jouet dans le désordre).
     expect(apprendreClavier(mesures([60, 62, 64, 62.5, 67, 69, 71]))).toEqual({ refus: 'desordre' })
     // Deux touches à 20 centièmes l'une de l'autre.
-    expect(apprendreClavier(mesures([60, 62, 64.4, 64.6, 67, 69, 71]))).toEqual({ refus: 'desordre' })
+    expect(apprendreClavier(mesures([60, 62, 64.4, 64.6, 67, 69, 71]))).toEqual({ refus: 'confondues' })
+    // Un saut de plus d'une quarte entre deux touches voisines.
+    expect(apprendreClavier(mesures([60, 62, 64, 70, 71, 72, 73]))).toEqual({ refus: 'desordre' })
     // Des pas d'une quarte : au Si on a fait le tour, il retombe sur le Do.
     expect(apprendreClavier(mesures([60, 64, 68, 72, 76, 80, 83.5]))).toEqual({ refus: 'confondues' })
     // Une fréquence qui n'en est pas une.
     expect(apprendreClavier([...mesures(JOUET).slice(0, 6), { demandee: SI, hz: Number.NaN }])).toEqual({ refus: 'incomplet' })
+    // Les deux refus disent quoi faire si le piano est fait ainsi : l'écran, les jeux.
+    for (const r of ['desordre', 'confondues'] as const) expect(MOT_REFUS[r]).toMatch(/Si ce piano est fait ainsi.*sur l’écran.*jeux d’oreille/)
+    expect(MOT_REFUS.confondues).not.toMatch(/recommencez/)
   })
 
   it('un clavier juste, ou transposé d’un ton, s’apprend aussi', () => {

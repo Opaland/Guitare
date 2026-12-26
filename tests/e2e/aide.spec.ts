@@ -7,6 +7,11 @@ const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KH
 test.describe('sur iPhone', () => {
   test.use({ userAgent: IPHONE })
 
+  test('un morceau à l’écran, sans micro : le bouton silencieux est déjà dit au parent (revue du lot 8, Samia)', async ({ page }) => {
+    await page.goto('./#/morceaux/coucou')
+    await expect(page.getByText(/Vous n’entendez pas l’exemple \? Sur iPhone, vérifiez le bouton silencieux/)).toBeVisible()
+  })
+
   test('avant d’ouvrir le micro, l’écran prévient que le téléphone le redemandera ; pendant l’écoute, il dit quoi vérifier', async ({ page }) => {
     await fauxMicro(page, [])
     await page.goto('./#/guitare')

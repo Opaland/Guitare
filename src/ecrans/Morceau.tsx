@@ -267,16 +267,19 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
         <>
           {/* Au micro, l'instrument reste dessiné, sans se toucher : la POSITION de la touche ou de
               la corde à jouer est un repère de plus que la couleur (issue 23, étude E6). */}
+          {/* Au micro, ce dessin est une image : ce qui n'est pas à jouer s'estompe (revue du lot 8, Petit Loup). */}
+          <div className={auMicro ? 'instrument-image' : undefined}>
           {morceau.instrument === 'clavier' ? (
-            <Clavier
-              blanches={6}
-              enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
-              onJouer={auMicro ? undefined : toucher}
-              etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
-            />
-          ) : (
-            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} />
-          )}
+              <Clavier
+                blanches={6}
+                enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
+                onJouer={auMicro ? undefined : toucher}
+                etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
+              />
+            ) : (
+              <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} />
+            )}
+          </div>
           {auMicro && (
             <section className="carte oreille" aria-live="polite">
               <span className="onde" aria-hidden="true" />
@@ -326,6 +329,12 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
         <p>{direCouleurs(morceau.pourLeParent)}</p>
+        {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
+          <p className="discret" data-testid="vers-controle">
+            Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}
+            <a href={lien('piano/controle')}>contrôlez-le en une minute</a>, l'application peut l'apprendre tel qu'il est.
+          </p>
+        )}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
@@ -349,7 +358,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             : 'D’abord à l’écran pour comprendre le jeu, ensuite sur le vrai instrument : le micro écoute et avance tout seul.'}
         </p>
         {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
-        {auMicro && surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
+        {surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>
     </Page>
   )

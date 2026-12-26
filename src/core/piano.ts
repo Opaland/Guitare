@@ -80,7 +80,7 @@ export function bilan(mesures: Mesure[], la?: number): Bilan | null {
       diagnostic: 'inegal',
       titre: 'Des touches ne donnent pas la bonne note',
       explication:
-        'Certaines touches sonnent une autre note que celle attendue. Vérifiez que vous appuyez bien sur les touches montrées (le Do est à gauche des deux touches noires), puis recommencez.',
+        'Certaines touches sonnent une autre note que celle attendue. Vérifiez que vous appuyez bien sur les touches montrées (le Do est à gauche des deux touches noires), puis recommencez. Si c’étaient les bonnes, c’est le clavier qui est fait ainsi.',
     }
   }
   if (demiTons !== 0) {
@@ -89,7 +89,7 @@ export function bilan(mesures: Mesure[], la?: number): Bilan | null {
       ...base,
       diagnostic: 'transpose',
       titre: `Le clavier est décalé de ${n} demi-ton${n > 1 ? 's' : ''}`,
-      explication: `Toutes les touches sonnent ${n} demi-ton${n > 1 ? 's' : ''} trop ${demiTons > 0 ? 'haut' : 'bas'}. C'est presque toujours un réglage « Transpose » ou « Tune » resté activé : remettez-le à zéro (ou éteignez puis rallumez le clavier) et recommencez.`,
+      explication: `Toutes les touches sonnent ${n} demi-ton${n > 1 ? 's' : ''} trop ${demiTons > 0 ? 'haut' : 'bas'}. Sur un clavier électronique, c'est presque toujours un réglage « Transpose » ou « Tune » resté activé : remettez-le à zéro (ou éteignez puis rallumez le clavier) et recommencez. Un piano-jouet, lui, ne se règle pas : il peut être appris tel qu'il est.`,
     }
   }
   if (dispersion > 2 * TOLERANCE_DECALE) {

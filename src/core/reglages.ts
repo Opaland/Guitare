@@ -71,8 +71,8 @@ export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = glo
 export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
   try {
     if (profil === null) stockage?.removeItem(CLE_CLAVIER)
-    else stockage?.setItem(CLE_CLAVIER, JSON.stringify({ hz: profil.hz.map((f) => Math.round(f * 10) / 10) }))
+    else stockage?.setItem(CLE_CLAVIER, JSON.stringify({ hz: profil.hz.map((f) => Math.round(f * 100) / 100) }))
   } catch {
-    /* navigation privée : le clavier appris ne tient que le temps de la page */
+    /* navigation privée : le clavier n'est pas gardé, les morceaux ne le reconnaîtront pas */
   }
 }

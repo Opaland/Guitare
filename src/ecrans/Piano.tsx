@@ -7,7 +7,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
 import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
-import { apprendreClavier, ficheDeMesures, MOT_REFUS } from '../core/instruments'
+import { apprendreClavier, ficheDeMesures, MOT_REFUS, reconnaitreTouche } from '../core/instruments'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier } from '../core/reglages'
 import { lien } from '../route'
 
@@ -21,6 +21,7 @@ function arrondi(cents: number): string {
 
 function QuelleNote({ hz }: { hz: number | null }) {
   const [derniere, setDerniere] = useState<number | null>(null)
+  const profil = useMemo(lireClavier, [])
   useEffect(() => {
     if (hz !== null) setDerniere(hz)
   }, [hz])
@@ -32,6 +33,24 @@ function QuelleNote({ hz }: { hz: number | null }) {
         <p className="discret">Une seule à la fois, en la tenant une seconde.</p>
         <p className="discret">{AIDE_ECOUTE.coque}</p>
       </section>
+    )
+  }
+  // Un clavier appris tel qu'il est n'est plus jugé « trop haut » : on dit quelle touche c'est (revue de Tonton Marc).
+  const touche = profil ? reconnaitreTouche(profil, affichee) : null
+  if (profil) {
+    return (
+      <>
+        <section className="carte note-entendue" aria-live="polite" data-testid="note" style={{ opacity: hz === null ? 0.6 : 1 }}>
+          {touche !== null && <Pastille midi={60 + touche} taille={132} />}
+          <p className="note-mot juste">{touche !== null ? `La touche ${NOMS[touche]} de votre clavier` : 'Aucune touche de votre clavier'}</p>
+          <p className="detail">{affichee.toFixed(1).replace('.', ',')} Hz</p>
+          <p className="discret">
+            Ce clavier a été appris tel qu'il est : je reconnais ses touches, je ne juge plus sa justesse.{' '}
+            <a href={lien('piano/controle')}>Refaire le contrôle</a>
+          </p>
+        </section>
+        {touche !== null && <Clavier enAvant={new Set([touche])} etiquette="La touche entendue" />}
+      </>
     )
   }
   const note = noteLaPlusProche(affichee)
@@ -54,7 +73,10 @@ function Controle({ hz }: { hz: number | null }) {
   const [mesures, setMesures] = useState<Mesure[]>([])
   const [doute, setDoute] = useState<number | null>(null)
   const [accordeSur, setAccordeSur] = useState<number | null>(null)
-  const [appris, setAppris] = useState(() => lireClavier() !== null)
+  // « Appris » veut dire : CES mesures-ci sont enregistrées — pas « un profil existe » (relecture adverse du lot 11).
+  const [appris, setAppris] = useState(false)
+  const [ancien, setAncien] = useState(() => lireClavier() !== null)
+  const [echec, setEchec] = useState(false)
   const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
   const depuis = useRef<number | null>(null)
   const attendSilence = useRef(false)
@@ -96,6 +118,8 @@ function Controle({ hz }: { hz: number | null }) {
     setDoute(null)
     setAccordeSur(null)
     setCopie(null)
+    setAppris(false)
+    setAncien(lireClavier() !== null)
     attendSilence.current = true
   }
 
@@ -116,6 +140,7 @@ function Controle({ hz }: { hz: number | null }) {
     if (resultat && !aApprendre) {
       ecrireClavier(null)
       setAppris(false)
+      setAncien(false)
     }
   }, [resultat, aApprendre])
   const fiche = fini ? ficheDeMesures(mesures) : ''
@@ -154,7 +179,7 @@ function Controle({ hz }: { hz: number | null }) {
             {doute !== null && (
               <>
                 <p>
-                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche montrée en jaune, dites-le :
+                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée, dites-le :
                   c'est peut-être le clavier qui est décalé.
                 </p>
                 <div className="boutons">
@@ -196,10 +221,13 @@ function Controle({ hz }: { hz: number | null }) {
                 className="bouton"
                 onClick={() => {
                   ecrireClavier(apprentissage.profil)
-                  setAppris(true)
+                  // Stockage refusé (navigation privée) : on ne dit pas « c'est noté ».
+                  setAppris(lireClavier() !== null)
+                  setAncien(false)
+                  setEchec(lireClavier() === null)
                 }}
               >
-                Apprendre ce clavier tel qu'il est
+                {ancien ? 'Apprendre ce clavier à la place de l’ancien' : "Apprendre ce clavier tel qu'il est"}
               </button>
             )}
             <button className="bouton secondaire" onClick={recommencer}>
@@ -213,6 +241,21 @@ function Controle({ hz }: { hz: number | null }) {
             </p>
           )}
           {apprentissage && 'refus' in apprentissage && <p data-testid="refus-clavier">{MOT_REFUS[apprentissage.refus]}</p>}
+          {aApprendre && ancien && !appris && (
+            <p data-testid="ancien-clavier">
+              Un clavier appris plus tôt est toujours en mémoire : tant que vous n'apprenez pas celui-ci, les morceaux reconnaissent l'ancien.{' '}
+              <button
+                className="lien"
+                onClick={() => {
+                  ecrireClavier(null)
+                  setAncien(false)
+                }}
+              >
+                Oublier l'ancien clavier
+              </button>
+            </p>
+          )}
+          {echec && <p role="alert">Ce navigateur refuse de garder le clavier en mémoire (navigation privée ?) : il n'est pas appris.</p>}
           {aApprendre && appris && (
             <div data-testid="clavier-appris">
               <p>
@@ -274,7 +317,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
             <p>
               {mode === 'note'
                 ? 'Appuyez sur n’importe quelle touche : l’écran affiche son nom, sa couleur de gommette, et si elle est juste.'
-                : 'L’écran vous demande les sept touches blanches, de Do à Si, puis vous dit si le clavier est juste, décalé, ou réglé sur « Transpose ».'}
+                : 'L’écran vous demande les sept touches blanches, de Do à Si, puis vous dit si le clavier est juste, décalé, ou décalé d’une touche (un réglage « Transpose », ou un piano-jouet).'}
             </p>
             <p className="discret">Montez le volume du clavier à moitié et posez le téléphone devant le haut-parleur.</p>
           </section>

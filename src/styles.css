@@ -133,7 +133,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.noire.en-avant { background: #8a6d00; }
 button.touche:active { filter: brightness(0.9); }
 .touche.traversee { pointer-events: none; }
-.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.66rem; line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: min(0.66rem, 13px); line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
 /* —— Piano —— */
 .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -235,11 +235,16 @@ button.onglet { font-weight: 700; }
 
 /* Les couleurs du piano de la famille (coin des parents). */
 .mes-couleurs { margin: 12px 0; }
-.mes-couleurs summary { padding: 13px 0; font-weight: 800; cursor: pointer; }
+.mes-couleurs summary { padding: 14px 0; min-height: 48px; box-sizing: border-box; font-weight: 800; cursor: pointer; }
 .choix-couleur { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .choix-couleur legend { padding: 0; margin-bottom: 4px; }
 .echantillon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(43, 33, 64, 0.35); font-size: 1.3rem; font-weight: 800; cursor: pointer; }
 .echantillon[aria-pressed='true'] { outline: 3px solid #2b2140; outline-offset: 2px; }
 .fiche-mesures { margin-top: 12px; }
-.fiche-mesures summary { padding: 13px 0; font-weight: 800; cursor: pointer; }
+.fiche-mesures summary { padding: 14px 0; min-height: 48px; box-sizing: border-box; font-weight: 800; cursor: pointer; }
 .fiche-mesures pre { white-space: pre-wrap; font-size: 0.9rem; background: rgba(43, 33, 64, 0.06); padding: 10px; border-radius: 10px; user-select: all; }
+
+/* Au micro, l'instrument dessiné est une image, pas un instrument : seul ce qui est à jouer reste vif. */
+.instrument-image .touche:not(.en-avant) { opacity: 0.45; }
+.instrument-image .fil:not(.en-avant) { opacity: 0.45; }
+button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }

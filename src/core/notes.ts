@@ -109,14 +109,15 @@ export const COULEURS: Readonly<Record<NoteBlanche, Couleur>> = Object.fromEntri
 export function attributionValide(a: unknown): a is Attribution {
   if (typeof a !== 'object' || a === null) return false
   const ids = NOTES_BLANCHES.map((n) => (a as Record<string, unknown>)[n])
-  return ids.every((id) => typeof id === 'string' && id in PALETTE) && new Set(ids).size === NOTES_BLANCHES.length
+  return ids.every((id) => typeof id === 'string' && Object.hasOwn(PALETTE, id)) && new Set(ids).size === NOTES_BLANCHES.length
 }
 
 let attribution: Attribution = ATTRIBUTION_PAR_DEFAUT
 
 /** Fixe les couleurs de tout l'écran ; une attribution abîmée ramène celles par défaut. */
 export function attribuer(a: unknown): Attribution {
-  attribution = attributionValide(a) ? { ...a } : ATTRIBUTION_PAR_DEFAUT
+  // Sept notes, pas une de plus : une clé en trop ne colore pas une touche noire.
+  attribution = attributionValide(a) ? (Object.fromEntries(NOTES_BLANCHES.map((n) => [n, a[n]])) as Attribution) : ATTRIBUTION_PAR_DEFAUT
   return attribution
 }
 
@@ -143,7 +144,7 @@ const SANS_GOMMETTE: Couleur = { nom: 'touche noire', fond: '#6b6478', texte: CL
 /** La couleur d'une note, d'après l'attribution en cours. */
 export function couleur(midi: number): Couleur {
   const n = nom(midi)
-  return n in attribution ? PALETTE[attribution[n as NoteBlanche]] : SANS_GOMMETTE
+  return Object.hasOwn(attribution, n) ? PALETTE[attribution[n as NoteBlanche]] : SANS_GOMMETTE
 }
 
 /**
