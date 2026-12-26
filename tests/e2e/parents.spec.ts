@@ -21,7 +21,7 @@ test('petit téléphone (360 × 640) : la séance du jour et les quatre activit�
 })
 
 test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l’accueil ; le lendemain, la séance suivante (revue globale, S3)', async ({ page }) => {
-  await page.clock.setFixedTime(new Date(2026, 11, 27, 18, 30))
+  await page.clock.setFixedTime(new Date('2026-12-27T18:30:00+01:00'))
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
   await seance.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
@@ -34,7 +34,7 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByTestId('annonce')).toContainText('à demain')
   await expect(page.getByTestId('annonce')).toContainText('La prochaine fois : n° 2 — Les gommettes')
-  await page.clock.setFixedTime(new Date(2026, 11, 27, 23, 50))
+  await page.clock.setFixedTime(new Date('2026-12-27T23:50:00+01:00'))
   await page.reload()
   await expect(page.getByTestId('annonce')).toContainText('à demain')
   await page.getByTestId('annonce').click()
@@ -42,9 +42,18 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   // La suivante reste ouvrable à la demande.
   await seance.getByRole('button', { name: 'Voir la prochaine séance' }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
-  // Le lendemain matin, elle devient la séance du jour.
-  await page.clock.setFixedTime(new Date(2026, 11, 28, 7, 30))
-  await page.goto('./')
+  // Suivre une étape puis revenir : on retrouve la séance qu'on faisait, pas « à demain ».
+  await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
+  // L'application reste ouverte sur l'accueil toute la nuit : passé minuit à Paris (encore le 27
+  // à Greenwich), sans recharger, la séance suivante devient la séance du jour.
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByTestId('annonce')).toContainText('à demain')
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(page.getByTestId('annonce')).toBeInViewport({ ratio: 1 })
+  await page.clock.setFixedTime(new Date('2026-12-28T00:20:00+01:00'))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
   await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
   await page.getByTestId('annonce').click()
@@ -58,6 +67,10 @@ test('une séance cochée par erreur se décoche, et ce n’est plus « à demai
   await expect(seance).toContainText('à demain')
   await page.getByRole('button', { name: 'Séance 1, Coucou ! : faite' }).click()
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
+  expect(await page.evaluate(() => localStorage.getItem('doremi.seance-du-jour'))).toBeNull()
+  // Recochée depuis la liste : c'est de la tenue de liste, pas une séance finie aujourd'hui.
+  await page.getByRole('button', { name: 'Séance 1, Coucou ! : à faire' }).click()
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
 })
 
 test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à tort (revue globale, S2)', async ({ page }) => {
@@ -70,7 +83,11 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
   await page.getByRole('button', { name: 'Ouvrir la séance 4, Je descends l’escalier' }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   await expect(seance).toContainText('Trois touches voisines')
-  await expect(seance).toBeInViewport()
+  await expect(seance.getByRole('heading')).toBeInViewport({ ratio: 1 })
+  // Suivre une étape et revenir : c'est toujours la séance 4.
+  await seance.getByRole('link', { name: 'Ouvrir le morceau' }).click()
+  await page.getByRole('link', { name: /Revenir à la séance du jour/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
   // On peut y renoncer…
   await seance.getByRole('button', { name: 'Revenir à la séance du jour (n° 2)' }).click()

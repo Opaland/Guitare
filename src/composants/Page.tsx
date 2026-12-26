@@ -26,6 +26,27 @@ export function finDeSeance(): void {
   }
 }
 
+const CLE_OUVERTE = 'doremi.seance-ouverte'
+
+/** La séance ouverte à la demande, gardée le temps de la visite. */
+export function garderSeanceOuverte(numero: number | null): void {
+  try {
+    if (numero === null) sessionStorage.removeItem(CLE_OUVERTE)
+    else sessionStorage.setItem(CLE_OUVERTE, String(numero))
+  } catch {
+    /* sans stockage, on retombe sur la séance du jour */
+  }
+}
+
+export function lireSeanceOuverte(): number | null {
+  try {
+    const n = Number(sessionStorage.getItem(CLE_OUVERTE))
+    return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null
+  } catch {
+    return null
+  }
+}
+
 function enSeance(): boolean {
   try {
     return sessionStorage.getItem(CLE) === '1'

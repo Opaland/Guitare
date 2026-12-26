@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
-import { finDeSeance, Page, partirEnSeance } from '../composants/Page'
+import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance } from '../composants/Page'
+import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { COULEURS } from '../core/notes'
@@ -45,9 +46,15 @@ function Seances() {
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [derniere, setDerniere] = useState(lireDerniere)
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
-  const [ouverte, setOuverte] = useState<number | null>(null)
+  // Gardée le temps de la visite : suivre une étape quitte cette page, et au retour
+  // on retrouve la séance qu'on était en train de faire (relecture du lot 7).
+  const [ouverte, setOuverteEtat] = useState<number | null>(lireSeanceOuverte)
+  const setOuverte = (numero: number | null) => {
+    garderSeanceOuverte(numero)
+    setOuverteEtat(numero)
+  }
   const carte = useRef<HTMLElement>(null)
-  const aujourdhui = jour(new Date())
+  const aujourdhui = useJour()
   const ou = programme(faites, derniere, aujourdhui)
   const toutFait = faites.length === SEANCES.length
   const duJour = seanceDuJour(faites)
@@ -74,7 +81,7 @@ function Seances() {
                 aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`}
                 onClick={() => {
                   setFaites(marquerSeance(s.numero, !faite))
-                  setDerniere(lireDerniere())
+                  if (derniere?.numero === s.numero) setDerniere(null)
                 }}
               >
                 {faite ? '✓ faite' : 'à faire'}
@@ -144,8 +151,11 @@ function Seances() {
             <button
               className="bouton"
               onClick={() => {
-                setFaites(finirPourAujourdhui(montree.numero, aujourdhui))
-                setDerniere(lireDerniere())
+                // Le jour est celui du geste, pas celui de l'affichage (page ouverte avant minuit) ;
+                // et il tient en mémoire même si l'appareil refuse de l'enregistrer.
+                const maintenant = jour(new Date())
+                setFaites(finirPourAujourdhui(montree.numero, maintenant))
+                setDerniere({ numero: montree.numero, jour: maintenant })
                 setOuverte(null)
               }}
             >
@@ -208,6 +218,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
               effacerEtoiles()
               effacerSeances()
               setEfface(true)
+              garderSeanceOuverte(null)
               onEfface()
             }}
           >

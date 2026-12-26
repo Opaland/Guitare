@@ -93,7 +93,13 @@ describe('séance du jour', () => {
     finirPourAujourdhui(1, '2026-12-27', s)
     finirPourAujourdhui(2, '2026-12-27', s)
     marquerSeance(1, false, s)
+    expect(lireDerniere(s)).toEqual({ numero: 2, jour: '2026-12-27' })
     expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27').quoi).toBe('a-demain')
+    marquerSeance(2, false, s)
+    expect(lireDerniere(s)).toBeNull()
+    // Recochée depuis la liste, sans « C'est fait pour aujourd'hui » : ce n'est pas « à demain ».
+    marquerSeance(2, true, s)
+    expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27').quoi).toBe('a-faire')
     marquerSeance(2, false, s)
     expect(programme(lireSeancesFaites(s), lireDerniere(s), '2026-12-27')).toMatchObject({ quoi: 'a-faire', seance: { numero: 1 } })
   })
@@ -119,5 +125,8 @@ describe('séance du jour', () => {
   it('le jour est celui de l’appareil, pas celui de Greenwich', () => {
     expect(jour(new Date(2026, 11, 27, 23, 59))).toBe('2026-12-27')
     expect(jour(new Date(2027, 0, 1, 0, 1))).toBe('2027-01-01')
+    // 13 h à Greenwich le 27, c'est déjà le 28 à Auckland (fuseau des tests, vite.config.ts).
+    expect(new Date().getTimezoneOffset()).not.toBe(0)
+    expect(jour(new Date('2026-12-27T13:00:00Z'))).toBe('2026-12-28')
   })
 })
