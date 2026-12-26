@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.10.0] — 2026-12-27 — Votre piano tel qu'il est
+
+- Coin des parents, « Les gommettes » : si votre piano porte déjà ses pastilles de couleur, montrez-les une fois (« Mon piano a déjà ses couleurs ») et toute l'application prend ses couleurs — partitions, touches, phrases des séances. Inutile de coller par-dessus.
+- Vérifier le piano, « Contrôler le clavier » : un clavier qui ne se règle pas (piano-jouet, touches décalées) peut maintenant être appris tel qu'il est. Les morceaux reconnaissent alors ses touches au son qu'elles font vraiment.
+- Après le contrôle, « Les sept mesures, à copier » : la fréquence de chaque touche, à montrer à quelqu'un qui s'y connaît. Rien n'est envoyé.
+
 ## [0.9.0] — 2026-12-27 — Un signe par note, et un accordeur plus prudent
 
 - Chaque note a maintenant un signe en plus de sa couleur (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes : utile si votre enfant confond des couleurs. Vous pouvez le dessiner au feutre sur les gommettes.

@@ -18,7 +18,8 @@ suivant ; le reste est noté ici.
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
 | 9 | Détails d'écran et de texte — issues #24 à #39, #47 à #52 | à faire |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
-| 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
+| 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
+| 11 bis | **Ma guitare telle qu'elle est** : note réelle de chaque corde, guitare-jouet reconnue comme telle, jamais de « tendez » sur une corde inconnue — attend les mesures de la vraie guitare (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
 | 14 | Nouvelles personas et seconde revue de l'application entière | à faire |
@@ -70,6 +71,14 @@ Dettes notées au fil des lots :
   l'écoute elle-même demande la vraie guitare (#43) : 8192 échantillons,
   filtre passe-haut (étude, G2). Les gommettes à 200 % sur 360 px ne sont pas
   vérifiées (signe + nom dans 34 px).
+- Lot 11 : une seule couleur par note, à toutes les octaves — si le Do aigu
+  du piano porte une autre pastille que le Do grave, l'écran le montre de la
+  couleur du premier (dit dans le coin des parents). Un clavier appris n'est
+  reconnu qu'au micro : « Écouter » et les touches à l'écran jouent les notes
+  justes, pas les sons du jouet. La tolérance (40 centièmes autour de chaque
+  touche apprise) n'est prouvée que sur des sons de synthèse (#43). « Copier
+  les mesures » n'a pas de parcours (le presse-papiers n'est pas ouvert au
+  banc) ; la fiche affichée, elle, est tenue.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

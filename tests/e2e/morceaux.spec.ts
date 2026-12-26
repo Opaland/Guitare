@@ -385,3 +385,24 @@ test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher,
   await expect(manche.locator('.fil.en-avant .gommette.ours')).toHaveCount(0, { timeout: 8000 })
   await expect(manche.locator('.fil.en-avant')).toHaveCount(1)
 })
+
+test('sur un piano-jouet appris : « Coucou ! » se joue avec ses touches telles qu’elles sonnent (lot 11)', async ({ page }) => {
+  // Le jouet : la touche Sol sonne 68,2 (presque Sol♯), la touche Mi 64,7 (presque Fa).
+  const jouees = [68.2, 64.7, 68.2, 64.7, 68.2, 68.2, 64.7]
+  await fauxMicro(page, jouees.map((midi, i) => ({ midi, debut: 0.5 + i * 1.1, duree: 0.6 })))
+  await page.goto('./')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.goto('./#/morceaux/coucou')
+  await expect(page.getByTestId('clavier-appris')).toContainText('appris tel qu\'il est')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByTestId('bravo')).toContainText('Bravo !', { timeout: 20_000 })
+})
+
+test('sans clavier appris, les sons du piano-jouet ne font pas avancer « Coucou ! »', async ({ page }) => {
+  await fauxMicro(page, [68.2, 64.7, 68.2].map((midi, i) => ({ midi, debut: 0.5 + i * 1.1, duree: 0.6 })))
+  await page.goto('./#/morceaux/coucou')
+  await expect(page.getByTestId('clavier-appris')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByTestId('entendu')).toContainText('j’entends Fa', { timeout: 8000 })
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+})

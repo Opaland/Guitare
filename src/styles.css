@@ -240,3 +240,6 @@ button.onglet { font-weight: 700; }
 .choix-couleur legend { padding: 0; margin-bottom: 4px; }
 .echantillon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(43, 33, 64, 0.35); font-size: 1.3rem; font-weight: 800; cursor: pointer; }
 .echantillon[aria-pressed='true'] { outline: 3px solid #2b2140; outline-offset: 2px; }
+.fiche-mesures { margin-top: 12px; }
+.fiche-mesures summary { padding: 13px 0; font-weight: 800; cursor: pointer; }
+.fiche-mesures pre { white-space: pre-wrap; font-size: 0.9rem; background: rgba(43, 33, 64, 0.06); padding: 10px; border-radius: 10px; user-select: all; }

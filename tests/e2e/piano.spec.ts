@@ -72,3 +72,58 @@ test('contrôle : clavier transposé d’un ton → l’écran demande confirmat
   await confirmer.click()
   await expect(page.getByRole('listitem', { name: 'Do : sonne Ré' })).toBeVisible()
 })
+
+/** Un piano-jouet : sept touches qui montent, aucune à sa place. */
+const JOUET = [61.0, 62.8, 64.7, 66.0, 68.2, 70.1, 71.9]
+
+test('contrôle d’un piano-jouet : on confirme les touches, puis l’application l’apprend tel qu’il est (lot 11)', async ({ page }) => {
+  test.setTimeout(60_000)
+  await fauxMicro(page, JOUET.map((midi, i) => ({ midi, debut: 0.3 + i * 3, duree: 2.4 })))
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
+  for (const nom of ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
+    await expect(page.getByTestId('consigne')).toContainText(`Appuyez sur le ${nom}`, { timeout: 6000 })
+    // Le Ré du jouet (62,8) et le Si (71,9) tombent tout seuls ou non selon l'arrondi : on confirme quand c'est demandé.
+    await expect(async () => {
+      if (await page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`).isVisible()) await confirmer.click({ timeout: 500 })
+      await expect(page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`)).toHaveCount(0, { timeout: 300 })
+    }).toPass({ timeout: 6000 })
+  }
+  const bilan = page.getByTestId('bilan')
+  // Toutes arrondies au demi-ton du dessus : le bilan parle de « Transpose », et propose quand même d'apprendre.
+  await expect(bilan).toContainText('Le clavier est décalé de 1 demi-ton')
+  await expect(bilan.getByTestId('fiche')).toContainText('Sol : 420,')
+  await bilan.getByRole('button', { name: 'Apprendre ce clavier tel qu\'il est' }).click()
+  await expect(bilan.getByTestId('clavier-appris')).toContainText('ce clavier est appris tel qu\'il est')
+  const garde = JSON.parse((await page.evaluate(() => localStorage.getItem('doremi.clavier')))!) as { hz: number[] }
+  expect(garde.hz).toHaveLength(7)
+  // La touche Sol sonne 68,2 : 420 Hz, à moins d'un hertz près.
+  expect(Math.abs(garde.hz[4]! - 420.1)).toBeLessThan(1)
+  await bilan.getByRole('button', { name: 'Oublier ce clavier' }).click()
+  expect(await page.evaluate(() => localStorage.getItem('doremi.clavier'))).toBeNull()
+  await expect(bilan.getByRole('button', { name: 'Apprendre ce clavier tel qu\'il est' })).toBeVisible()
+})
+
+test('contrôle : la même note sept fois ne s’apprend pas, et l’écran dit pourquoi', async ({ page }) => {
+  await fauxMicro(page, Array.from({ length: 7 }, (_, i) => ({ midi: 62, debut: 0.3 + i * 1.6, duree: 1 })))
+  await page.goto('./#/piano/controle')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
+  for (const nom of ['Do', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
+    await expect(page.getByTestId('consigne')).toContainText(`Appuyez sur le ${nom}`, { timeout: 6000 })
+    await confirmer.click()
+  }
+  await expect(page.getByTestId('refus-clavier')).toContainText('ne montent pas de gauche à droite')
+  await expect(page.getByRole('button', { name: 'Apprendre ce clavier tel qu\'il est' })).toHaveCount(0)
+})
+
+test('un clavier contrôlé juste fait oublier l’ancien clavier appris', async ({ page }) => {
+  await fauxMicro(page, gamme())
+  await page.goto('./#/piano/controle')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
+  expect(await page.evaluate(() => localStorage.getItem('doremi.clavier'))).toBeNull()
+})

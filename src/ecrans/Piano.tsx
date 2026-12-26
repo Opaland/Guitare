@@ -7,7 +7,8 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
 import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
-import { ecrireLa, laDecale, laValide } from '../core/reglages'
+import { apprendreClavier, ficheDeMesures, MOT_REFUS } from '../core/instruments'
+import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier } from '../core/reglages'
 import { lien } from '../route'
 
 /** Temps pendant lequel une note doit tenir pour être retenue. */
@@ -53,6 +54,8 @@ function Controle({ hz }: { hz: number | null }) {
   const [mesures, setMesures] = useState<Mesure[]>([])
   const [doute, setDoute] = useState<number | null>(null)
   const [accordeSur, setAccordeSur] = useState<number | null>(null)
+  const [appris, setAppris] = useState(() => lireClavier() !== null)
+  const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
   const depuis = useRef<number | null>(null)
   const attendSilence = useRef(false)
 
@@ -92,6 +95,7 @@ function Controle({ hz }: { hz: number | null }) {
     setMesures([])
     setDoute(null)
     setAccordeSur(null)
+    setCopie(null)
     attendSilence.current = true
   }
 
@@ -103,6 +107,26 @@ function Controle({ hz }: { hz: number | null }) {
   useEffect(() => {
     if (resultat && resultat.diagnostic !== 'decale') ecrireLa(LA_REFERENCE)
   }, [resultat])
+
+  // Un clavier qui ne se règle pas (transposé, inégal) peut être appris tel qu'il est.
+  const aApprendre = resultat !== null && (resultat.diagnostic === 'transpose' || resultat.diagnostic === 'inegal')
+  const apprentissage = useMemo(() => (aApprendre ? apprendreClavier(mesures) : null), [aApprendre, mesures])
+  // Un clavier contrôlé juste (ou seulement décalé) n'a plus besoin de l'ancien apprentissage.
+  useEffect(() => {
+    if (resultat && !aApprendre) {
+      ecrireClavier(null)
+      setAppris(false)
+    }
+  }, [resultat, aApprendre])
+  const fiche = fini ? ficheDeMesures(mesures) : ''
+  const copier = () => {
+    const presse = navigator.clipboard
+    if (!presse) return setCopie('non')
+    presse.writeText(fiche).then(
+      () => setCopie('oui'),
+      () => setCopie('non'),
+    )
+  }
 
   return (
     <>
@@ -167,10 +191,62 @@ function Controle({ hz }: { hz: number | null }) {
                 C'est noté : accorder la guitare
               </a>
             )}
+            {apprentissage && 'profil' in apprentissage && !appris && (
+              <button
+                className="bouton"
+                onClick={() => {
+                  ecrireClavier(apprentissage.profil)
+                  setAppris(true)
+                }}
+              >
+                Apprendre ce clavier tel qu'il est
+              </button>
+            )}
             <button className="bouton secondaire" onClick={recommencer}>
               Recommencer
             </button>
           </div>
+          {apprentissage && 'profil' in apprentissage && !appris && (
+            <p>
+              Si ce clavier ne se règle pas (un piano-jouet, par exemple) et que vous avez bien appuyé sur les sept touches montrées,
+              l'application peut l'apprendre : dans les morceaux, elle reconnaîtra alors chaque touche au son qu'elle fait vraiment.
+            </p>
+          )}
+          {apprentissage && 'refus' in apprentissage && <p data-testid="refus-clavier">{MOT_REFUS[apprentissage.refus]}</p>}
+          {aApprendre && appris && (
+            <div data-testid="clavier-appris">
+              <p>
+                <strong>C'est noté : ce clavier est appris tel qu'il est.</strong> Dans les morceaux, « Jouer sur le vrai clavier » reconnaît
+                maintenant ses touches. Ce que l'application joue elle-même (« Écouter », les touches à l'écran) reste aux notes justes : cela
+                ne sonnera pas tout à fait comme votre clavier, et il ne pourra pas jouer juste avec la guitare.
+              </p>
+              <div className="boutons">
+                <a className="bouton" href={lien('morceaux')}>
+                  Voir les morceaux
+                </a>
+                <button
+                  className="bouton secondaire"
+                  onClick={() => {
+                    ecrireClavier(null)
+                    setAppris(false)
+                  }}
+                >
+                  Oublier ce clavier
+                </button>
+              </div>
+            </div>
+          )}
+          <details className="fiche-mesures">
+            <summary>Les sept mesures, à copier</summary>
+            <pre data-testid="fiche">{fiche}</pre>
+            <p className="discret">Rien n'est envoyé : c'est vous qui copiez ces lignes, pour les montrer à quelqu'un qui s'y connaît.</p>
+            <div className="boutons">
+              <button className="bouton secondaire" onClick={copier}>
+                Copier les mesures
+              </button>
+            </div>
+            <p role="status">{copie === 'oui' ? 'Copié.' : copie === 'non' ? 'La copie n’a pas marché : sélectionnez les lignes à la main.' : ''}</p>
+          </details>
         </section>
       )}
     </>

@@ -1,3 +1,4 @@
+import { profilValide, type ProfilClavier } from './instruments'
 import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
@@ -52,5 +53,26 @@ export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem'
     else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
   } catch {
     /* navigation privée : les couleurs ne tiennent que le temps de la page */
+  }
+}
+
+const CLE_CLAVIER = 'doremi.clavier'
+
+/** Le clavier appris tel qu'il est (au contrôle), ou null : un clavier juste n'en a pas besoin. */
+export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): ProfilClavier | null {
+  try {
+    const brut: unknown = JSON.parse(stockage?.getItem(CLE_CLAVIER) ?? 'null')
+    return profilValide(brut) ? { hz: brut.hz.map(Number) } : null
+  } catch {
+    return null
+  }
+}
+
+export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+  try {
+    if (profil === null) stockage?.removeItem(CLE_CLAVIER)
+    else stockage?.setItem(CLE_CLAVIER, JSON.stringify({ hz: profil.hz.map((f) => Math.round(f * 10) / 10) }))
+  } catch {
+    /* navigation privée : le clavier appris ne tient que le temps de la page */
   }
 }
