@@ -44,7 +44,7 @@ jobs:
         run: npm run build
       - name: Installer Chromium pour Playwright
         run: npx playwright install --with-deps chromium
-      - name: Tests e2e (téléphone et ordinateur, faux micro)
+      - name: Tests e2e (téléphone et ordinateur, micro simulé)
         run: npm run e2e
       - name: Rapport Playwright en cas d'échec
         if: failure()
@@ -59,9 +59,8 @@ jobs:
         with:
           path: dist
 
-  # Safari d'iPhone (WebKit). Informatif : WebKit sous Linux n'a pas de faux
-  # micro, les parcours « micro » y sont sautés ; il ne bloque ni la porte ni
-  # le déploiement.
+  # Safari d'iPhone (WebKit). Informatif tant que ses échecs ne sont pas
+  # triés : il ne bloque ni la porte ni le déploiement.
   webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 20

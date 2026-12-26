@@ -7,7 +7,7 @@ suivant ; le reste est noté ici.
 | Lot | Contenu | État |
 | --- | --- | --- |
 | 0 | Socle : PWA installable et hors ligne, CI, déploiement, personas, journal | livré |
-| 1 | Accordeur de guitare, corde par corde | à faire |
+| 1 | Accordeur de guitare, corde par corde | livré |
 | 2 | Vérification du piano : quelle note je joue, contrôle touche par touche | à faire |
 | 3 | Partitions en couleurs pour 4 ans (piano et guitare) | à faire |
 | 4 | Accords magiques, séances de 5 minutes, coin des parents | à faire |

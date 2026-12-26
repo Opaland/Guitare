@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { detecterHauteur, Lissage, type OptionsDeDetection } from '../core/hauteur'
+
+export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible'
+
+export interface Ecoute {
+  etat: EtatMicro
+  /** Note stable entendue, ou null (silence, bruit, hésitation). */
+  hz: number | null
+  /** Volume instantané, 0 à 1 : sert à repérer chaque nouvelle attaque de note. */
+  volume: number
+  demarrer: () => Promise<void>
+  arreter: () => void
+  /** Ne rien entendre pendant ce temps (quand l'application joue elle-même un son). */
+  sourdine: (millisecondes: number) => void
+}
+
+/** Ce qu'on dit à l'écran pour chaque état, sans jargon. */
+export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ecoute'>, { titre: string; aide: string }> = {
+  refuse: {
+    titre: 'Le micro est refusé',
+    aide: 'Pour écouter l’instrument, il faut autoriser le micro. Touchez le petit cadenas (ou « aA ») à côté de l’adresse en haut de l’écran, choisissez « Micro » puis « Autoriser », et revenez ici.',
+  },
+  absent: {
+    titre: 'Pas de micro trouvé',
+    aide: 'Cet appareil n’a pas de micro, ou il est utilisé par une autre application. Fermez les autres applications et réessayez.',
+  },
+  indisponible: {
+    titre: 'Le micro ne marche pas ici',
+    aide: 'Ouvrez l’application depuis son adresse en https, dans Safari (iPhone) ou Chrome (Android).',
+  },
+}
+
+const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
+
+/**
+ * Écoute le micro et rend la note entendue. Rien n'est enregistré ni envoyé :
+ * le son est analysé sur l'appareil puis oublié. Quitter l'écran coupe le
+ * micro (AGENTS.md règle 5).
+ */
+export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
+  const [etat, setEtat] = useState<EtatMicro>('arret')
+  const [mesure, setMesure] = useState<{ hz: number | null; volume: number }>({ hz: null, volume: 0 })
+  const ressources = useRef<{ flux: MediaStream; contexte: AudioContext; boucle: number } | null>(null)
+  const sourdeJusqua = useRef(0)
+  const opt = useRef(options)
+  opt.current = options
+
+  const arreter = useCallback(() => {
+    const r = ressources.current
+    if (!r) return
+    ressources.current = null
+    cancelAnimationFrame(r.boucle)
+    r.flux.getTracks().forEach((piste) => piste.stop())
+    void r.contexte.close()
+    setMesure({ hz: null, volume: 0 })
+    setEtat('arret')
+  }, [])
+
+  const demarrer = useCallback(async () => {
+    if (ressources.current) return
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined') {
+      setEtat('indisponible')
+      return
+    }
+    setEtat('demande')
+    let flux: MediaStream
+    try {
+      // Sans les traitements « téléphone » : ils déforment la note d'un instrument.
+      flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+    } catch (erreur) {
+      const nom = erreur instanceof DOMException ? erreur.name : ''
+      setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
+      return
+    }
+    const contexte = new AudioContext()
+    if (contexte.state === 'suspended') await contexte.resume().catch(() => undefined)
+    const analyseur = contexte.createAnalyser()
+    analyseur.fftSize = contexte.sampleRate > 50000 ? 8192 : 4096
+    contexte.createMediaStreamSource(flux).connect(analyseur)
+    const tampon = new Float32Array(analyseur.fftSize)
+    const lissage = new Lissage()
+    let derniere = 0
+
+    const r = { flux, contexte, boucle: 0 }
+    ressources.current = r
+    const tourner = (maintenant: number) => {
+      if (ressources.current !== r) return
+      r.boucle = requestAnimationFrame(tourner)
+      if (maintenant - derniere < INTERVALLE) return
+      derniere = maintenant
+      if (maintenant < sourdeJusqua.current) {
+        lissage.vider()
+        setMesure({ hz: null, volume: 0 })
+        return
+      }
+      analyseur.getFloatTimeDomainData(tampon)
+      const h = detecterHauteur(tampon, contexte.sampleRate, opt.current)
+      const hz = lissage.ajouter(h && h.clarte > 0.8 ? h.hz : null)
+      setMesure({ hz, volume: h?.volume ?? 0 })
+    }
+    r.boucle = requestAnimationFrame(tourner)
+    setEtat('ecoute')
+  }, [])
+
+  const sourdine = useCallback((ms: number) => {
+    sourdeJusqua.current = performance.now() + ms
+  }, [])
+
+  useEffect(() => {
+    const cacher = () => {
+      if (document.hidden) arreter()
+    }
+    document.addEventListener('visibilitychange', cacher)
+    return () => {
+      document.removeEventListener('visibilitychange', cacher)
+      arreter()
+    }
+  }, [arreter])
+
+  return { etat, hz: mesure.hz, volume: mesure.volume, demarrer, arreter, sourdine }
+}
