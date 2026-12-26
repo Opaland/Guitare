@@ -16,8 +16,8 @@ Tout tourne dans le navigateur : pas de serveur, pas de compte, pas de clé.
    est écrit, coloré, et suivi du geste à faire.
 4. **Une corde ne casse pas par notre faute.** Toute consigne « tends » est
    bornée ; au-delà, l'écran dit d'arrêter (`src/core/guitare.ts`).
-5. **Le micro est rendu.** Quitter un écran coupe le micro et ferme le
-   contexte audio ; rien n'est enregistré ni envoyé.
+5. **Le micro est rendu.** Quitter un écran coupe le micro et met le
+   contexte audio en pause ; rien n'est enregistré ni envoyé.
 6. **Une couleur par note**, définie une seule fois (`src/core/notes.ts`),
    contraste AA tenu par un test.
 7. **Cibles tactiles ≥ 48 px** partout ; sur les écrans de l'enfant, au

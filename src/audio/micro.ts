@@ -33,9 +33,17 @@ export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ec
   },
 }
 
+/**
+ * Un seul contexte audio d'écoute pour toute l'application, mis en pause entre
+ * deux écoutes : Safari n'en autorise que quelques-uns, et en rouvrir un à
+ * chaque écran finit par ne plus démarrer.
+ */
+let contextePartage: AudioContext | undefined
+
 interface Ressources {
   flux: MediaStream
   contexte: AudioContext
+  source?: MediaStreamAudioSourceNode
   boucle: number
   veille?: { release: () => Promise<void> }
 }
@@ -45,7 +53,7 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
 /**
  * Écoute le micro et rend la note entendue. Rien n'est enregistré ni envoyé :
  * le son est analysé sur l'appareil puis oublié. Quitter l'écran coupe le
- * micro (AGENTS.md règle 5).
+ * micro et met le contexte audio en pause (AGENTS.md règle 5).
  */
 export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
@@ -61,7 +69,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     ressources.current = null
     cancelAnimationFrame(r.boucle)
     r.flux.getTracks().forEach((piste) => piste.stop())
-    void r.contexte.close()
+    r.source?.disconnect()
+    void r.contexte.suspend().catch(() => undefined)
     void r.veille?.release().catch(() => undefined)
     setMesure({ hz: null, volume: 0, trame: 0 })
     setEtat('arret')
@@ -77,27 +86,37 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     // Le contexte audio est créé tout de suite, pendant le geste de l'utilisateur :
     // sur iPhone, un contexte créé après l'attente du micro peut rester suspendu.
     // On ne l'attend pas non plus : il démarre dès que le micro est accordé.
-    const contexte = new AudioContext()
+    const contexte = (contextePartage ??= new AudioContext())
     void contexte.resume().catch(() => undefined)
     let flux: MediaStream
     try {
       // Sans les traitements « téléphone » : ils déforment la note d'un instrument.
       flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (erreur) {
-      void contexte.close()
+      void contexte.suspend().catch(() => undefined)
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
       return
     }
     if (contexte.state === 'suspended') void contexte.resume().catch(() => undefined)
-    const analyseur = contexte.createAnalyser()
-    analyseur.fftSize = contexte.sampleRate > 50000 ? 8192 : 4096
-    contexte.createMediaStreamSource(flux).connect(analyseur)
+    let analyseur: AnalyserNode
+    let source: MediaStreamAudioSourceNode
+    try {
+      analyseur = contexte.createAnalyser()
+      analyseur.fftSize = contexte.sampleRate > 50000 ? 8192 : 4096
+      source = contexte.createMediaStreamSource(flux)
+      source.connect(analyseur)
+    } catch {
+      // Plutôt qu'un bouton bloqué sur « Autorisez le micro… » : on rend le micro et on propose de réessayer.
+      flux.getTracks().forEach((piste) => piste.stop())
+      setEtat('absent')
+      return
+    }
     const tampon = new Float32Array(analyseur.fftSize)
     const lissage = new Lissage()
     let derniere = 0
 
-    const r: Ressources = { flux, contexte, boucle: 0 }
+    const r: Ressources = { flux, contexte, source, boucle: 0 }
     ressources.current = r
     // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
     void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
