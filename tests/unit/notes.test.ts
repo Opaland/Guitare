@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { COULEURS, signe, SIGNES, couleur, ecartEnCents, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave } from '../../src/core/notes'
+import { afterEach, describe, expect, it } from 'vitest'
+import { ATTRIBUTION_PAR_DEFAUT, attribuer, attributionValide, COULEURS, couleur, direCouleurs, ecartEnCents, echanger, estParDefaut, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave, PALETTE, signe, SIGNES } from '../../src/core/notes'
+import { MORCEAUX } from '../../src/core/morceaux'
+import { ecrireCouleurs, lireCouleurs } from '../../src/core/reglages'
+import { SEANCES } from '../../src/core/seances'
 
 describe('notes', () => {
   it('le La du diapason est à 440 Hz et s’écrit La 3', () => {
@@ -81,7 +84,75 @@ describe('couleurs des gommettes', () => {
     expect(couleur(60).nom).toBe('rouge')
     expect(couleur(72).nom).toBe('rouge')
     expect(couleur(40).nom).toBe('jaune')
-    expect(couleur(61).nom).toBe('gris')
+    expect(couleur(61).nom).toBe('touche noire')
+  })
+})
+
+describe('les couleurs du piano de la famille (lot 11)', () => {
+  afterEach(() => attribuer(ATTRIBUTION_PAR_DEFAUT))
+  const JOUET = { Do: 'rouge', Ré: 'orange', Mi: 'jaune', Fa: 'vert', Sol: 'bleu-clair', La: 'rose', Si: 'violet' } as const
+
+  it('toute la palette reste lisible (contraste AA ≥ 4,5) et chaque couleur a son nom et son fond à elle', () => {
+    const toutes = Object.values(PALETTE)
+    for (const c of toutes) expect(contraste(c.fond, c.texte), c.nom).toBeGreaterThanOrEqual(4.5)
+    expect(new Set(toutes.map((c) => c.nom)).size).toBe(toutes.length)
+    expect(new Set(toutes.map((c) => c.fond)).size).toBe(toutes.length)
+  })
+
+  it('une fois attribuées, les couleurs du piano sont celles de tout l’écran et de toutes les phrases', () => {
+    attribuer(JOUET)
+    expect(couleur(67).nom).toBe('bleu clair')
+    expect(couleur(69).nom).toBe('rose')
+    expect(couleur(83).nom).toBe('violet')
+    expect(direCouleurs('Deux touches : {Sol}, {Mi}. Puis {La} et {Si}.')).toBe('Deux touches : bleu clair, jaune. Puis rose et violet.')
+  })
+
+  it('par défaut, les phrases disent les couleurs des gommettes', () => {
+    expect(direCouleurs('{Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}')).toBe('rouge, orange, jaune, vert, bleu, violet, rose')
+  })
+
+  it('donner à une note une couleur déjà prise échange les deux : jamais deux notes de la même couleur', () => {
+    const a = echanger(ATTRIBUTION_PAR_DEFAUT, 'La', 'rose')
+    expect(a.La).toBe('rose')
+    expect(a.Si).toBe('violet')
+    expect(attributionValide(a)).toBe(true)
+    const b = echanger(a, 'Sol', 'bleu-clair')
+    expect(b.Sol).toBe('bleu-clair')
+    expect(attributionValide(b)).toBe(true)
+    expect(b).toEqual(JOUET)
+  })
+
+  it('une attribution abîmée (couleur inconnue, doublon, note manquante) ramène les couleurs par défaut', () => {
+    for (const abimee of [null, 'rouge', {}, { ...JOUET, Si: 'fuchsia' }, { ...JOUET, Si: 'rose' }, { ...JOUET, Si: undefined }]) {
+      attribuer(JOUET)
+      expect(attributionValide(abimee), JSON.stringify(abimee)).toBe(false)
+      expect(estParDefaut(attribuer(abimee))).toBe(true)
+      expect(couleur(67).nom).toBe('bleu')
+    }
+  })
+
+  it('les couleurs choisies se relisent ; celles par défaut ne laissent rien sur l’appareil', () => {
+    const boite = new Map<string, string>()
+    const stockage = { getItem: (c: string) => boite.get(c) ?? null, setItem: (c: string, v: string) => void boite.set(c, v), removeItem: (c: string) => void boite.delete(c) }
+    ecrireCouleurs(JOUET, stockage)
+    expect(lireCouleurs(stockage)).toEqual(JOUET)
+    ecrireCouleurs(ATTRIBUTION_PAR_DEFAUT, stockage)
+    expect(boite.size).toBe(0)
+    boite.set('doremi.couleurs', '{"Do":"rouge"')
+    expect(lireCouleurs(stockage)).toEqual(ATTRIBUTION_PAR_DEFAUT)
+  })
+
+  it('aucun texte de morceau ni de séance ne nomme une couleur en dur', () => {
+    const noms = Object.values(PALETTE).map((c) => c.nom).join('|')
+    const enDur = new RegExp(`(^|[^a-zéèêàç])(${noms})s?([^a-zéèêàç]|$)`, 'i')
+    const textes = [
+      ...MORCEAUX.map((m) => m.pourLeParent),
+      ...SEANCES.flatMap((s) => [s.titre, s.materiel, ...s.etapes.map((e) => e.texte)]),
+    ]
+    expect(textes.length).toBeGreaterThan(30)
+    for (const t of textes) expect(t, t).not.toMatch(enDur)
+    // … et aucune accolade ne reste à l'écran.
+    for (const t of textes) expect(direCouleurs(t), t).not.toMatch(/[{}]/)
   })
 })
 

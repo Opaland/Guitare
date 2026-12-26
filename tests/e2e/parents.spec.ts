@@ -198,4 +198,37 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
   await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
+
+test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, le clavier et les phrases les prennent (lot 11)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents/gommettes')
+  await page.getByText('Mon piano a déjà ses couleurs').click()
+  // Le piano-jouet : Sol bleu clair, La rose, Si violet.
+  await page.getByRole('button', { name: 'Sol en bleu clair' }).click()
+  await page.getByRole('button', { name: 'La en rose' }).click()
+  await expect(page.getByRole('button', { name: 'La en rose' })).toHaveAttribute('aria-pressed', 'true')
+  // Le rose était au Si : les deux ont échangé, jamais deux notes de la même couleur.
+  await expect(page.getByRole('button', { name: 'Si en violet' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('list', { name: 'Une couleur par note' })).toContainText('bleu clair')
+  for (const b of await page.locator('.echantillon').all()) {
+    const boite = (await b.boundingBox())!
+    expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(48)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  // Après rechargement, tout suit : le morceau, ses touches, sa phrase pour le parent.
+  await page.goto('./#/morceaux/coucou')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sol, bleu clair' })).toBeVisible()
+  await expect(page.getByText('Deux touches seulement : bleu clair, jaune.')).toBeVisible()
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /Ouvrir la séance 2,/ }).click()
+  await expect(page.getByTestId('seance-du-jour')).toContainText('rouge, orange, jaune, vert, bleu clair, rose, violet')
+
+  // Et on peut revenir aux gommettes de l'application.
+  await page.goto('./#/parents/gommettes')
+  await page.getByText('Mon piano a déjà ses couleurs').click()
+  await page.getByRole('button', { name: 'Revenir aux couleurs de l\'application' }).click()
+  await expect(page.getByRole('button', { name: 'Sol en bleu', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await page.evaluate(() => localStorage.getItem('doremi.couleurs'))).toBeNull()
 })

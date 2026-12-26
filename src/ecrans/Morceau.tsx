@@ -8,7 +8,7 @@ import { Page } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, nom, noteLaPlusProche, rang } from '../core/notes'
+import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile } from '../core/progres'
 import { lireLa } from '../core/reglages'
 import { Suivi } from '../core/suivi'
@@ -312,7 +312,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
-        <p>{morceau.pourLeParent}</p>
+        <p>{direCouleurs(morceau.pourLeParent)}</p>
         <div className="boutons">
           {auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>

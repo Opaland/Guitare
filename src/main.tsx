@@ -1,7 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { attribuer } from './core/notes'
+import { lireCouleurs } from './core/reglages'
 import './styles.css'
+
+// Les couleurs du piano de la famille, avant le premier écran.
+attribuer(lireCouleurs())
 
 createRoot(document.getElementById('racine')!).render(
   <StrictMode>

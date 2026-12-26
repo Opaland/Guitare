@@ -62,7 +62,7 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 76,
     lignes: lignes('sol mi-', 'sol mi-', 'sol sol mi-'),
     pourLeParent:
-      'Deux touches seulement : bleu, jaune. Chantez « cou-cou » avec lui en jouant. Un seul doigt suffit, n’importe lequel.',
+      'Deux touches seulement : {Sol}, {Mi}. Chantez « cou-cou » avec lui en jouant. Un seul doigt suffit, n’importe lequel.',
   },
   {
     id: 'mi-re-do',
@@ -73,7 +73,7 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 76,
     lignes: lignes('mi re do-', 'mi re do-', 'do. do. do. do. re. re. re. re.', 'mi re do-'),
     pourLeParent:
-      'Trois touches voisines : jaune, orange, rouge. La troisième ligne va deux fois plus vite : tapez dans vos mains pour donner la vitesse.',
+      'Trois touches voisines : {Mi}, {Ré}, {Do}. La troisième ligne va deux fois plus vite : tapez dans vos mains pour donner la vitesse.',
   },
   {
     id: 'au-clair-de-la-lune',
@@ -95,7 +95,7 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 80,
     lignes: lignes('do do sol sol', 'la la sol-', 'fa fa mi mi', 're re do-'),
     pourLeParent:
-      'Six touches, et un grand saut du rouge au bleu au début : montrez-le-lui d’abord. Un doigt de chaque main, c’est très bien.',
+      'Six touches, et un grand saut du {Do} au {Sol} au début : montrez-le-lui d’abord. Un doigt de chaque main, c’est très bien.',
   },
   {
     id: 'frere-jacques',
@@ -106,7 +106,7 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 84,
     lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol0 do-', 'do sol0 do-'),
     pourLeParent:
-      'Le plus long : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le Sol bleu habituel marche aussi.',
+      'Le plus long : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le {Sol} habituel marche aussi.',
   },
   {
     id: 'grosse-voix-petite-voix',
@@ -128,7 +128,7 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 66,
     lignes: lignes('sol0 si0 mi-', 'mi si0 sol0-', 'sol0 sol0 si0 si0', 'mi--'),
     pourLeParent:
-      'Les trois cordes fines, celles des gommettes bleue, rose et jaune. On monte, on redescend. Rien à appuyer de la main gauche.',
+      'Les trois cordes fines, celles des gommettes {Sol}, {Si} et {Mi}. On monte, on redescend. Rien à appuyer de la main gauche.',
   },
   {
     id: 'petit-train',

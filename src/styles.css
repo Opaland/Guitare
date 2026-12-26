@@ -232,3 +232,11 @@ button.onglet { font-weight: 700; }
 .manche:not(:has(button)) .fil.muet { height: 10px; }
 .manche:not(:has(button)) .fil .gommette { width: 36px; font-size: 0.6rem; }
 .clavier:not(:has(button)) { height: 132px; }
+
+/* Les couleurs du piano de la famille (coin des parents). */
+.mes-couleurs { margin: 12px 0; }
+.mes-couleurs summary { padding: 13px 0; font-weight: 800; cursor: pointer; }
+.choix-couleur { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.choix-couleur legend { padding: 0; margin-bottom: 4px; }
+.echantillon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(43, 33, 64, 0.35); font-size: 1.3rem; font-weight: 800; cursor: pointer; }
+.echantillon[aria-pressed='true'] { outline: 3px solid #2b2140; outline-offset: 2px; }

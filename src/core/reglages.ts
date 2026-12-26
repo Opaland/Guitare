@@ -1,4 +1,4 @@
-import { LA_REFERENCE } from './notes'
+import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
 const CLE_LA = 'doremi.la'
@@ -32,4 +32,25 @@ export function ecrireLa(hz: number, stockage: Pick<Storage, 'setItem' | 'remove
 /** Le La d'un clavier décalé de tant de centièmes par rapport à 440 Hz. */
 export function laDecale(cents: number): number {
   return LA_REFERENCE * 2 ** (cents / 1200)
+}
+
+const CLE_COULEURS = 'doremi.couleurs'
+
+/** Les couleurs que la famille a choisies (celles du piano) ; par défaut, les gommettes de l'application. */
+export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Attribution {
+  try {
+    const brut: unknown = JSON.parse(stockage?.getItem(CLE_COULEURS) ?? 'null')
+    return attributionValide(brut) ? brut : ATTRIBUTION_PAR_DEFAUT
+  } catch {
+    return ATTRIBUTION_PAR_DEFAUT
+  }
+}
+
+export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+  try {
+    if (estParDefaut(a)) stockage?.removeItem(CLE_COULEURS)
+    else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
+  } catch {
+    /* navigation privée : les couleurs ne tiennent que le temps de la page */
+  }
 }
