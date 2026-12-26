@@ -94,6 +94,28 @@ test('quitter l’écran pendant que le micro démarre : il est rendu dès qu’
   await expect.poll(() => etatDuFauxMicro(page), { timeout: 2000 }).toBe('ended')
 })
 
+test('contexte audio qui n’avance pas (iPhone après un appel) : l’écran le dit, rend le micro, et « Réessayer » repart', async ({ page }) => {
+  // Le temps du contexte audio est gelé tant que `window.gele` est vrai : il se dit en marche, mais n'avance pas.
+  await page.addInitScript(() => {
+    const vrai = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!
+    ;(window as unknown as { gele: boolean }).gele = true
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', {
+      configurable: true,
+      get(this: BaseAudioContext) {
+        return (window as unknown as { gele: boolean }).gele ? 0 : (vrai.get!.call(this) as number)
+      },
+    })
+  })
+  await ouvrir(page, [{ midi: 45 }])
+  const alerte = page.getByRole('alert')
+  await expect(alerte).toContainText('Le micro est ouvert, mais rien n’arrive', { timeout: 8000 })
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+  await page.evaluate(() => ((window as unknown as { gele: boolean }).gele = false))
+  await alerte.getByRole('button', { name: 'Réessayer' }).click()
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+})
+
 test('écouter, revenir, écouter encore : le micro redémarre dans la même page', async ({ page }) => {
   await ouvrir(page, [{ midi: 45 }])
   await page.getByRole('button', { name: /^Corde 5, La/ }).click()
