@@ -1,0 +1,64 @@
+import { midiDe, rang } from './notes'
+
+/**
+ * Suivre un enfant qui joue : on avance d'une note chaque fois qu'on entend
+ * la bonne, à n'importe quelle octave. Une fausse note ne fait rien — pas de
+ * punition, on attend simplement la bonne.
+ *
+ * Le piège : deux fois la même note de suite (« do do do ré »). Il faut
+ * entendre une nouvelle attaque, pas la même note qui continue de sonner.
+ */
+export class Suivi {
+  position = 0
+  /** Faux tant que la note qu'on vient de valider sonne encore. */
+  private arme = true
+  private volumeBas = Infinity
+
+  constructor(
+    private readonly notes: readonly number[],
+    private readonly la?: number,
+  ) {}
+
+  get fini(): boolean {
+    return this.position >= this.notes.length
+  }
+
+  recommencer(): void {
+    this.position = 0
+    this.arme = true
+    this.volumeBas = Infinity
+  }
+
+  /** Avance à la main (l'enfant a touché l'écran). */
+  avancer(): void {
+    if (this.fini) return
+    this.position++
+    this.arme = false
+    this.volumeBas = Infinity
+  }
+
+  /**
+   * Une trame d'écoute : la note stable entendue (ou null) et le volume.
+   * Rend vrai si on vient d'avancer.
+   */
+  entendre(hz: number | null, volume: number): boolean {
+    if (this.fini) return false
+    const attendue = rang(this.notes[this.position]!)
+    const entendue = hz === null ? null : rang(Math.round(midiDe(hz, this.la)))
+
+    if (!this.arme) {
+      this.volumeBas = Math.min(this.volumeBas, volume)
+      const precedente = rang(this.notes[this.position - 1]!)
+      // On se réarme : silence, autre note, ou nouvelle attaque (le volume remonte nettement).
+      if (entendue === null || entendue !== precedente || volume > Math.max(this.volumeBas * 1.8, 0.02)) this.arme = true
+      // Une autre note que la précédente peut être tout de suite la bonne.
+      if (!this.arme || entendue === null || entendue === precedente) return false
+    }
+
+    if (entendue !== attendue) return false
+    this.position++
+    this.arme = false
+    this.volumeBas = volume
+    return true
+  }
+}

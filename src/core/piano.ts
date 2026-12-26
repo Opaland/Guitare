@@ -109,6 +109,16 @@ export function bilan(mesures: Mesure[], la?: number): Bilan | null {
       explication: `Toutes les touches sont décalées d'environ ${Math.round(Math.abs(moyenne))} centièmes de demi-ton dans le même sens. Seul, le clavier sonne bien. Pour jouer avec la guitare, accordez la guitare sur le clavier.`,
     }
   }
+  if (cents.some((c) => Math.abs(c) > TOLERANCE_JUSTE)) {
+    // Même verdict que « Quelle note je joue ? » touche par touche (revue du lot 2).
+    return {
+      ...base,
+      diagnostic: 'juste',
+      titre: 'Votre clavier est assez juste',
+      explication:
+        'Les touches donnent les bonnes notes, mais certaines sont un peu trop hautes et d’autres un peu trop basses. C’est courant sur un petit clavier et cela ne se règle pas : pour apprendre, il convient très bien.',
+    }
+  }
   return {
     ...base,
     diagnostic: 'juste',

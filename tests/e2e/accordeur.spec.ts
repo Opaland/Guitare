@@ -105,3 +105,23 @@ test('micro refusé : l’aide vaut aussi pour l’application installée (sans 
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await expect(page.getByRole('alert')).toContainText('Réglages du téléphone')
 })
+
+test('pincer la corde voisine ne décoche pas la corde qui était juste', async ({ page }) => {
+  // Mi grave juste 2 s, puis on pince la corde de La sans l'avoir choisie.
+  await ouvrir(page, [{ midi: 40, duree: 2 }, { midi: 45, debut: 2.6 }])
+  await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
+  await expect(page.getByTestId('verdict')).toContainText('Ou bien vous pincez la corde 5')
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
+})
+
+test('deux notes justes très brèves séparées d’un silence ne cochent pas la corde', async ({ page }) => {
+  await ouvrir(page, [
+    { midi: 40, duree: 0.45 },
+    { midi: 40, debut: 1.6, duree: 0.45 },
+    { midi: 40, debut: 3.2, duree: 0.45 },
+  ])
+  await expect(page.getByTestId('verdict')).toContainText('Juste')
+  await page.waitForTimeout(4500)
+  await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+})

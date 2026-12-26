@@ -20,8 +20,9 @@ Tout tourne dans le navigateur : pas de serveur, pas de compte, pas de clé.
    contexte audio ; rien n'est enregistré ni envoyé.
 6. **Une couleur par note**, définie une seule fois (`src/core/notes.ts`),
    contraste AA tenu par un test.
-7. **Cibles tactiles ≥ 48 px** partout, ≥ 64 px sur les écrans de l'enfant
-   (tests e2e).
+7. **Cibles tactiles ≥ 48 px** partout ; sur les écrans de l'enfant, au
+   moins 48 px dans un sens et 64 dans l'autre (tests e2e, jusqu'à 360 px
+   de large).
 8. **Le journal est écrit pour un parent.** `CHANGELOG.md` est la seule
    source du « Quoi de neuf ? » ; sa première version est celle de
    `package.json` (test).

@@ -36,6 +36,15 @@ test('contrôle : sept touches justes, le clavier est déclaré juste', async ({
   await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
 })
 
+test('contrôle : un clavier redevenu juste efface l’ancien réglage « guitare accordée sur le clavier »', async ({ page }) => {
+  await fauxMicro(page, gamme())
+  await page.goto('./#/piano/controle')
+  await page.evaluate(() => localStorage.setItem('doremi.la', '447.7'))
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
+  expect(await page.evaluate(() => localStorage.getItem('doremi.la'))).toBeNull()
+})
+
 test('contrôle : clavier 30 centièmes trop haut → on accorde la guitare dessus, et l’accordeur le sait', async ({ page }) => {
   await fauxMicro(page, gamme(0.3))
   await page.goto('./#/piano/controle')

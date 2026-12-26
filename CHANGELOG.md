@@ -5,6 +5,15 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.4.0] — 2026-12-26 — Les morceaux en couleurs
+
+- Huit morceaux très courts à suivre en couleurs : cinq au clavier (de « Coucou ! » à « Frère Jacques »), trois à la guitare sur les cordes à vide.
+- L'enfant joue d'abord à l'écran, puis sur le vrai instrument : le micro l'écoute et avance tout seul à chaque bonne note.
+- Une fausse note ne fait rien : pas de rouge, pas de punition. Une étoile à chaque morceau terminé.
+- « Écouter » joue le morceau en montrant les notes ; chaque morceau a un mot pour le parent.
+- Coin des parents : où coller les gommettes sur la guitare.
+- Accordeur et piano : quatre corrections de justesse des verdicts (corde voisine, lectures trop brèves, clavier « assez juste », ancien réglage effacé).
+
 ## [0.3.0] — 2026-12-26 — Le piano vérifié
 
 - « Quelle note je joue ? » : appuyez sur une touche, l'écran affiche son nom, sa couleur de gommette et si elle est juste.
