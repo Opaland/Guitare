@@ -53,13 +53,20 @@ function Seances() {
   // Gardée le temps de la visite : suivre une étape quitte cette page, et au retour
   // on retrouve la séance qu'on était en train de faire (relecture du lot 7).
   const aujourdhui = useJour()
-  const [choisie, setChoisie] = useState<number | null>(() => lireSeanceOuverte(jour(new Date())))
+  // Le jour est gardé avec le numéro, dans l'état aussi : si le téléphone refuse le stockage,
+  // la séance s'ouvre quand même (relecture adverse du lot 8).
+  const [choisie, setChoisie] = useState<{ numero: number; jour: string } | null>(() => {
+    const j = jour(new Date())
+    const numero = lireSeanceOuverte(j)
+    return numero === null ? null : { numero, jour: j }
+  })
   const setOuverte = (numero: number | null) => {
-    garderSeanceOuverte(numero, jour(new Date()))
-    setChoisie(numero)
+    const j = jour(new Date())
+    garderSeanceOuverte(numero, j)
+    setChoisie(numero === null ? null : { numero, jour: j })
   }
-  // Relue à chaque affichage : passé minuit, la séance choisie la veille ne tient plus.
-  const ouverte = choisie !== null && lireSeanceOuverte(aujourdhui) === choisie ? choisie : null
+  // Passé minuit, la séance choisie la veille ne tient plus.
+  const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
   const carte = useRef<HTMLElement>(null)
   const ou = programme(faites, derniere, aujourdhui)
   const toutFait = faites.length === SEANCES.length

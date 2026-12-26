@@ -177,3 +177,25 @@ for (const largeur of [360, 320]) {
     }
   })
 }
+
+test('téléphone qui refuse le stockage de la visite : une séance s’ouvre quand même depuis la liste (relecture adverse du lot 8)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const refuser = () => {
+      throw new DOMException('stockage refusé', 'SecurityError')
+    }
+    Storage.prototype.getItem = function (cle: string) {
+      if (this === sessionStorage) refuser()
+      return Object.getOwnPropertyDescriptor(this, cle)?.value ?? null
+    }
+    const ecrire = Storage.prototype.setItem
+    Storage.prototype.setItem = function (cle: string, valeur: string) {
+      if (this === sessionStorage) refuser()
+      ecrire.call(this, cle, valeur)
+    }
+  })
+  await page.goto('./#/parents')
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
+  await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
+})

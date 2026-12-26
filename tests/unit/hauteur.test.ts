@@ -32,31 +32,7 @@ describe('détecteur de hauteur', () => {
     expect(Math.abs(ecartEnCents(h!.hz, 40))).toBeLessThan(5)
   })
 
-  // Issue 21 : thème n° 1 des détecteurs lus dans l'étude du 26/12 (G6, G14) — la grosse corde
-  // entendue une octave trop haut. Avant le contrôle de l'octave, les trois quarts de ces sons
-  // étaient rendus à l'octave au-dessus.
-  for (const fe of [44100, 48000]) {
-    it(`fondamentale faible, deuxième harmonique dominant : jamais l’octave au-dessus, sur les six cordes, avec ou sans bruit (${fe} Hz)`, () => {
-      for (const corde of CORDES) {
-        for (const fondamentale of [0.05, 0.1, 0.2, 0.3]) {
-          for (const troisieme of [0.1, 0.2]) {
-            for (const souffle of [0, 0.05]) {
-              for (const depart of [300, 1700]) {
-                const s = son({ hz: frequence(corde.midi), secondes: 0.3, frequenceEchantillonnage: fe, harmoniques: [fondamentale, 1, troisieme, 0.4, troisieme / 2, 0.2] }).subarray(depart, depart + TAILLE)
-                const b = bruit(TAILLE, souffle, depart)
-                const h = detecterHauteur(s.map((v, i) => v + b[i]!), fe, { hzMin: 55, hzMax: 700 })
-                const cas = `corde ${corde.numero}, fondamentale ${fondamentale}, 3e ${troisieme}, bruit ${souffle}`
-                expect(h, cas).not.toBeNull()
-                expect(Math.abs(ecartEnCents(h!.hz, corde.midi)), cas).toBeLessThan(10)
-              }
-            }
-          }
-        }
-      }
-    })
-  }
-
-  it('le contrôle de l’octave ne fait pas descendre une vraie note : chaque corde et son octave, timbres variés, avec bruit', () => {
+  it('le détecteur ne fait pas descendre une vraie note : chaque corde et son octave, timbres variés, avec bruit', () => {
     const timbres = [[1], [1, 0.5, 0.33, 0.2, 0.12], [1, 0.1], [0.5, 1, 0.5], [1, 0, 0.5, 0, 0.3], [1, 0.8, 0.1, 0.5]]
     for (const corde of CORDES) {
       for (const midi of [corde.midi, corde.midi + 12, corde.midi + 0.3]) {
@@ -74,38 +50,23 @@ describe('détecteur de hauteur', () => {
     }
   })
 
-  it('dans un bruit fort, le repli ne rend jamais l’octave en dessous : la bonne note, ou rien', () => {
-    let justes = 0
-    for (const corde of CORDES) {
-      for (const graine of [1, 2, 3, 4, 5, 6]) {
-        const s = son({ hz: frequence(corde.midi), secondes: 0.3 }).subarray(300 * graine, 300 * graine + TAILLE)
-        const b = bruit(TAILLE, 0.14, graine)
-        const h = detecterHauteur(s.map((v, i) => v + b[i]!), 48000, { hzMin: 55, hzMax: 700 })
-        if (!h || h.clarte <= 0.8) continue
-        const ecart = ecartEnCents(h.hz, corde.midi)
-        expect(Math.abs(ecart + 1200), `corde ${corde.numero}, graine ${graine}`).toBeGreaterThan(100)
-        expect(Math.abs(ecart - 1200), `corde ${corde.numero}, graine ${graine}`).toBeGreaterThan(100)
-        if (Math.abs(ecart) < 30) justes++
-      }
-    }
-    // Et il ne se contente pas de se taire. (À ce niveau de bruit, le repli sert vraiment :
-    // avec « le creux le plus profond » d'avant le lot 8, huit de ces sons tombaient d'une octave.)
-    expect(justes).toBeGreaterThan(25)
-  })
-
-  it('une vraie note qui s’éteint dans le bruit ne descend pas d’une octave : le creux du double doit être nettement plus profond', () => {
-    // Sans le rapport exigé entre les deux creux (RAPPORT_OCTAVE), le Mi de la 4e corde frettée,
-    // timbre de corde, tombait d'une octave dans ce bruit (vérification des tests du lot 8).
-    const timbres = [[1], [1, 0.5, 0.33, 0.2, 0.12], [1, 0.1], [0.5, 1, 0.5], [1, 0, 0.5, 0, 0.3], [1, 0.8, 0.1, 0.5]]
-    for (const corde of CORDES) {
-      for (const midi of [corde.midi, corde.midi + 12]) {
-        for (const harmoniques of timbres) {
-          for (let graine = 1; graine <= 8; graine++) {
-            const s = son({ hz: frequence(midi), secondes: 0.3, harmoniques, extinction: graine % 2 ? 0.25 : Infinity }).subarray(300 * graine, 300 * graine + TAILLE)
-            const b = bruit(TAILLE, 0.1, graine)
-            const h = detecterHauteur(s.map((v, i) => v + b[i]!), 48000)
+  // Relecture adverse du lot 8 : un contrôle de l'octave dans le détecteur rendait la corde de Ré
+  // une octave trop bas dès que la corde de La voisine vibrait encore — et l'accordeur disait
+  // « Tendez » sur une corde juste (règle 4). Le détecteur ne descend jamais d'une octave de lui-même.
+  it('une corde juste avec sa voisine qui vibre encore n’est jamais rendue une octave trop bas', () => {
+    const grave = [0.2, 1, 0.3, 0.4, 0.1]
+    const paires = [[4, 5], [3, 4], [3, 2], [2, 3], [1, 2]] as const
+    for (const fe of [44100, 48000]) {
+      for (const [jouee, voisine] of paires) {
+        for (const part of [0.1, 0.15, 0.2]) {
+          const a = son({ hz: frequence(CORDES.find((c) => c.numero === jouee)!.midi), secondes: 0.3, frequenceEchantillonnage: fe, harmoniques: grave })
+          const b = son({ hz: frequence(CORDES.find((c) => c.numero === voisine)!.midi), secondes: 0.3, frequenceEchantillonnage: fe, harmoniques: grave })
+          for (const depart of [500, 2000, 4000]) {
+            const trame = a.subarray(depart, depart + TAILLE).map((v, i) => v + part * b[depart + i]!)
+            const h = detecterHauteur(trame, fe, { hzMin: 55, hzMax: 700 })
             if (!h || h.clarte <= 0.8) continue
-            expect(Math.abs(ecartEnCents(h.hz, midi) + 1200), `midi ${midi}, timbre ${harmoniques.join('/')}, graine ${graine}`).toBeGreaterThan(100)
+            const ecart = ecartEnCents(h.hz, CORDES.find((c) => c.numero === jouee)!.midi)
+            expect(ecart, `corde ${jouee} + ${part} × corde ${voisine}, ${fe} Hz, départ ${depart}`).toBeGreaterThan(-600)
           }
         }
       }

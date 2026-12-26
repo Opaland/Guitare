@@ -5,11 +5,11 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [0.9.0] — 2026-12-27 — Un signe par note, et la grosse corde mieux entendue
+## [0.9.0] — 2026-12-27 — Un signe par note, et un accordeur plus prudent
 
 - Chaque note a maintenant un signe en plus de sa couleur (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes : utile si votre enfant confond des couleurs. Vous pouvez le dessiner au feutre sur les gommettes.
 - Sur le vrai instrument, l'écran continue de montrer la touche ou la corde à jouer, à sa place.
-- Accordeur : la grosse corde n'est plus prise pour sa note une octave plus haut quand le micro entend mal les sons graves.
+- Accordeur : quand l'écran entend une corde pile une octave trop haut — souvent le micro qui entend mal les sons graves —, il dit d'abord comment le vérifier avant de vous faire détendre une corde qui était juste.
 - Accordeur : quand une corde est trop haute, l'écran fait redescendre un peu sous la note puis remonter doucement.
 - iPhone : l'écran prévient que le téléphone redemande le micro à chaque ouverture, et dit quoi vérifier si l'on n'entend pas l'exemple (bouton silencieux, volume).
 - Si l'écran n'entend rien : il rappelle de vérifier qu'une coque ne bouche pas le micro.

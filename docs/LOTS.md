@@ -59,12 +59,17 @@ Dettes notées au fil des lots :
 - Lot 7, revue de personas (`docs/revues/lot-7.md`) : la liste des séances ne dit pas le
   matériel de chacune (S3) ; « C'est la corde N que je pince » juge sur le son déjà en cours,
   sans nouveau pincement (G1).
-- Lot 8 : le détecteur durci n'est prouvé que sur des sons de synthèse ; en
-  dessous d'un demi pour cent d'énergie dans les harmoniques impairs il rend
-  encore l'octave au-dessus (`src/core/hauteur.ts`). 8192 échantillons et un
-  filtre passe-haut (étude, G2) ne sont pas essayés : il faut la vraie
-  guitare (#43). Le test « bruit fort » est un garde-fou, il n'était pas
-  rouge avant.
+- Lot 8 : l'issue #21 (grosse corde entendue une octave trop haut) n'est pas
+  corrigée dans le détecteur. Un contrôle de l'octave y a été essayé puis
+  retiré : la relecture adverse a montré qu'il rendait une corde juste une
+  octave trop bas dès que la voisine vibrait encore — « Tendez » sur une corde
+  juste (règle 4) —, que le repli tirait la fin des notes vers l'aigu et que
+  les notes aiguës d'un clavier descendaient d'une octave. Le détecteur est
+  donc celui du lot 7, et l'octave est traitée au verdict : « Stop ! » reste,
+  le geste fait d'abord vérifier que ce n'est pas le micro. Corriger
+  l'écoute elle-même demande la vraie guitare (#43) : 8192 échantillons,
+  filtre passe-haut (étude, G2). Les gommettes à 200 % sur 360 px ne sont pas
+  vérifiées (signe + nom dans 34 px).
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 
