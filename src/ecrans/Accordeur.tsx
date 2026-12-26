@@ -5,10 +5,11 @@ import { Micro } from '../composants/Micro'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { CORDES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
-import { nom } from '../core/notes'
+import { LA_REFERENCE, nom } from '../core/notes'
+import { ecrireLa, lireLa } from '../core/reglages'
 
-/** Temps pendant lequel la corde doit rester juste pour être cochée. */
-const TENUE_JUSTE = 600
+/** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
+const TENUE = 600
 
 const CLASSE: Record<Verdict['etat'], string> = {
   juste: 'juste',
@@ -43,20 +44,31 @@ export function Accordeur() {
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
   const [dernier, setDernier] = useState<Verdict | null>(null)
   const justeDepuis = useRef<number | null>(null)
+  const fauxDepuis = useRef<number | null>(null)
+  const [la, setLa] = useState(lireLa)
 
-  const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde)), [ecoute.hz, corde])
+  const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
 
   useEffect(() => {
     if (!verdict) return
     setDernier(verdict)
-    if (verdict.etat !== 'juste') {
-      justeDepuis.current = null
+    const maintenant = performance.now()
+    if (verdict.etat === 'juste') {
+      fauxDepuis.current = null
+      justeDepuis.current ??= maintenant
+      if (maintenant - justeDepuis.current >= TENUE && !accordees.has(corde.numero)) {
+        setAccordees(new Set([...accordees, corde.numero]))
+        navigator.vibrate?.(80)
+      }
       return
     }
-    justeDepuis.current ??= performance.now()
-    if (performance.now() - justeDepuis.current >= TENUE_JUSTE && !accordees.has(corde.numero)) {
-      setAccordees(new Set([...accordees, corde.numero]))
-      navigator.vibrate?.(80)
+    justeDepuis.current = null
+    // Une corde cochée qui redevient fausse est décochée (revue du lot 1) ;
+    // « une autre corde ? » ne dit rien de la corde choisie.
+    if (verdict.etat === 'autre-corde') return
+    fauxDepuis.current ??= maintenant
+    if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
+      setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))
     }
   }, [verdict, corde, accordees])
 
@@ -64,6 +76,7 @@ export function Accordeur() {
     setCorde(c)
     setDernier(null)
     justeDepuis.current = null
+    fauxDepuis.current = null
   }
   const suivante = CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
@@ -85,7 +98,26 @@ export function Accordeur() {
           </section>
         }
       >
-        <section className="carte" aria-label="Choisir la corde">
+        {la !== LA_REFERENCE && (
+          <section className="carte alerte">
+            <p>
+              <strong>Guitare accordée sur votre clavier</strong> (La à {la.toFixed(1).replace('.', ',')} Hz au lieu de 440).
+            </p>
+            <div className="boutons">
+              <button
+                className="bouton secondaire"
+                onClick={() => {
+                  ecrireLa(LA_REFERENCE)
+                  setLa(LA_REFERENCE)
+                  setAccordees(new Set())
+                }}
+              >
+                Revenir à l'accord normal
+              </button>
+            </div>
+          </section>
+        )}
+        <section className="carte carte-cordes" aria-label="Choisir la corde">
           <div className="cordes" role="group" aria-label="Les six cordes, de la plus grosse à la plus fine">
             {CORDES.map((c) => (
               <button
@@ -140,7 +172,7 @@ export function Accordeur() {
               className="bouton secondaire"
               onClick={() => {
                 ecoute.sourdine(2200)
-                jouerNote(corde.midi, 2, 'corde')
+                jouerNote(corde.midi, 2, 'corde', 0, la)
               }}
             >
               Écouter la note juste
@@ -156,7 +188,12 @@ export function Accordeur() {
               seule mécanique.
             </li>
             <li>
-              <strong>Dans quel sens ?</strong> Tournez un quart de tour et pincez. Si l'aiguille s'éloigne du vert, tournez dans l'autre sens.
+              <strong>Dans quel sens ?</strong> Tournez un quart de tour et pincez. Si l'aiguille s'éloigne du vert, ou si le nombre de
+              demi-tons augmente, tournez dans l'autre sens.
+            </li>
+            <li>
+              <strong>Rien ne bouge ?</strong> Si l'écran affiche la même chose après un quart de tour, arrêtez : vous tournez la mécanique
+              d'une autre corde.
             </li>
             <li>
               <strong>« Stop ! »</strong> veut dire que la corde est trop tendue et peut casser : détendez-la avant tout.

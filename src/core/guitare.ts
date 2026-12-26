@@ -26,7 +26,7 @@ export const TOLERANCE_PRESQUE = 25
  * on arrête avant, pas au moment où elle casse.
  */
 export const SEUIL_DANGER = 120
-/** En dessous, on est si loin qu'on pince peut-être une autre corde. */
+/** Au-delà de cet écart, on pince peut-être une autre corde que celle choisie. */
 const SEUIL_AUTRE_CORDE = 250
 
 export type Etat = 'juste' | 'presque-grave' | 'presque-aigu' | 'trop-grave' | 'trop-aigu' | 'danger' | 'autre-corde'
@@ -47,47 +47,74 @@ export function cordeLaPlusProche(hz: number, la = LA_REFERENCE): Corde {
   return CORDES.reduce((a, b) => (Math.abs(ecartEnCents(hz, b.midi, la)) < Math.abs(ecartEnCents(hz, a.midi, la)) ? b : a))
 }
 
+/** « environ 3 demi-tons » : pour voir qu'on avance quand l'aiguille est au bord du cadran. */
+function distance(cents: number): string {
+  const demiTons = Math.abs(cents) / 100
+  return demiTons < 1.5 ? 'environ 1 demi-ton' : `environ ${Math.round(demiTons)} demi-tons`
+}
+
 export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict {
   const cents = ecartEnCents(hz, corde.midi, la)
   const abs = Math.abs(cents)
 
   if (abs <= TOLERANCE_JUSTE) return { etat: 'juste', cents, titre: 'Juste !', geste: 'Ne touchez plus à cette corde.' }
 
-  if (abs > SEUIL_AUTRE_CORDE) {
-    const entendue = cordeLaPlusProche(hz, la)
-    if (entendue.numero !== corde.numero && Math.abs(ecartEnCents(hz, entendue.midi, la)) <= 100) {
-      return {
-        etat: 'autre-corde',
-        cents,
-        entendue,
-        titre: 'Une autre corde ?',
-        geste:
-          `J'entends plutôt la corde ${entendue.numero}. Pincez bien la corde ${corde.numero}, ${corde.repere}.` +
-          (cents > 0 ? ` Si c'est bien elle, elle est beaucoup trop tendue : détendez-la doucement.` : ''),
-      }
-    }
-  }
+  // On est si loin qu'on pince peut-être une autre corde que celle choisie.
+  const voisine = abs > SEUIL_AUTRE_CORDE ? cordeLaPlusProche(hz, la) : corde
+  const entendue = voisine.numero !== corde.numero && Math.abs(ecartEnCents(hz, voisine.midi, la)) <= 100 ? voisine : undefined
 
+  // Au-dessus de sa note, le doute profite toujours à la corde : « Stop ! »
+  // d'abord, l'hypothèse de l'autre corde ensuite (revue du lot 1, Gaspard).
   if (cents > SEUIL_DANGER) {
     return {
       etat: 'danger',
       cents,
+      entendue,
       titre: 'Stop !',
-      geste: 'Cette corde est beaucoup trop tendue, elle peut casser. Détendez-la tout de suite, doucement.',
+      geste:
+        `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.` +
+        (entendue ? ` Ou bien vous pincez la corde ${entendue.numero} : la corde ${corde.numero} est ${corde.repere}.` : ''),
+    }
+  }
+
+  if (entendue) {
+    return {
+      etat: 'autre-corde',
+      cents,
+      entendue,
+      titre: 'Une autre corde ?',
+      geste: `J'entends plutôt la corde ${entendue.numero}. Pincez bien la corde ${corde.numero}, ${corde.repere}. Si c'est bien elle, elle est très détendue (${distance(cents)} trop bas) : tendez-la doucement, en vérifiant que ce chiffre diminue.`,
     }
   }
 
   if (cents < 0) {
-    return abs <= TOLERANCE_PRESQUE
-      ? { etat: 'presque-grave', cents, titre: 'Presque', geste: 'Tendez encore un tout petit peu, très doucement.' }
-      : { etat: 'trop-grave', cents, titre: 'Trop grave', geste: 'Tendez la corde : tournez la mécanique un quart de tour, puis pincez à nouveau.' }
+    if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-grave', cents, titre: 'Presque', geste: 'Tendez encore un tout petit peu, très doucement.' }
+    return {
+      etat: 'trop-grave',
+      cents,
+      titre: 'Trop grave',
+      geste:
+        abs > ETENDUE_AIGUILLE
+          ? `Encore loin : ${distance(cents)} trop bas. Tendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. S'il ne bouge pas, arrêtez : ce n'est pas la bonne mécanique.`
+          : 'Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens.',
+    }
   }
-  return abs <= TOLERANCE_PRESQUE
-    ? { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, très doucement.' }
-    : { etat: 'trop-aigu', cents, titre: 'Trop aigu', geste: 'Détendez la corde : tournez la mécanique dans l’autre sens, puis pincez à nouveau.' }
+  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, très doucement.' }
+  return {
+    etat: 'trop-aigu',
+    cents,
+    titre: 'Trop aigu',
+    geste:
+      abs > ETENDUE_AIGUILLE
+        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer.`
+        : 'Détendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
+  }
 }
 
+/** Au-delà de cet écart (en centièmes), l'aiguille est au bord du cadran. */
+export const ETENDUE_AIGUILLE = 60
+
 /** Position de l'aiguille, de −1 (tout à gauche, trop grave) à +1 (trop aigu). */
-export function positionAiguille(cents: number, etendue = 60): number {
+export function positionAiguille(cents: number, etendue = ETENDUE_AIGUILLE): number {
   return Math.max(-1, Math.min(1, cents / etendue))
 }

@@ -37,39 +37,60 @@ describe('verdict sur une corde', () => {
     for (const c of CORDES) {
       for (let ecart = 0.09; ecart < 14; ecart += 0.07) {
         const v = jugerCorde(frequence(c.midi + ecart), c)
-        expect(v.geste, `corde ${c.numero} +${ecart}`).not.toMatch(/\bTend(s|ez)\b/)
+        expect(v.geste, `corde ${c.numero} +${ecart}`).not.toMatch(/(?<![Dd]é)[Tt]ende[zs]/)
       }
     }
   })
 
-  it('arrête tout bien avant la casse, sur chaque corde', () => {
+  it('au-dessus du seuil, c’est « Stop ! » sur chaque corde, même quand on tombe sur la note de la voisine', () => {
+    // Revue du lot 1 (Gaspard) : balayage de +1,25 à +14 demi-tons.
     for (const c of CORDES) {
-      const v = jugerCorde(frequence(c.midi + (SEUIL_DANGER + 5) / 100), c)
-      // Au-dessus d'une corde, on peut tomber pile sur la note de la suivante :
-      // dans les deux cas, personne ne doit lire « tends ».
-      expect(['danger', 'autre-corde'], `corde ${c.numero}`).toContain(v.etat)
+      for (let cents = SEUIL_DANGER + 5; cents <= 1400; cents += 7) {
+        const v = jugerCorde(frequence(c.midi + cents / 100), c)
+        expect(v.etat, `corde ${c.numero} +${cents}`).toBe('danger')
+        expect(v.titre).toBe('Stop !')
+        expect(v.geste).toMatch(/Détendez-la tout de suite/)
+      }
     }
-    // La plus fine, celle qui casse : aucune corde au-dessus pour s'y tromper.
-    expect(jugerCorde(frequence(64 + 3.5), corde(1))).toMatchObject({ etat: 'danger', titre: 'Stop !' })
-    expect(jugerCorde(frequence(64 + 12), corde(1)).etat).toBe('danger')
+  })
+
+  it('une corde montée jusqu’à la note de la voisine : Stop d’abord, l’autre corde en hypothèse', () => {
+    const v = jugerCorde(frequence(50), corde(5))
+    expect(v.etat).toBe('danger')
+    expect(v.entendue?.numero).toBe(4)
+    expect(v.geste).toMatch(/Ou bien vous pincez la corde 4/)
+  })
+
+  it('en dessous de la note, il y a toujours un geste « tendez », aussi loin qu’on soit', () => {
+    // Revue du lot 1 (Cédric) : une corde neuve très détendue ne laisse jamais sans consigne.
+    for (const c of CORDES) {
+      for (let cents = -9; cents >= -1300; cents -= 7) {
+        const v = jugerCorde(frequence(c.midi + cents / 100), c)
+        expect(v.geste, `corde ${c.numero} ${cents}`).toMatch(/[Tt]ende[zs]/)
+        expect(v.geste, `corde ${c.numero} ${cents}`).not.toMatch(/Détende/)
+      }
+    }
+  })
+
+  it('loin de la note, le geste donne la distance, pour voir qu’on tourne la bonne mécanique', () => {
+    expect(jugerCorde(frequence(42), corde(5)).geste).toMatch(/environ 3 demi-tons trop bas.*S'il ne bouge pas, arrêtez/)
+    expect(jugerCorde(frequence(44), corde(5)).geste).toMatch(/environ 1 demi-ton trop bas/)
+    expect(jugerCorde(frequence(45.9), corde(5)).geste).toMatch(/Environ 1 demi-ton trop haut/)
+    expect(jugerCorde(frequence(44.6), corde(5)).geste).not.toMatch(/demi-ton/)
   })
 
   it('une corde montée une octave trop haut est un danger, pas une note juste', () => {
-    expect(jugerCorde(frequence(40 + 12), corde(6)).etat).not.toBe('juste')
-    expect(jugerCorde(frequence(45 + 12), corde(5)).etat).not.toBe('juste')
+    expect(jugerCorde(frequence(40 + 12), corde(6)).etat).toBe('danger')
+    expect(jugerCorde(frequence(45 + 12), corde(5)).etat).toBe('danger')
   })
 
-  it('reconnaît qu’on pince une autre corde que celle choisie', () => {
-    const v = jugerCorde(frequence(55), corde(5))
+  it('reconnaît qu’on pince une corde plus grave que celle choisie, sans interdire de tendre', () => {
+    const v = jugerCorde(frequence(45), corde(3))
     expect(v.etat).toBe('autre-corde')
-    expect(v.entendue?.numero).toBe(3)
-    expect(v.geste).toContain('corde 3')
+    expect(v.entendue?.numero).toBe(5)
     expect(v.geste).toContain('corde 5')
-  })
-
-  it('si la « autre corde » entendue est plus aiguë, prévient que la corde est peut-être trop tendue', () => {
-    expect(jugerCorde(frequence(50), corde(5)).geste).toMatch(/trop tendue : détendez-la/)
-    expect(jugerCorde(frequence(40), corde(5)).geste).not.toMatch(/trop tendue/)
+    expect(v.geste).toContain('corde 3')
+    expect(v.geste).toMatch(/très détendue \(environ 10 demi-tons trop bas\) : tendez-la doucement/)
   })
 
   it('une corde neuve très détendue reste « trop grave », pas « autre corde »', () => {

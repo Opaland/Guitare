@@ -5,7 +5,9 @@ name: CI et déploiement
 # seulement si la porte est verte.
 
 on:
+  # Une branche est jouée une fois, par sa PR ; `main` par son push.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
