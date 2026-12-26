@@ -6,6 +6,13 @@
  * une simple recherche du pic le plus fort du spectre, elle ne se trompe
  * pas d'octave quand la fondamentale est faible — le cas d'une corde grave
  * de petite guitare captée par un micro de téléphone.
+ *
+ * Deux garde-fous en plus du YIN d'origine, repris en idée de fgnass/tuner
+ * (MIT) et tenus par `tests/unit/hauteur.test.ts` : un contrôle de l'octave
+ * (le creux de la période double), et un repli plafonné quand aucun creux
+ * n'est franc. Limite connue : quand les harmoniques impairs portent moins
+ * d'un demi pour cent de l'énergie, le son EST, pour un micro, l'octave
+ * au-dessus — seul un essai sur la vraie guitare dira si cela arrive.
  */
 export interface Hauteur {
   hz: number
@@ -28,6 +35,26 @@ export function volume(signal: Float32Array): number {
   let somme = 0
   for (let i = 0; i < signal.length; i++) somme += signal[i]! * signal[i]!
   return Math.sqrt(somme / Math.max(1, signal.length))
+}
+
+/** Sans creux sous le seuil, on n'accepte qu'un creux au moins aussi marqué que cela. */
+const PLAFOND_DU_REPLI = 0.3
+
+/** … et on prend le premier creux à moins de cette marge du plus profond. */
+const MARGE_DU_REPLI = 0.03
+
+/** Le creux du double doit être au moins deux fois plus profond… */
+const RAPPORT_OCTAVE = 0.6
+/** … et d'au moins cette marge : en dessous, c'est le bruit qui parle. */
+const MARGE_OCTAVE = 0.015
+
+/** Le creux local le plus proche de `autour` (à ± 4 %), ou −1 s'il est hors champ. */
+function creuxPres(d: Float32Array, autour: number, decalageMax: number): number {
+  const marge = Math.max(2, Math.round(autour * 0.04))
+  if (autour + marge >= decalageMax - 1) return -1
+  let meilleur = autour - marge
+  for (let t = autour - marge + 1; t <= autour + marge; t++) if (d[t]! < d[meilleur]!) meilleur = t
+  return meilleur
 }
 
 export function detecterHauteur(signal: Float32Array, frequenceEchantillonnage: number, options: OptionsDeDetection = {}): Hauteur | null {
@@ -65,13 +92,31 @@ export function detecterHauteur(signal: Float32Array, frequenceEchantillonnage: 
     }
   }
   if (tau === -1) {
+    // Repli : aucun creux franc. On ne prend pas « le plus profond » sans regarder — dans le
+    // bruit, c'est souvent un multiple de la période, donc l'octave en dessous — mais le
+    // premier creux presque aussi profond que lui. Et s'il est trop peu marqué, on se tait.
     let meilleur = decalageMin
     for (let t = decalageMin + 1; t < decalageMax; t++) if (d[t]! < d[meilleur]!) meilleur = t
-    if (d[meilleur]! > 0.3) return null
-    tau = meilleur
+    if (d[meilleur]! > PLAFOND_DU_REPLI) return null
+    const assez = d[meilleur]! + MARGE_DU_REPLI
+    for (let t = decalageMin; t <= meilleur; t++) {
+      if (d[t]! <= assez) {
+        while (t + 1 < decalageMax && d[t + 1]! < d[t]!) t++
+        tau = t
+        break
+      }
+    }
   }
   // Un creux collé au bord n'est pas un creux : la vraie période est hors champ.
   if (tau <= decalageMin || tau >= decalageMax - 1) return null
+
+  // Contrôle de l'octave. Quand la fondamentale passe mal (grosse corde, micro de
+  // téléphone), le signal se ressemble déjà « assez » à une demi-période : le premier
+  // creux est celui de l'octave au-dessus. Mais il se ressemble alors nettement mieux
+  // à la période entière : si le creux du double est franchement plus profond, c'est lui.
+  // Une vraie note à l'octave donne deux creux de même profondeur, et ne bascule pas.
+  const double = creuxPres(d, 2 * tau, decalageMax)
+  if (double !== -1 && d[double]! < d[tau]! * RAPPORT_OCTAVE && d[tau]! - d[double]! > MARGE_OCTAVE) tau = double
 
   // Interpolation parabolique (étape 5) : précision au centième de demi-ton.
   const a = d[tau - 1]!

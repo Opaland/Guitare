@@ -313,3 +313,61 @@ test('après « Stop », le micro réentend tout de suite', async ({ page }) => 
   // Sans la correction, l'écoute restait coupée pendant toute la durée du morceau (plus de 8 s).
   await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue', { timeout: 6000 })
 })
+
+// —— Lot 8 : un second repère que la couleur (issue 23) ——
+
+test('sans les couleurs (écran en gris), la note à jouer se retrouve : même signe sur la partition et sur la touche, et la touche est encadrée', async ({ page }) => {
+  await page.goto('./#/morceaux/ah-vous-dirai-je-maman')
+  await page.addStyleTag({ content: 'html { filter: grayscale(1); }' })
+  const touches = page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button')
+  // Six touches, six signes différents.
+  const signes = await touches.locator('svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))
+  expect(new Set(signes).size).toBe(6)
+  expect(signes).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune'])
+  // Do do sol sol la la sol : on joue en ne regardant que le signe de la note entourée.
+  for (let i = 0; i < 7; i++) {
+    const signe = await active(page).locator('svg.signe').getAttribute('data-signe')
+    const cible = touches.filter({ has: page.locator(`svg.signe[data-signe="${signe}"]`) })
+    await expect(cible).toHaveCount(1)
+    // La touche à jouer est aussi encadrée : un repère de position, visible en gris.
+    await expect(cible).toHaveClass(/en-avant/)
+    await expect(page.locator('.clavier .en-avant')).toHaveCount(1)
+    await cible.click()
+  }
+  await expect(active(page)).toHaveAccessibleName('Fa, vert')
+})
+
+test('à la guitare aussi : chaque corde à toucher porte le signe de sa note', async ({ page }) => {
+  await page.goto('./#/morceaux/escalier-trois-cordes')
+  const cordes = page.getByRole('group', { name: 'Les cordes de la guitare' }).getByRole('button')
+  expect(await cordes.locator('svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['cœur', 'croix', 'carré'])
+  const signe = await active(page).locator('svg.signe').getAttribute('data-signe')
+  await expect(cordes.filter({ has: page.locator(`svg.signe[data-signe="${signe}"]`) })).toHaveClass(/en-avant/)
+})
+
+test('sur le vrai clavier (360 × 640) : la touche à jouer reste montrée à sa place, sans se toucher, à l’écran avec la note', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 60, debut: 1.5, duree: 0.6 }])
+  await page.goto('./#/morceaux/frere-jacques')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByText('J\'écoute le clavier.')).toBeVisible()
+  const clavier = page.getByRole('group', { name: 'La touche à jouer, sur le vrai clavier' })
+  await expect(clavier.getByRole('button')).toHaveCount(0)
+  const cible = clavier.locator('.en-avant')
+  await expect(cible).toHaveCount(1)
+  await expect(cible.locator('svg.signe')).toHaveAttribute('data-signe', 'rond')
+  await expect(cible).toBeInViewport({ ratio: 1 })
+  await expect(active(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('J\'écoute le clavier.')).toBeInViewport({ ratio: 1 })
+  // Le Do est entendu : la touche montrée passe au Ré.
+  await expect(cible.locator('svg.signe')).toHaveAttribute('data-signe', 'triangle')
+})
+
+test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  const manche = page.getByRole('group', { name: 'La corde à pincer, sur la vraie guitare' })
+  await expect(manche.getByRole('button')).toHaveCount(0)
+  await expect(manche.locator('.fil.en-avant .gommette.ours')).toHaveCount(1)
+})

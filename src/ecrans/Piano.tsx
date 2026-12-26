@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { Clavier } from '../composants/Clavier'
 import { Micro } from '../composants/Micro'
+import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
@@ -28,6 +29,7 @@ function QuelleNote({ hz }: { hz: number | null }) {
       <section className="carte note-entendue" aria-live="polite" data-testid="note">
         <p className="consigne">Appuyez sur une touche</p>
         <p className="discret">Une seule à la fois, en la tenant une seconde.</p>
+        <p className="discret">{AIDE_ECOUTE.coque}</p>
       </section>
     )
   }

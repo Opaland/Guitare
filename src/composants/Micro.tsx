@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
 import { estPanne, MESSAGES_MICRO, type Ecoute } from '../audio/micro'
+import { AIDE_ECOUTE, estAppareilApple } from '../core/aide'
+
+/** Vrai sur iPhone et iPad : l'aide propre à ces appareils ne s'affiche que là. */
+export const surAppareilApple = (): boolean => estAppareilApple(navigator.userAgent, navigator.maxTouchPoints)
 
 interface Props {
   ecoute: Ecoute
@@ -41,6 +45,7 @@ export function Micro({ ecoute, inviter, avant, children }: Props) {
         </button>
       </div>
       <p className="discret centre-texte">Le son est écouté sur cet appareil, jamais enregistré ni envoyé.</p>
+      {surAppareilApple() && <p className="discret centre-texte">{AIDE_ECOUTE.redemande}</p>}
     </>
   )
 }

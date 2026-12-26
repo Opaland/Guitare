@@ -15,9 +15,13 @@ suivant ; le reste est noté ici.
 | 6 | Bloquants : le micro redémarre sur iPhone (WebKit), la note à jouer et l'instrument tiennent à l'écran, le micro est toujours rendu — issues #9, #11 à #14 | livré |
 | 6 bis | Régression du lot 6 trouvée par sa revue : l'alerte de micro faisait sauter la page sur un morceau — issue #46 ; revue : `docs/revues/lot-6.md` | livré |
 | 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | livré |
-| 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 | à faire |
+| 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
 | 9 | Détails d'écran et de texte — issues #24 à #39, #47 à #52 | à faire |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
+| 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
+| 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
+| 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
+| 14 | Nouvelles personas et seconde revue de l'application entière | à faire |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -25,6 +29,39 @@ critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
 entière `docs/revues/revue-globale-26-12.md`, et la section « Reporté »
 ci-dessous. Les essais sur les vrais instruments sont l'issue #43, qui
 attend Cédric.
+
+## Le cap du 27/12/2026
+
+Cédric a laissé la main pour la nuit et la journée du 27/12 (« fais ce que tu
+penses être le mieux », fusions comprises). Constat : les vrais instruments
+sont des jouets (issue #45) — six cordes identiques, un piano qui porte ses
+propres pastilles de couleur. L'application supposait une guitare classique
+accordable et un clavier juste. Plutôt que d'attendre des mesures, elle prend
+ce virage :
+
+1. **Elle s'adapte aux instruments tels qu'ils sont** (lot 11). Le parent
+   montre à l'application ce que font le piano et la guitare ; les morceaux
+   suivent ces notes-là, et rien n'oblige à tendre une corde qu'on ne connaît
+   pas (règle 4).
+2. **Elle amuse sans instrument juste** (lot 12) : l'écran est un instrument,
+   et l'oreille se joue avant les doigts (étude, E10 à E12).
+3. Les lots 9 et 10 (détails, outillage) passent après : plusieurs de leurs
+   écrans changent avec le virage.
+
+L'ordre joué : 7, 8, 11, 12, puis 9, 10, 13, 14 selon le temps.
+
+Dettes notées au fil des lots :
+
+- Lot 7 : le bouton « C'est la corde N que je pince » peut faire valider une
+  corde réellement montée jusqu'à la note de sa voisine (relecture adverse) ;
+  le titre « Stop ! » et « Vérifiez d'abord » restent devant. À revoir avec
+  le profil d'instrument du lot 11.
+- Lot 8 : le détecteur durci n'est prouvé que sur des sons de synthèse ; en
+  dessous d'un demi pour cent d'énergie dans les harmoniques impairs il rend
+  encore l'octave au-dessus (`src/core/hauteur.ts`). 8192 échantillons et un
+  filtre passe-haut (étude, G2) ne sont pas essayés : il faut la vraie
+  guitare (#43). Le test « bruit fort » est un garde-fou, il n'était pas
+  rouge avant.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

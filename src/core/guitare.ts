@@ -101,15 +101,15 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
           : 'Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens.',
     }
   }
-  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, très doucement.' }
+  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, jusqu’à passer juste sous la note, puis remontez très doucement vers le vert.' }
   return {
     etat: 'trop-aigu',
     cents,
     titre: 'Trop aigu',
     geste:
       abs > ETENDUE_AIGUILLE
-        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer.`
-        : 'Détendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
+        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. Par petits mouvements, jusqu'à passer un peu sous la note.`
+        : 'Détendez la corde d’un quart de tour, jusqu’à passer un peu sous la note, puis remontez doucement vers le vert, par petits mouvements. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
   }
 }
 

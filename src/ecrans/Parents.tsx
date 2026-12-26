@@ -29,6 +29,10 @@ export function Gommettes() {
         ))}
       </ul>
       <p className="discret">
+        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même partout dans l'application. Si votre
+        enfant confond des couleurs — le rouge et le vert, le bleu et le violet —, dessinez le signe au feutre sur chaque gommette.
+      </p>
+      <p className="discret">
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
       </p>

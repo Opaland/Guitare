@@ -33,6 +33,20 @@ describe('verdict sur une corde', () => {
     expect(jugerCorde(frequence(45.15), corde(5)).etat).toBe('presque-aigu')
   })
 
+  it('trop aigu : on redescend un peu sous la note, puis on remonte doucement — on arrive à la note par en dessous (étude, E23)', () => {
+    for (const ecart of [0.15, 0.4, 0.55]) {
+      const g = jugerCorde(frequence(45 + ecart), corde(5)).geste
+      expect(g, `+${ecart}`).toMatch(/^Détendez.*sous la note.*remontez .*doucement/)
+      expect(g.indexOf('sous la note'), `+${ecart}`).toBeLessThan(g.indexOf('remontez'))
+    }
+    // Loin au-dessus, on ne parle pas encore de remonter : d'abord redescendre, par petits mouvements.
+    const loin = jugerCorde(frequence(45.9), corde(5)).geste
+    expect(loin).toMatch(/petits mouvements.*sous la note/)
+    expect(loin).not.toMatch(/remontez/)
+    // Et en danger, jamais : on détend, c'est tout.
+    expect(jugerCorde(frequence(47), corde(5)).geste).not.toMatch(/remontez/)
+  })
+
   it('ne dit jamais de tendre une corde déjà au-dessus de sa note', () => {
     for (const c of CORDES) {
       for (let ecart = 0.09; ecart < 14; ecart += 0.07) {
