@@ -1,0 +1,59 @@
+import { frequence, LA_REFERENCE } from '../core/notes'
+
+/** Un petit synthé : assez pour donner la note, pas pour remplacer l'instrument. */
+let contexte: AudioContext | undefined
+
+function ctx(): AudioContext {
+  contexte ??= new AudioContext()
+  if (contexte.state === 'suspended') void contexte.resume()
+  return contexte
+}
+
+export type Timbre = 'corde' | 'clavier'
+
+/** Joue une note ; `dans` = délai en secondes. Rend l'heure de fin (horloge audio). */
+export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier', dans = 0, la = LA_REFERENCE): number {
+  const c = ctx()
+  const debut = c.currentTime + dans + 0.02
+  const hz = frequence(midi, la)
+  const sortie = c.createGain()
+  sortie.connect(c.destination)
+  const fort = timbre === 'corde' ? 0.5 : 0.4
+  sortie.gain.setValueAtTime(0, debut)
+  sortie.gain.linearRampToValueAtTime(fort, debut + 0.01)
+  sortie.gain.exponentialRampToValueAtTime(fort * 0.35, debut + secondes * 0.4)
+  sortie.gain.exponentialRampToValueAtTime(0.0008, debut + secondes)
+
+  const partiels: [number, OscillatorType, number][] =
+    timbre === 'corde'
+      ? [
+          [1, 'triangle', 1],
+          [2, 'sine', 0.35],
+          [3, 'sine', 0.15],
+        ]
+      : [
+          [1, 'sine', 1],
+          [2, 'sine', 0.3],
+          [4, 'sine', 0.08],
+        ]
+  for (const [rangPartiel, forme, poids] of partiels) {
+    const o = c.createOscillator()
+    const g = c.createGain()
+    o.type = forme
+    o.frequency.value = hz * rangPartiel
+    g.gain.value = poids
+    o.connect(g).connect(sortie)
+    o.start(debut)
+    o.stop(debut + secondes + 0.05)
+  }
+  return debut + secondes
+}
+
+/** Plusieurs notes ensemble (un accord), légèrement égrenées comme un coup de pouce sur les cordes. */
+export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'corde', dans = 0): void {
+  midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035))
+}
+
+export function heureAudio(): number {
+  return ctx().currentTime
+}

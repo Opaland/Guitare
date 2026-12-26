@@ -49,5 +49,5 @@ Sur un poste sans accès au CDN de Playwright :
   guitare, piano, morceaux, accords, séances, journal. Tout y est testé.
 - `src/audio/` — micro et synthé (Web Audio).
 - `src/ecrans/`, `src/composants/` — React.
-- `tests/unit/`, `tests/e2e/` — vitest ; Playwright avec un faux micro qui
-  joue des sons de synthèse (`tests/sons.ts`).
+- `tests/unit/`, `tests/e2e/` — vitest ; Playwright avec un micro simulé
+  qui joue des notes de synthèse (`tests/e2e/faux-micro.ts`).

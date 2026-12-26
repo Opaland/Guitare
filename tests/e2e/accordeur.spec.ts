@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test'
+import { etatDuFauxMicro, fauxMicro, microRefuse, type NoteJouee } from './faux-micro'
+
+async function ouvrir(page: Page, notes: NoteJouee[]) {
+  await fauxMicro(page, notes)
+  await page.goto('./')
+  await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+}
+
+test('corde de La juste : l’écran dit « Juste ! », coche la corde et propose la suivante', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Juste !')
+  await expect(verdict).toContainText('Ne touchez plus à cette corde')
+  await expect(page.getByRole('button', { name: /^Corde 5, La.*accordée$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Corde suivante : 6 \(Mi\)/ })).toBeVisible()
+})
+
+test('corde de La trop grave : l’écran dit de tendre, sans cocher la corde', async ({ page }) => {
+  await ouvrir(page, [{ midi: 44.6 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Trop grave')
+  await expect(verdict).toContainText('Tendez la corde')
+  await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+})
+
+test('corde de Mi aigu montée beaucoup trop haut : « Stop ! », détendre', async ({ page }) => {
+  await ouvrir(page, [{ midi: 67.5 }])
+  await page.getByRole('button', { name: /^Corde 1, Mi/ }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Stop !')
+  await expect(verdict).toContainText('Détendez-la tout de suite')
+})
+
+test('si on a choisi une autre corde, l’écran le dit au lieu de faire tendre', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 3, Sol/ }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Une autre corde ?')
+  await expect(verdict).toContainText('corde 5')
+  await expect(verdict).not.toContainText('Tende')
+})
+
+test('quand la corde s’éteint, le dernier verdict reste lisible', async ({ page }) => {
+  await ouvrir(page, [{ midi: 39.5, duree: 1.5 }])
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Trop grave')
+  await page.waitForTimeout(2500)
+  await expect(verdict).toContainText('Trop grave')
+  await expect(verdict.locator('.cadran.fige')).toBeVisible()
+})
+
+test('les six cordes se touchent : au moins 48 px de large et 64 px de haut', async ({ page }) => {
+  await ouvrir(page, [])
+  const cordes = page.getByRole('group', { name: /six cordes/ }).getByRole('button')
+  await expect(cordes).toHaveCount(6)
+  for (let i = 0; i < 6; i++) {
+    const b = (await cordes.nth(i).boundingBox())!
+    expect(b.width).toBeGreaterThanOrEqual(48)
+    expect(b.height).toBeGreaterThanOrEqual(64)
+  }
+})
+
+test('micro refusé : l’explication est en français et on peut réessayer', async ({ page }) => {
+  await microRefuse(page)
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByRole('alert')).toContainText('Le micro est refusé')
+  await expect(page.getByRole('alert')).toContainText('Autoriser')
+  await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible()
+})
+
+test('quitter l’écran rend le micro', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45 }])
+  await expect(page.getByTestId('verdict')).toContainText('Une autre corde')
+  expect(await etatDuFauxMicro(page)).toBe('live')
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+})

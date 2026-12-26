@@ -1,0 +1,60 @@
+import type { Page } from '@playwright/test'
+import { frequence } from '../../src/core/notes'
+
+/** Une note jouée dans le faux micro. */
+export interface NoteJouee {
+  /** Numéro MIDI, fractionnaire pour une note fausse (44.6 = La trop grave de 40 centièmes). */
+  midi: number
+  /** Début en secondes après l'ouverture du micro ; 0 par défaut. */
+  debut?: number
+  /** Durée en secondes ; absente = note tenue jusqu'à la fin du test. */
+  duree?: number
+}
+
+/**
+ * Remplace le micro par un instrument de synthèse (fondamentale + harmoniques,
+ * comme une corde) : la page croit entendre ces notes. Le flux est gardé dans
+ * `window.fauxFlux` pour vérifier qu'il est bien rendu.
+ */
+export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
+  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null }))
+  await page.addInitScript((partitionJouee) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const contexte = new AudioContext()
+      await contexte.resume()
+      const sortie = contexte.createMediaStreamDestination()
+      for (const note of partitionJouee) {
+        const debut = contexte.currentTime + 0.1 + note.debut
+        const enveloppe = contexte.createGain()
+        enveloppe.gain.setValueAtTime(0, debut)
+        enveloppe.gain.linearRampToValueAtTime(0.5, debut + 0.02)
+        if (note.duree !== null) {
+          enveloppe.gain.setValueAtTime(0.5, debut + note.duree - 0.05)
+          enveloppe.gain.linearRampToValueAtTime(0, debut + note.duree)
+        }
+        enveloppe.connect(sortie)
+        ;[1, 0.5, 0.3, 0.15].forEach((poids, k) => {
+          const o = contexte.createOscillator()
+          const g = contexte.createGain()
+          o.frequency.value = note.hz * (k + 1)
+          g.gain.value = poids
+          o.connect(g).connect(enveloppe)
+          o.start(debut)
+          if (note.duree !== null) o.stop(debut + note.duree + 0.05)
+        })
+      }
+      ;(window as unknown as { fauxFlux: MediaStream }).fauxFlux = sortie.stream
+      return sortie.stream
+    }
+  }, partition)
+}
+
+export async function microRefuse(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('refus', 'NotAllowedError'))
+  })
+}
+
+export function etatDuFauxMicro(page: Page): Promise<string> {
+  return page.evaluate(() => (window as unknown as { fauxFlux: MediaStream }).fauxFlux.getTracks()[0]!.readyState)
+}

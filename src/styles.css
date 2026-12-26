@@ -77,3 +77,38 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* —— Micro —— */
+.boutons.centre { justify-content: center; }
+.centre-texte { text-align: center; }
+.bouton.grand { min-height: 76px; font-size: 1.3rem; padding: 14px 32px; }
+.alerte { border-color: var(--attention); background: var(--attention-fond); }
+
+/* —— Accordeur —— */
+.cordes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.corde { display: grid; justify-items: center; gap: 6px; padding: 8px 0 6px; min-height: 104px; border-radius: 16px; border: 2px solid transparent; background: transparent; }
+.corde.choisie { border-color: var(--encre); background: var(--fond); }
+.corde-fil { display: block; height: 18px; border-radius: 4px; background: #b9a98f; }
+.corde-etat { font-weight: 800; font-size: 1.05rem; }
+.corde-courante { font-size: 1.05rem; }
+
+.verdict { text-align: center; gap: 8px; border-width: 3px; }
+.verdict.juste { background: var(--juste-fond); border-color: var(--juste); }
+.verdict.presque, .verdict.loin { background: var(--attention-fond); border-color: #e9b872; }
+.verdict.danger { background: var(--danger-fond); border-color: var(--danger); }
+.verdict-titre { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 900; line-height: 1.1; }
+.verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
+.verdict.juste .verdict-titre { color: var(--juste); }
+.verdict.danger .verdict-titre { color: var(--danger); }
+.verdict-geste { font-size: 1.15rem; }
+
+.cadran { display: grid; gap: 6px; padding: 14px 0 4px; }
+.cadran.fige { opacity: 0.55; }
+.cadran-piste { position: relative; height: 26px; border-radius: 13px; background: linear-gradient(90deg, #f6c99a, #fbe9c9 38%, #fbe9c9 62%, #f6c99a); }
+.cadran-vert { position: absolute; left: 43.3%; width: 13.4%; top: 0; bottom: 0; background: #9ad8ae; border-radius: 6px; }
+.cadran-aiguille { position: absolute; top: -12px; bottom: -12px; width: 8px; margin-left: -4px; border-radius: 4px; background: var(--attention); transition: left 0.12s linear; }
+.cadran-aiguille.juste { background: var(--juste); }
+.cadran-aiguille.danger { background: var(--danger); }
+.cadran-legende { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--encre-douce); }
+
+.reussite { background: var(--juste-fond); border-color: var(--juste); }

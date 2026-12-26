@@ -11,7 +11,6 @@ const executablePath = process.env.CHROME || undefined
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  globalSetup: './tests/e2e/preparer-sons.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
