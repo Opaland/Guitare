@@ -40,9 +40,13 @@ function QuelleNote({ hz }: { hz: number | null }) {
       <section className="carte note-entendue" aria-live="polite" data-testid="note" style={{ opacity: hz === null ? 0.6 : 1 }}>
         <Pastille midi={note.midi} taille={132} />
         <p className={`note-mot ${j === 'juste' ? 'juste' : 'decale'}`}>{MOT_JUSTESSE[j]}</p>
-        <p className="detail">
-          {nomComplet(note.midi)} · {affichee.toFixed(1).replace('.', ',')} Hz · {arrondi(note.cents)} centièmes
-        </p>
+        <p className="detail">{nomComplet(note.midi)}</p>
+        <details className="curieux">
+          <summary>Pour les curieux</summary>
+          <p>
+            {affichee.toFixed(1).replace('.', ',')} Hz · {arrondi(note.cents)} centièmes de demi-ton
+          </p>
+        </details>
       </section>
       <Clavier enAvant={new Set([rang(note.midi)])} etiquette="La touche entendue" />
     </>
@@ -123,6 +127,8 @@ function Controle({ hz }: { hz: number | null }) {
 
       {!fini && demandee !== null && (
         <>
+          {/* Le clavier d'abord : « la touche entourée » doit se voir avec la consigne (revue du lot 9a). */}
+          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
           <section className="carte" aria-live="polite" data-testid="consigne">
             <p className="consigne">
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
@@ -130,7 +136,7 @@ function Controle({ hz }: { hz: number | null }) {
             {doute !== null && (
               <>
                 <p>
-                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche montrée en jaune, dites-le :
+                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée à l'écran, dites-le :
                   c'est peut-être le clavier qui est décalé.
                 </p>
                 <div className="boutons">
@@ -141,7 +147,6 @@ function Controle({ hz }: { hz: number | null }) {
               </>
             )}
           </section>
-          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
         </>
       )}

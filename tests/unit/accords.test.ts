@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accord, ACCORDS, barre, doigts, notesDuDoigte, notesTheoriques, RONDE } from '../../src/core/accords'
+import { accord, ACCORDS, barre, consigneEnfant, doigts, notesDuDoigte, notesTheoriques, RONDE } from '../../src/core/accords'
 import { estTouchNoire, nom, rang } from '../../src/core/notes'
 
 const rangs = (midis: readonly number[]) => [...new Set(midis.map(rang))].sort((a, b) => a - b)
@@ -72,5 +72,22 @@ describe('les accords magiques', () => {
     expect(doigts(accord('fa').guitare.complet)).toBe(3)
     expect(doigts(accord('do').guitare.complet)).toBe(3)
     expect(doigts(accord('mim').guitare.complet)).toBe(2)
+  })
+
+  it('version enfant à la guitare : un doigt se tente, deux doigts sont pour la main du parent (revue globale, Cl1)', () => {
+    for (const a of ACCORDS) {
+      const n = doigts(a.guitare.facile)
+      const texte = consigneEnfant(a)
+      expect(texte, a.id).toMatch(/^Il gratte seulement les trois cordes fines/)
+      expect(texte, a.id).not.toMatch(/avec (un|deux|trois) doigts?/)
+      if (n === 0) expect(texte, a.id).toMatch(/sans l’autre main/)
+      else if (n === 1) expect(texte, a.id).toMatch(/il essaie, sinon vous le posez/)
+      else {
+        expect(texte, a.id).toMatch(/c’est vous qui les posez/)
+        expect(a.conseil, a.id).toMatch(/[Cc]’est vous qui les posez/)
+        expect(a.conseil, a.id).not.toMatch(/Version enfant/)
+      }
+    }
+    expect(ACCORDS.filter((a) => doigts(a.guitare.facile) >= 2).map((a) => a.id).sort()).toEqual(['fa', 'lam'])
   })
 })

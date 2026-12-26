@@ -199,3 +199,61 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
   await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
 })
+
+// —— Lot 9 : textes ——
+
+test('conseils : chanter d’abord, et retirer les gommettes peu à peu (étude, E4 à E12)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await expect(page.getByText(/Chantez le morceau avec lui avant de le jouer/)).toBeVisible()
+  await expect(page.getByText(/Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux/)).toBeVisible()
+})
+
+test('installer : dit que l’installation garde les étoiles, et d’installer avant de commencer (étude, S4, S5)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const carte = page.locator('section', { has: page.getByRole('heading', { name: 'Sur l\'écran d\'accueil du téléphone' }) })
+  await expect(carte).toContainText('Installez-la avant de commencer.')
+  await expect(carte).toContainText('garde les étoiles et les séances cochées')
+  await expect(carte).toContainText('après une semaine sans visite')
+})
+
+test('« Voir où coller » depuis la séance : on reste au coin des parents, sans lien « Revenir à la séance » vers la page où l’on est (revue globale, S4)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1]'))
+  await page.reload()
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('n° 2 sur 8')
+  await seance.getByRole('link', { name: 'Voir où coller' }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  // Pas de lien en bas de page vers… cette page ; mais, sous les gommettes, de quoi remonter à la séance.
+  await expect(page.locator('.lien-parents')).toHaveCount(0)
+  await page.locator('section', { has: page.locator('#t-gommettes') }).getByRole('link', { name: 'Revenir à la séance' }).click()
+  await expect(seance.getByRole('heading')).toBeInViewport()
+  await expect(seance).toContainText('n° 2 sur 8')
+  // Un second appui sur « Voir où coller » ramène encore aux gommettes.
+  await seance.getByRole('link', { name: 'Voir où coller' }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await page.evaluate(() => window.scrollTo({ top: 0 }))
+  await seance.getByRole('link', { name: 'Voir où coller' }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await page.evaluate(() => window.scrollTo({ top: 0 }))
+  // Et depuis un morceau, le lien ramène bien à la séance.
+  await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
+  await expect(seance).toContainText('n° 2 sur 8')
+  // … et, revenu, plus de lien vers la page où l'on est.
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(0)
+})
+
+test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue globale, Cl2)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2]'))
+  await page.reload()
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('n° 3 sur 8')
+  await expect(seance).toContainText('deux gommettes jaunes : sur l’une, dessinez deux oreilles')
+  // « Voir où coller » arrive sur le chevalet de la guitare, pas sur les sept couleurs du clavier.
+  await page.setViewportSize({ width: 360, height: 640 })
+  await seance.getByRole('link', { name: 'Voir où coller' }).click()
+  await expect(page.getByRole('heading', { name: 'Sur la guitare' })).toBeInViewport({ ratio: 0.9 })
+  await expect(page.getByText(/dessinez deux oreilles — c'est « l'ours »/)).toBeInViewport()
+})

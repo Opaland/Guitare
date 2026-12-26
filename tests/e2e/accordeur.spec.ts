@@ -289,3 +289,14 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(verdict).toContainText('Juste !')
 })
+
+test('petit téléphone, corde trop haute de 45 centièmes : tout le geste se lit sans faire défiler, « si elle ne bouge pas » compris (revue globale, C3)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 40.45 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const geste = page.getByTestId('verdict').locator('.verdict-geste')
+  await expect(geste).toContainText('Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.')
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})

@@ -3,6 +3,8 @@ import { lien } from '../route'
 
 interface Props {
   titre: string
+  /** Faux sur la page de la séance elle-même : pas de lien vers la page où l'on est. */
+  retourSeance?: boolean
   retour?: string
   children: ReactNode
 }
@@ -60,7 +62,7 @@ function enSeance(): boolean {
   }
 }
 
-export function Page({ titre, retour = '', children }: Props) {
+export function Page({ titre, retour = '', retourSeance = true, children }: Props) {
   return (
     <main className="page">
       <header className="entete">
@@ -72,7 +74,7 @@ export function Page({ titre, retour = '', children }: Props) {
         <h1>{titre}</h1>
       </header>
       {children}
-      {enSeance() && (
+      {retourSeance && enSeance() && (
         <a className="lien-parents" href={lien('parents')}>
           Revenir à la séance
           <small>La suite des étapes est dans le coin des parents</small>

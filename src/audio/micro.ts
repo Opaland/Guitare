@@ -41,7 +41,7 @@ export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string }> = {
   },
   indisponible: {
     titre: 'Le micro ne marche pas ici',
-    aide: 'Ouvrez l’application depuis son adresse en https, dans Safari (iPhone) ou Chrome (Android).',
+    aide: 'Ouvrez l’application par son adresse complète, dans Safari (iPhone) ou Chrome (Android).',
   },
 }
 
