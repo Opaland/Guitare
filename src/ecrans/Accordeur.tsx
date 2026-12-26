@@ -50,7 +50,12 @@ export function Accordeur() {
   const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
 
   useEffect(() => {
-    if (!verdict) return
+    if (!verdict) {
+      // Un silence remet les compteurs à zéro : la tenue doit être continue (revue du lot 2).
+      justeDepuis.current = null
+      fauxDepuis.current = null
+      return
+    }
     setDernier(verdict)
     const maintenant = performance.now()
     if (verdict.etat === 'juste') {
@@ -64,8 +69,8 @@ export function Accordeur() {
     }
     justeDepuis.current = null
     // Une corde cochée qui redevient fausse est décochée (revue du lot 1) ;
-    // « une autre corde ? » ne dit rien de la corde choisie.
-    if (verdict.etat === 'autre-corde') return
+    // dès qu'on entend peut-être une autre corde, on ne conclut rien sur celle-ci.
+    if (verdict.entendue) return
     fauxDepuis.current ??= maintenant
     if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
       setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))

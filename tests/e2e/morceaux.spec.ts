@@ -1,0 +1,104 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fauxMicro } from './faux-micro'
+
+const active = (page: Page) => page.getByTestId('partition').locator('[aria-current="step"]')
+
+async function ouvrirCoucou(page: Page) {
+  await page.goto('./')
+  await page.getByRole('link', { name: /Jouer un morceau/ }).click()
+  await page.getByRole('link', { name: /^Coucou !/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
+}
+
+test('Coucou ! à l’écran : on suit les couleurs jusqu’au « Bravo ! », et l’étoile reste', async ({ page }) => {
+  await ouvrirCoucou(page)
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+  for (const touche of ['Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Sol, bleu']) {
+    await clavier.getByRole('button', { name: touche }).click()
+  }
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
+  await clavier.getByRole('button', { name: 'Mi, jaune' }).click()
+  await expect(page.getByTestId('bravo')).toContainText('Bravo !')
+  await expect(page.getByRole('link', { name: 'Le suivant' })).toHaveAttribute('href', '#/morceaux/mi-re-do')
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('link', { name: 'Coucou !, 1 étoile' })).toBeVisible()
+})
+
+test('une fausse touche ne fait rien : pas d’avance, pas de message d’erreur', async ({ page }) => {
+  await ouvrirCoucou(page)
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  await clavier.getByRole('button', { name: 'Do, rouge' }).click()
+  await clavier.getByRole('button', { name: 'Fa, vert' }).click()
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await clavier.getByRole('button', { name: 'Sol, bleu' }).click()
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
+})
+
+test('« Encore ! » remet le morceau au début', async ({ page }) => {
+  await ouvrirCoucou(page)
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  for (const touche of ['Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Sol, bleu', 'Mi, jaune']) {
+    await clavier.getByRole('button', { name: touche }).click()
+  }
+  await page.getByRole('button', { name: 'Encore !' }).click()
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+  await expect(page.getByTestId('bravo')).toHaveCount(0)
+})
+
+test('« Écouter » fait défiler les notes puis rend la main au début', async ({ page }) => {
+  await ouvrirCoucou(page)
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
+  await expect(page.getByRole('button', { name: 'Écouter' })).toBeVisible({ timeout: 15_000 })
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+})
+
+test('sur le vrai clavier : le micro suit l’enfant, note répétée comprise, jusqu’au « Bravo ! »', async ({ page }) => {
+  // Coucou ! : sol mi | sol mi | sol sol mi — avec une fausse note au milieu.
+  const jouees = [67, 64, 67, 65, 64, 67, 67, 64]
+  await fauxMicro(page, jouees.map((midi, i) => ({ midi, debut: 0.5 + i * 1.1, duree: 0.6 })))
+  await ouvrirCoucou(page)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByText('J\'écoute le clavier.')).toBeVisible()
+  await expect(page.getByTestId('bravo')).toContainText('Bravo !', { timeout: 20_000 })
+})
+
+test('à la guitare : on touche les cordes à l’écran, la grosse puis la fine', async ({ page }) => {
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  const cordes = page.getByRole('group', { name: 'Les cordes de la guitare' })
+  await expect(cordes.getByRole('button')).toHaveCount(6)
+  // La petite corde de Mi ne vaut pas pour la grosse.
+  await cordes.getByRole('button', { name: /^Corde 1, Mi/ }).click()
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune')
+  for (const n of [6, 6, 1, 1, 6, 1, 6]) await cordes.getByRole('button', { name: new RegExp(`^Corde ${n}, Mi`) }).click()
+  await expect(page.getByTestId('bravo')).toBeVisible()
+})
+
+test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px sur 64, même à 360 px de large', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const id of ['frere-jacques', 'petit-train']) {
+    await page.goto(`./#/morceaux/${id}`)
+    await page.locator('h1').waitFor()
+    const cibles = page.locator('.clavier button.blanche, .manche button, .boutons.centre .bouton')
+    expect(await cibles.count()).toBeGreaterThan(2)
+    for (let i = 0; i < (await cibles.count()); i++) {
+      const b = (await cibles.nth(i).boundingBox())!
+      expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(48)
+      expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+})
+
+test('quitter un morceau rend le micro', async ({ page }) => {
+  await fauxMicro(page, [])
+  await ouvrirCoucou(page)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByText('J\'écoute le clavier.')).toBeVisible()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Jouer un morceau' })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { fauxFlux: MediaStream }).fauxFlux.getTracks()[0]!.readyState)).toBe('ended')
+})

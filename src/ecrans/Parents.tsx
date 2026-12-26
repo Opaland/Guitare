@@ -24,7 +24,14 @@ export function Gommettes() {
         ))}
       </ul>
       <p className="discret">
-        Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires.
+        Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
+        milieu du clavier.
+      </p>
+      <h3>Sur la guitare</h3>
+      <p>
+        Trois gommettes suffisent pour commencer, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
+        chacune en face de sa corde : <strong>bleu</strong> pour la 3e corde en partant de la plus fine (Sol), <strong>rose</strong> pour la 2e
+        (Si), <strong>jaune</strong> pour la plus fine (Mi). La plus grosse corde est un Mi aussi : jaune, si vous voulez.
       </p>
     </section>
   )

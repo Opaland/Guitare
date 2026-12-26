@@ -41,6 +41,12 @@ describe('bilan du clavier', () => {
     expect(bilan(clavier((i) => (i % 2 ? 0.03 : -0.02)))).toMatchObject({ diagnostic: 'juste', titre: 'Votre clavier est juste' })
   })
 
+  it('touches à ± 24 centièmes en alternance : « assez juste », pas « juste »', () => {
+    const b = bilan(clavier((i) => (i % 2 ? 0.24 : -0.24)))!
+    expect(b.titre).toBe('Votre clavier est assez juste')
+    expect(b.explication).toMatch(/un peu trop hautes.*un peu trop basses/)
+  })
+
   it('tout le clavier 30 centièmes trop haut : décalé, on accorde la guitare dessus', () => {
     const b = bilan(clavier(() => 0.3))!
     expect(b.diagnostic).toBe('decale')

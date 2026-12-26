@@ -9,7 +9,7 @@ suivant ; le reste est noté ici.
 | 0 | Socle : PWA installable et hors ligne, CI, déploiement, personas, journal | livré |
 | 1 | Accordeur de guitare, corde par corde | livré |
 | 2 | Vérification du piano : quelle note je joue, contrôle touche par touche ; corrections de la revue du lot 1 | livré |
-| 3 | Partitions en couleurs pour 4 ans (piano et guitare) | à faire |
+| 3 | Partitions en couleurs pour 4 ans (piano et guitare) ; corrections de la revue du lot 2 | livré |
 | 4 | Accords magiques, séances de 5 minutes, coin des parents | à faire |
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
@@ -25,3 +25,9 @@ suivant ; le reste est noté ici.
 - Pas de clé Anthropic : rien dans l'application n'appelle un serveur.
 
 ## Reporté
+
+- Revue du lot 2, détails non corrigés : « Hz » et « centièmes » restent
+  affichés en petit sous le verdict du piano (le mot « Juste / Trop haut »
+  porte le sens) ; au contrôle du clavier, deux touches enchaînées sans
+  silence : la seconde attend qu'on relâche.
+- Verrou d'écran pendant l'écoute : non testé (API absente en test).

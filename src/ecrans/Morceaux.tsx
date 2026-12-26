@@ -1,0 +1,67 @@
+import { Page } from '../composants/Page'
+import { Pastille } from '../composants/Pastille'
+import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
+import { lireEtoiles } from '../core/progres'
+import { lien } from '../route'
+
+export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={taille} height={taille} aria-hidden="true">
+      <path
+        d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z"
+        fill={pleine ? '#f5b400' : 'none'}
+        stroke={pleine ? '#b98500' : '#b9a98f'}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function Carte({ m, etoiles }: { m: Morceau; etoiles: number }) {
+  const apercu = notesDe(m).slice(0, 5)
+  return (
+    <a className="carte-morceau" href={lien(`morceaux/${m.id}`)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
+      <span className="apercu" aria-hidden="true">
+        {apercu.map((n, i) => (
+          <Pastille key={i} midi={n.midi} taille={n.midi < 52 ? 38 : 30} muette />
+        ))}
+      </span>
+      <strong>{m.titre}</strong>
+      <span className="etoiles" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <Etoile key={i} pleine={i < etoiles} />
+        ))}
+      </span>
+    </a>
+  )
+}
+
+export function Morceaux() {
+  const etoiles = lireEtoiles()
+  const groupe = (instrument: Morceau['instrument']) => MORCEAUX.filter((m) => m.instrument === instrument).sort((a, b) => a.niveau - b.niveau)
+  return (
+    <Page titre="Jouer un morceau">
+      {(
+        [
+          ['clavier', 'Au clavier'],
+          ['guitare', 'À la guitare'],
+        ] as const
+      ).map(([instrument, titre]) => (
+        <section key={instrument} className="groupe-morceaux" aria-labelledby={`t-${instrument}`}>
+          <h2 id={`t-${instrument}`}>{titre}</h2>
+          <div className="liste-morceaux">
+            {groupe(instrument).map((m) => (
+              <Carte key={m.id} m={m} etoiles={etoiles[m.id] ?? 0} />
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="discret">Du plus simple au plus long.</p>
+      <a className="lien-parents" href={lien('parents')}>
+        Quelles gommettes coller ?
+        <small>Tout est dans le coin des parents</small>
+      </a>
+    </Page>
+  )
+}

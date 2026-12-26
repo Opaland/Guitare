@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { Clavier } from '../composants/Clavier'
 import { Micro } from '../composants/Micro'
@@ -93,8 +93,14 @@ function Controle({ hz }: { hz: number | null }) {
     attendSilence.current = true
   }
 
-  const resultat = fini ? bilan(mesures) : null
+  const resultat = useMemo(() => (fini ? bilan(mesures) : null), [fini, mesures])
   const laDuClavier = resultat ? laDecale(resultat.moyenne) : LA_REFERENCE
+
+  // Un nouveau contrôle remplace l'ancien : si le clavier n'est plus « décalé »,
+  // la guitare ne reste pas accordée sur une vieille mesure (revue du lot 2).
+  useEffect(() => {
+    if (resultat && resultat.diagnostic !== 'decale') ecrireLa(LA_REFERENCE)
+  }, [resultat])
 
   return (
     <>
@@ -133,7 +139,7 @@ function Controle({ hz }: { hz: number | null }) {
               </>
             )}
           </section>
-          <Clavier enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
+          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
         </>
       )}

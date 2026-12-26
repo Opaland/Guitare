@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { frequence } from '../../src/core/notes'
+import { Suivi } from '../../src/core/suivi'
+
+const hz = frequence
+
+/** Joue des trames : [midi | null, volume, nombre de trames]. */
+function jouer(s: Suivi, ...trames: [number | null, number, number?][]) {
+  for (const [midi, volume, n = 1] of trames) for (let i = 0; i < n; i++) s.entendre(midi === null ? null : hz(midi), volume)
+}
+
+describe('suivre l’enfant qui joue', () => {
+  it('avance sur la bonne note, à n’importe quelle octave', () => {
+    const s = new Suivi([64, 62, 60])
+    jouer(s, [64, 0.3, 4])
+    expect(s.position).toBe(1)
+    jouer(s, [null, 0, 3], [74, 0.3, 4]) // Ré une octave plus haut
+    expect(s.position).toBe(2)
+    jouer(s, [null, 0, 3], [48, 0.3, 4]) // Do une octave plus bas
+    expect(s.fini).toBe(true)
+  })
+
+  it('une fausse note ne fait rien : ni avance, ni recul', () => {
+    const s = new Suivi([64, 62])
+    jouer(s, [65, 0.3, 5], [null, 0, 3], [67, 0.3, 5])
+    expect(s.position).toBe(0)
+    jouer(s, [null, 0, 3], [64, 0.3, 3])
+    expect(s.position).toBe(1)
+  })
+
+  it('une note tenue ne compte qu’une fois', () => {
+    const s = new Suivi([60, 60, 60, 62])
+    jouer(s, [60, 0.3, 40])
+    expect(s.position).toBe(1)
+  })
+
+  it('deux fois la même note : compte après un silence', () => {
+    const s = new Suivi([60, 60, 60, 62])
+    jouer(s, [60, 0.3, 5], [null, 0, 2], [60, 0.3, 5], [null, 0, 2], [60, 0.3, 5])
+    expect(s.position).toBe(3)
+  })
+
+  it('deux fois la même note sans silence : compte sur la nouvelle attaque (le volume remonte)', () => {
+    const s = new Suivi([60, 60, 62])
+    // La note s'éteint doucement, puis est rejouée avant de s'être tue.
+    jouer(s, [60, 0.4], [60, 0.3], [60, 0.2], [60, 0.12], [60, 0.1])
+    expect(s.position).toBe(1)
+    jouer(s, [60, 0.4], [60, 0.3])
+    expect(s.position).toBe(2)
+  })
+
+  it('une petite variation de volume n’est pas une nouvelle attaque', () => {
+    const s = new Suivi([60, 60])
+    jouer(s, [60, 0.3], [60, 0.28], [60, 0.31], [60, 0.29], [60, 0.33])
+    expect(s.position).toBe(1)
+  })
+
+  it('enchaîne deux notes différentes sans silence', () => {
+    const s = new Suivi([64, 62, 60])
+    jouer(s, [64, 0.3, 4], [62, 0.3, 4], [60, 0.3, 4])
+    expect(s.fini).toBe(true)
+  })
+
+  it('toucher l’écran avance aussi, et on peut recommencer', () => {
+    const s = new Suivi([60, 62])
+    s.avancer()
+    s.avancer()
+    s.avancer()
+    expect(s.position).toBe(2)
+    expect(s.entendre(hz(60), 0.3)).toBe(false)
+    s.recommencer()
+    expect(s.position).toBe(0)
+    expect(s.entendre(hz(60), 0.3)).toBe(true)
+  })
+})

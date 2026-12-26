@@ -9,6 +9,8 @@ export interface Ecoute {
   hz: number | null
   /** Volume instantané, 0 à 1 : sert à repérer chaque nouvelle attaque de note. */
   volume: number
+  /** Compteur d'analyses : change à chaque trame, même si la note est la même. */
+  trame: number
   demarrer: () => Promise<void>
   arreter: () => void
   /** Ne rien entendre pendant ce temps (quand l'application joue elle-même un son). */
@@ -47,7 +49,7 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
  */
 export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
-  const [mesure, setMesure] = useState<{ hz: number | null; volume: number }>({ hz: null, volume: 0 })
+  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; trame: number }>({ hz: null, volume: 0, trame: 0 })
   const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
   const opt = useRef(options)
@@ -61,7 +63,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.flux.getTracks().forEach((piste) => piste.stop())
     void r.contexte.close()
     void r.veille?.release().catch(() => undefined)
-    setMesure({ hz: null, volume: 0 })
+    setMesure({ hz: null, volume: 0, trame: 0 })
     setEtat('arret')
   }, [])
 
@@ -107,13 +109,13 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       derniere = maintenant
       if (maintenant < sourdeJusqua.current) {
         lissage.vider()
-        setMesure({ hz: null, volume: 0 })
+        setMesure((m) => ({ hz: null, volume: 0, trame: m.trame + 1 }))
         return
       }
       analyseur.getFloatTimeDomainData(tampon)
       const h = detecterHauteur(tampon, contexte.sampleRate, opt.current)
       const hz = lissage.ajouter(h && h.clarte > 0.8 ? h.hz : null)
-      setMesure({ hz, volume: h?.volume ?? 0 })
+      setMesure((m) => ({ hz, volume: h?.volume ?? 0, trame: m.trame + 1 }))
     }
     r.boucle = requestAnimationFrame(tourner)
     setEtat('ecoute')
@@ -134,5 +136,5 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
   }, [arreter])
 
-  return { etat, hz: mesure.hz, volume: mesure.volume, demarrer, arreter, sourdine }
+  return { etat, hz: mesure.hz, volume: mesure.volume, trame: mesure.trame, demarrer, arreter, sourdine }
 }
