@@ -67,6 +67,14 @@ describe('verdict sur une corde', () => {
     expect(v.entendue?.numero).toBe(5)
     expect(v.geste).toMatch(/^Vérifiez d'abord que vous pincez bien la corde 6, la plus grosse/)
     expect(v.geste.indexOf('Vérifiez')).toBeLessThan(v.geste.indexOf('détendez'))
+    // Court : avec le bouton « C'est la corde 5 que je pince », le geste doit tenir sur un petit écran (revue du lot 7).
+    for (const c of CORDES) for (const autre of CORDES) {
+      const w = jugerCorde(frequence(autre.midi), c)
+      if (w.etat === 'danger' && w.entendue) {
+        expect(w.geste.length, `corde ${c.numero}, entendue ${autre.numero}`).toBeLessThanOrEqual(190)
+        expect(w.geste).toMatch(/détendez-la tout de suite, doucement : elle peut casser\.$/)
+      }
+    }
     // Sans corde voisine à soupçonner, on ne fait pas douter : on détend tout de suite.
     expect(jugerCorde(frequence(42), corde(6)).geste).toMatch(/^Cette corde est beaucoup trop tendue/)
   })

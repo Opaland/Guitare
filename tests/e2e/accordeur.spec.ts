@@ -280,6 +280,12 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   const verdict = page.getByTestId('verdict')
   await expect(verdict).toContainText('Stop !')
   await expect(verdict.locator('.verdict-geste')).toHaveText(/^Vérifiez d'abord que vous pincez bien la corde 6/)
+  // Petit téléphone : « détendez-la » se lit sans faire défiler, et le bouton se voit (revue du lot 7).
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(verdict.locator('.verdict-geste')).toContainText('détendez-la tout de suite')
+  await expect(verdict.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
+  await expect(verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' })).toBeInViewport({ ratio: 0.4 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(verdict).toContainText('Juste !')
