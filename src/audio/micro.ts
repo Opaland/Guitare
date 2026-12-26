@@ -37,7 +37,7 @@ export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string }> = {
   },
   muet: {
     titre: 'Le micro est ouvert, mais rien n’arrive',
-    aide: 'Le téléphone n’a pas remis le son en route (cela arrive après un appel ou un écran verrouillé). Touchez « Réessayer ». Si cela ne suffit pas, fermez complètement l’application puis rouvrez-la.',
+    aide: 'L’appareil n’a pas remis le son en route (cela arrive après un appel ou un écran verrouillé). Touchez « Réessayer ». Si cela ne suffit pas, fermez complètement l’application puis rouvrez-la.',
   },
   indisponible: {
     titre: 'Le micro ne marche pas ici',

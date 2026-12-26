@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
-import { fauxMicro } from './faux-micro'
+import { fauxMicro, microRefuse } from './faux-micro'
 
 const active = (page: Page) => page.getByTestId('partition').locator('[aria-current="step"]')
 
@@ -179,6 +179,29 @@ test('micro ouvert mais muet sur un morceau : le geste « Réessayer » existe, 
   await reessayer.click()
   await expect(page.getByText(/^J'écoute/)).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('micro refusé sur un morceau : l’alerte se montre une fois, puis la page ne saute plus sous le doigt', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await microRefuse(page)
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByRole('alert').getByRole('button', { name: 'Réessayer' })).toBeInViewport({ ratio: 1 })
+  // Le parent remonte sur la partition ; l'enfant joue à l'écran : la note reste visible.
+  await page.evaluate(() => window.scrollTo({ top: 0 }))
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  for (const touche of ['Sol, bleu', 'Mi, jaune', 'Sol, bleu']) {
+    await clavier.getByRole('button', { name: touche }).click()
+    await expect(active(page)).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  }
+  // « Écouter » est plus bas : on y descend, et c'est le doigt qui décide, pas l'alerte.
+  const ecouter = page.getByRole('button', { name: 'Écouter' })
+  await ecouter.scrollIntoViewIfNeeded()
+  const ou = await page.evaluate(() => window.scrollY)
+  await ecouter.click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  expect(await page.evaluate(() => window.scrollY)).toBe(ou)
 })
 
 test('quitter un morceau rend le micro', async ({ page }) => {

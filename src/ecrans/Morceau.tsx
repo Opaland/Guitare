@@ -130,6 +130,14 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
     if (auMicro) window.scrollTo({ top: 0 })
   }, [auMicro])
 
+  // Une panne du micro : on montre l'alerte une fois, quand elle arrive. Ensuite la page
+  // ne bouge plus toute seule : l'enfant continue à l'écran, la note sous les yeux.
+  const alerte = useRef<HTMLElement>(null)
+  const enPanne = estPanne(ecoute.etat)
+  useEffect(() => {
+    if (enPanne) alerte.current?.scrollIntoView({ block: 'nearest' })
+  }, [enPanne])
+
   const toucher = (midi: number) => {
     if (lecture !== null) return
     jouerNote(midi, 0.9, timbre, 0, la)
@@ -253,7 +261,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           )}
 
           {estPanne(ecoute.etat) && (
-            <section className="carte alerte" role="alert" ref={(carte) => carte?.scrollIntoView({ block: 'nearest' })}>
+            <section className="carte alerte" role="alert" ref={alerte}>
               <h2>{MESSAGES_MICRO[ecoute.etat].titre}</h2>
               <p>{MESSAGES_MICRO[ecoute.etat].aide}</p>
               <div className="boutons">
