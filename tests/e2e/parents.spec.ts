@@ -2,7 +2,9 @@ import { expect, test } from './banc'
 
 test('première ouverture : la séance du jour est annoncée dès l’accueil, sans matériel, et mène au premier morceau', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: /Séance du jour \(5 minutes\) : n° 1, Coucou !/ }).click()
+  await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
+  await expect(page.getByTestId('annonce')).toContainText('n° 1 — Coucou !')
+  await page.getByTestId('annonce').click()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 1 sur 8')
   await expect(seance).toContainText('rien d’autre')
@@ -10,7 +12,16 @@ test('première ouverture : la séance du jour est annoncée dès l’accueil, s
   await expect(page.getByRole('heading', { level: 1, name: 'Coucou !' })).toBeVisible()
 })
 
-test('« C’est fait » passe à la séance suivante, et l’accueil suit', async ({ page }) => {
+test('petit téléphone (360 × 640) : la séance du jour et les quatre activités sont à l’écran sans faire défiler (revue globale, S1)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./')
+  await expect(page.getByTestId('annonce')).toBeInViewport({ ratio: 1 })
+  for (const tuile of await page.getByRole('navigation', { name: 'Activités' }).getByRole('link').all()) await expect(tuile).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l’accueil ; le lendemain, la séance suivante (revue globale, S3)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 27, 18, 30))
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
   await seance.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
@@ -18,16 +29,59 @@ test('« C’est fait » passe à la séance suivante, et l’accueil suit', asy
   await expect(seance).toContainText('C\'est noté, à demain !')
   await expect(seance).toContainText('La prochaine fois : séance n° 2, « Les gommettes »')
   await expect(seance).not.toContainText('Il vous faut')
-  await seance.getByRole('button', { name: 'Voir la prochaine séance' }).click()
-  await expect(seance).toContainText('n° 2 sur 8')
-  await expect(seance).toContainText('Les gommettes')
   await expect(page.getByRole('button', { name: 'Séance 1, Coucou ! : faite' })).toBeVisible()
+  // L'accueil dit la même chose, et le redit si on rouvre l'application le soir même.
   await page.getByRole('link', { name: 'Retour' }).click()
-  await expect(page.getByRole('link', { name: /Séance du jour \(5 minutes\) : n° 2, Les gommettes/ })).toBeVisible()
-  // On peut décocher une séance cochée par erreur.
+  await expect(page.getByTestId('annonce')).toContainText('à demain')
+  await expect(page.getByTestId('annonce')).toContainText('La prochaine fois : n° 2 — Les gommettes')
+  await page.clock.setFixedTime(new Date(2026, 11, 27, 23, 50))
+  await page.reload()
+  await expect(page.getByTestId('annonce')).toContainText('à demain')
+  await page.getByTestId('annonce').click()
+  await expect(seance).toContainText('C\'est noté, à demain !')
+  // La suivante reste ouvrable à la demande.
+  await seance.getByRole('button', { name: 'Voir la prochaine séance' }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
+  // Le lendemain matin, elle devient la séance du jour.
+  await page.clock.setFixedTime(new Date(2026, 11, 28, 7, 30))
+  await page.goto('./')
+  await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
+  await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
+  await page.getByTestId('annonce').click()
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
+})
+
+test('une séance cochée par erreur se décoche, et ce n’est plus « à demain »', async ({ page }) => {
   await page.goto('./#/parents')
+  const seance = page.getByTestId('seance-du-jour')
+  await seance.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
+  await expect(seance).toContainText('à demain')
   await page.getByRole('button', { name: 'Séance 1, Coucou ! : faite' }).click()
-  await expect(seance).toContainText('n° 1 sur 8')
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
+})
+
+test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à tort (revue globale, S2)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1]'))
+  await page.reload()
+  const seance = page.getByTestId('seance-du-jour')
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
+  // Pas de gommettes sous la main : on ouvre la 4.
+  await page.getByRole('button', { name: 'Ouvrir la séance 4, Je descends l’escalier' }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
+  await expect(seance).toContainText('Trois touches voisines')
+  await expect(seance).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
+  // On peut y renoncer…
+  await seance.getByRole('button', { name: 'Revenir à la séance du jour (n° 2)' }).click()
+  await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
+  // … ou la faire : c'est elle qui est cochée, pas la 2, qui reste la prochaine.
+  await page.getByRole('button', { name: 'Ouvrir la séance 4, Je descends l’escalier' }).click()
+  await seance.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
+  await expect(seance).toContainText('La prochaine fois : séance n° 2, « Les gommettes »')
+  await expect(page.getByRole('button', { name: 'Séance 4, Je descends l’escalier : faite' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('doremi.seances'))).toBe('[1,4]')
 })
 
 test('« Voir où coller » amène sur les gommettes, clavier et guitare', async ({ page }) => {
@@ -42,13 +96,14 @@ test('tout remettre à zéro efface les étoiles et les séances cochées', asyn
   await page.evaluate(() => {
     localStorage.setItem('doremi.etoiles', '{"coucou":2}')
     localStorage.setItem('doremi.seances', '[1,2]')
+    localStorage.setItem('doremi.seance-du-jour', '{"numero":2,"jour":"2026-12-20"}')
   })
   await page.reload()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 3 sur 8')
   await page.getByRole('button', { name: 'Tout remettre à zéro' }).click()
   await expect(page.getByText('Les étoiles et les séances cochées sont effacées.')).toBeVisible()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 1 sur 8')
-  expect(await page.evaluate(() => [localStorage.getItem('doremi.etoiles'), localStorage.getItem('doremi.seances')])).toEqual([null, null])
+  expect(await page.evaluate(() => ['doremi.etoiles', 'doremi.seances', 'doremi.seance-du-jour'].map((cle) => localStorage.getItem(cle)))).toEqual([null, null, null])
 })
 
 // —— Revue de personas du lot 4 ——

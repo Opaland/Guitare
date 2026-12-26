@@ -32,25 +32,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .entete h1 { font-size: 1.5rem; line-height: 1.2; }
 .retour { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--carte); border: 2px solid var(--trait); }
 
-.banniere { text-align: center; padding: 20px 0 4px; display: grid; gap: 6px; }
+.banniere { text-align: center; padding: 6px 0 0; display: grid; gap: 4px; }
 .banniere h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); letter-spacing: -0.02em; }
-.banniere p { color: var(--encre-douce); font-size: 1.05rem; }
-.arc { display: flex; justify-content: center; gap: 6px; height: 64px; }
+.banniere p { color: var(--encre-douce); font-size: 1rem; }
+.arc { display: flex; justify-content: center; gap: 6px; height: 48px; }
 .arc span { display: block; }
 
 .pastille { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.12s, opacity 0.2s; }
 .pastille-active { transform: scale(1.12); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
 .pastille-faite { opacity: 0.35; }
 
-.tuiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.tuile { display: flex; align-items: center; gap: 16px; min-height: 112px; padding: 18px 20px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
+.tuiles { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tuile { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 124px; padding: 12px 14px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
 .tuile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(43 33 64 / 0.12); }
 .tuile span { display: grid; gap: 2px; }
-.tuile strong { font-size: 1.3rem; line-height: 1.15; }
-.tuile small { font-size: 0.95rem; color: var(--encre); opacity: 0.8; }
+.tuile strong { font-size: 1.12rem; line-height: 1.15; }
+.tuile small { font-size: 0.9rem; line-height: 1.25; color: var(--encre); opacity: 0.8; }
 .tuile svg { flex: none; }
 
 .lien-parents { display: grid; gap: 2px; padding: 16px 20px; border-radius: var(--rayon); border: 2px dashed #cdbfa9; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+.lien-seance { display: grid; gap: 2px; padding: 14px 20px; border-radius: var(--rayon); background: var(--carte); border: 3px solid var(--accent); text-decoration: none; box-shadow: 0 5px 0 rgb(91 63 214 / 0.25); }
+.lien-seance strong { font-size: 0.95rem; color: var(--accent); }
+.lien-seance small { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.lien-seance.faite { border-color: var(--juste); background: var(--juste-fond); box-shadow: none; }
+.lien-seance.faite strong { color: var(--juste); font-size: 1.1rem; }
+.lien-seance.faite small { font-size: 1rem; font-weight: 400; }
 .lien-parents small { font-weight: 400; color: var(--encre-douce); font-size: 0.95rem; }
 
 .carte { background: var(--carte); border: 2px solid var(--trait); border-radius: var(--rayon); padding: 18px; display: grid; gap: 12px; }
@@ -124,6 +130,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.blanche.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 4px var(--encre); }
 .touche.noire.en-avant { background: #8a6d00; }
 button.touche:active { filter: brightness(0.9); }
+.touche.traversee { pointer-events: none; }
 .gommette { display: grid; place-items: center; width: min(100% - 6px, 40px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.8rem; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
 /* —— Piano —— */
@@ -212,5 +219,7 @@ button.onglet { font-weight: 700; }
 .liste-seances { list-style: none; padding: 0 !important; }
 .liste-seances li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 52px; }
 .liste-seances button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); font-weight: 700; padding: 0 12px; }
+.liste-seances .ouvrir-seance { justify-self: stretch; text-align: left; border-color: transparent; background: transparent; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
+.liste-seances .ouvrir-seance[aria-current] { font-weight: 800; text-decoration: none; }
 .liste-seances .faite { color: var(--encre-douce); }
 .partition { row-gap: 20px; }

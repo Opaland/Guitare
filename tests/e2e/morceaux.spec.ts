@@ -88,7 +88,7 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
   for (const id of ['frere-jacques', 'petit-train']) {
     await page.goto(`./#/morceaux/${id}`)
     await page.locator('h1').waitFor()
-    const cibles = page.locator('.clavier button.blanche, .manche button, .boutons.centre .bouton')
+    const cibles = page.locator('.clavier button, .manche button, .boutons.centre .bouton')
     expect(await cibles.count()).toBeGreaterThan(2)
     for (let i = 0; i < (await cibles.count()); i++) {
       const b = (await cibles.nth(i).boundingBox())!
@@ -96,6 +96,31 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
       expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+})
+
+test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans les morceaux et les accords (revue globale, P3)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await ouvrirCoucou(page)
+  // Plus aucune touche noire n'est une cible.
+  await expect(page.locator('.clavier button.noire')).toHaveCount(0)
+  await expect(page.locator('.clavier .noire')).toHaveCount(4)
+  // Coucou ! commence par Sol. Le doigt tombe en haut de la touche de Sol, sur la noire voisine (Sol dièse).
+  const sol = (await page.getByRole('button', { name: 'Sol, bleu' }).boundingBox())!
+  const noire = (await page.locator('.clavier .noire').nth(3).boundingBox())!
+  const x = (Math.max(sol.x, noire.x) + Math.min(sol.x + sol.width, noire.x + noire.width)) / 2
+  expect(x).toBeGreaterThan(noire.x)
+  await page.mouse.click(x, noire.y + noire.height / 2)
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
+  // Même chose sur les accords, où le clavier a sept touches.
+  await page.goto('./#/accords')
+  await expect(page.locator('.clavier button.noire')).toHaveCount(0)
+  const cibles = page.locator('.clavier button')
+  await expect(cibles).toHaveCount(7)
+  for (const b of await cibles.all()) {
+    const boite = (await b.boundingBox())!
+    expect(boite.width).toBeGreaterThanOrEqual(48)
+    expect(boite.height).toBeGreaterThanOrEqual(64)
   }
 })
 

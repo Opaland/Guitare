@@ -255,7 +255,7 @@ test('pincer la corde voisine ne décoche pas la corde qui était juste', async 
   // Mi grave juste 2 s, puis on pince la corde de La sans l'avoir choisie.
   await ouvrir(page, [{ midi: 40, duree: 2 }, { midi: 45, debut: 2.6 }])
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
-  await expect(page.getByTestId('verdict')).toContainText('Ou bien vous pincez la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('j\'entends plutôt la corde 5')
   await page.waitForTimeout(1500)
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
 })
@@ -269,4 +269,18 @@ test('deux notes justes très brèves séparées d’un silence ne cochent pas l
   await expect(page.getByTestId('verdict')).toContainText('Juste')
   await page.waitForTimeout(4500)
   await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+})
+
+test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un bouton choisit la corde entendue (revue globale, C1)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 45 }])
+  await page.goto('./#/guitare')
+  // La consigne d'entrée dit de toucher la corde à l'écran avant de la pincer.
+  await expect(page.getByText(/Touchez à l'écran la corde que vous allez pincer/)).toBeVisible()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Stop !')
+  await expect(verdict.locator('.verdict-geste')).toHaveText(/^Vérifiez d'abord que vous pincez bien la corde 6/)
+  await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
+  await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(verdict).toContainText('Juste !')
 })

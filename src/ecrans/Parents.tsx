@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
 import { finDeSeance, Page, partirEnSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { COULEURS } from '../core/notes'
 import { effacerEtoiles } from '../core/progres'
-import { effacerSeances, lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../core/seances'
+import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, SEANCES } from '../core/seances'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
@@ -43,26 +43,38 @@ export function Gommettes() {
 
 function Seances() {
   const [faites, setFaites] = useState(lireSeancesFaites)
-  const [vientDeFinir, setVientDeFinir] = useState<number | null>(null)
-  const duJour = seanceDuJour(faites)
+  const [derniere, setDerniere] = useState(lireDerniere)
+  /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
+  const [ouverte, setOuverte] = useState<number | null>(null)
+  const carte = useRef<HTMLElement>(null)
+  const aujourdhui = jour(new Date())
+  const ou = programme(faites, derniere, aujourdhui)
   const toutFait = faites.length === SEANCES.length
+  const duJour = seanceDuJour(faites)
+  const montree = ouverte !== null ? seance(ouverte)! : ou.quoi === 'a-demain' ? null : duJour
+  const ouvrir = (numero: number) => {
+    setOuverte(numero)
+    carte.current?.scrollIntoView({ block: 'start' })
+  }
+
   const liste = (
     <section className="carte" aria-labelledby="t-seances">
       <h2 id="t-seances">Les huit séances</h2>
+      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple si le matériel d'une autre vous manque.</p>
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)
           return (
             <li key={s.numero} className={faite ? 'faite' : ''}>
-              <span>
+              <button className="ouvrir-seance" aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`} aria-current={montree?.numero === s.numero ? 'true' : undefined} onClick={() => ouvrir(s.numero)}>
                 {s.numero}. {s.titre}
-              </span>
+              </button>
               <button
                 aria-pressed={faite}
                 aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`}
                 onClick={() => {
-                  setVientDeFinir(null)
                   setFaites(marquerSeance(s.numero, !faite))
+                  setDerniere(lireDerniere())
                 }}
               >
                 {faite ? '✓ faite' : 'à faire'}
@@ -74,36 +86,49 @@ function Seances() {
     </section>
   )
 
-  // On vient de cocher : on félicite et on s'arrête là, sans afficher déjà la séance de demain.
-  if (vientDeFinir !== null) {
+  // Une séance a été finie aujourd'hui : on félicite et on s'arrête là. La suivante
+  // n'est montrée que si on la demande.
+  if (montree === null) {
+    const prochaine = ou.quoi === 'a-demain' ? ou.prochaine : null
     return (
       <>
-        <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour">
+        <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour" ref={carte}>
           <h2>C'est noté, à demain !</h2>
-          <p>{toutFait ? 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.' : `La prochaine fois : séance n° ${duJour.numero}, « ${duJour.titre} ».`}</p>
-          <div className="boutons">
-            <button className="bouton secondaire" onClick={() => setVientDeFinir(null)}>
-              Voir la prochaine séance
-            </button>
-          </div>
+          <p>{prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.'}</p>
+          <p className="discret">Une séance par jour suffit : il reviendra plus volontiers demain.</p>
+          {prochaine && (
+            <div className="boutons">
+              <button className="bouton secondaire" onClick={() => ouvrir(prochaine.numero)}>
+                Voir la prochaine séance
+              </button>
+            </div>
+          )}
         </section>
         {liste}
       </>
     )
   }
 
+  const aLaDemande = montree.numero !== duJour.numero || ou.quoi === 'a-demain'
+  const dejaFaite = faites.includes(montree.numero)
   return (
     <>
-      <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour">
+      <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour" ref={carte}>
         <h2 id="t-seance">
-          <small>{toutFait ? 'Toutes les séances sont faites — à rejouer :' : `Séance du jour · 5 minutes · n° ${duJour.numero} sur ${SEANCES.length}`}</small>
-          {duJour.titre}
+          <small>
+            {aLaDemande
+              ? `Séance à la demande · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`
+              : toutFait
+                ? 'Toutes les séances sont faites — à rejouer :'
+                : `Séance du jour · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`}
+          </small>
+          {montree.titre}
         </h2>
         <p>
-          <strong>Il vous faut :</strong> {duJour.materiel}
+          <strong>Il vous faut :</strong> {montree.materiel}
         </p>
         <ol className="etapes-seance">
-          {duJour.etapes.map((e) => (
+          {montree.etapes.map((e) => (
             <li key={e.texte}>
               <span>{e.texte}</span>
               {e.route && (
@@ -114,20 +139,28 @@ function Seances() {
             </li>
           ))}
         </ol>
-        {!toutFait && (
-          <div className="boutons">
+        <div className="boutons">
+          {!dejaFaite && (
             <button
               className="bouton"
               onClick={() => {
-                setVientDeFinir(duJour.numero)
-                setFaites(marquerSeance(duJour.numero, true))
+                setFaites(finirPourAujourdhui(montree.numero, aujourdhui))
+                setDerniere(lireDerniere())
+                setOuverte(null)
               }}
             >
               C'est fait pour aujourd'hui
             </button>
-          </div>
-        )}
-        <p className="discret">Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.</p>
+          )}
+          {aLaDemande && ou.quoi !== 'a-demain' && (
+            <button className="bouton secondaire" onClick={() => setOuverte(null)}>
+              Revenir à la séance du jour (n° {duJour.numero})
+            </button>
+          )}
+        </div>
+        <p className="discret">
+          {dejaFaite ? 'Cette séance est déjà cochée : elle se rejoue autant qu’il veut. ' : ''}Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.
+        </p>
       </section>
 
       {liste}
