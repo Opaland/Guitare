@@ -53,6 +53,12 @@ export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string }> = {
 let contextePartage: AudioContext | undefined
 
 /**
+ * Numéro du dernier démarrage, tous écrans confondus : le contexte est commun,
+ * et un démarrage périmé ne doit pas le mettre en pause sous une écoute plus récente.
+ */
+let dernierDemarrage = 0
+
+/**
  * Carnet de bord du micro : les étapes franchies par les derniers démarrages
  * (jamais de son, seulement des mots et l'heure). Lu par les parcours
  * Playwright quand un test échoue, sous `window.doremiMicro`.
@@ -126,6 +132,10 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       return
     }
     const moi = ++tentative.current
+    const rang = ++dernierDemarrage
+    const pauseSiDernier = () => {
+      if (rang === dernierDemarrage) void contexte.suspend().catch(() => undefined)
+    }
     setEtat('demande')
     // Le contexte audio est créé tout de suite, pendant le geste de l'utilisateur :
     // sur iPhone, un contexte créé après l'attente du micro peut rester suspendu.
@@ -143,7 +153,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (erreur) {
       noter(`micro non obtenu — ${direErreur(erreur)}`)
-      void contexte.suspend().catch(() => undefined)
+      pauseSiDernier()
       if (moi !== tentative.current) return
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
@@ -154,7 +164,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       // On a quitté l'écran pendant la demande : le micro est rendu aussitôt.
       noter('micro rendu : l’écran a été quitté pendant le démarrage')
       flux.getTracks().forEach((piste) => piste.stop())
-      void reprise.then(() => contexte.suspend()).catch(() => undefined)
+      void reprise.then(pauseSiDernier)
       return
     }
     // En pause, ou « interrompu » sur iPhone (appel, écran verrouillé) : on reprend.
@@ -170,6 +180,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       noter(`branchement du micro impossible — ${direErreur(erreur)}`)
       // Plutôt qu'un bouton bloqué sur « Autorisez le micro… » : on rend le micro et on propose de réessayer.
       flux.getTracks().forEach((piste) => piste.stop())
+      pauseSiDernier()
       setEtat('absent')
       return
     }
@@ -178,8 +189,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     let derniere = 0
 
     const r: Ressources = { flux, contexte, source, boucle: 0 }
-    const debut = performance.now()
-    const tempsAuDepart = contexte.currentTime
+    // Dernier moment où l'on a vu le contexte avancer : au départ, puis à chaque progrès.
+    let vu = { quand: performance.now(), temps: contexte.currentTime }
     ressources.current = r
     // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
     void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
@@ -194,7 +205,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       r.boucle = requestAnimationFrame(tourner)
       if (maintenant - derniere < INTERVALLE) return
       derniere = maintenant
-      if (contexteFige({ ecoule: maintenant - debut, tempsAuDepart, temps: contexte.currentTime })) {
+      if (contexte.currentTime > vu.temps) vu = { quand: maintenant, temps: contexte.currentTime }
+      if (contexteFige({ ecoule: maintenant - vu.quand, tempsAuDepart: vu.temps, temps: contexte.currentTime })) {
         // Le contexte se dit peut-être en marche, mais n'avance pas : on n'entendrait jamais rien.
         // On rend le micro, on jette ce contexte, et on le dit au lieu de rester muet.
         noter(`contexte figé (${contexte.state}, t = ${contexte.currentTime.toFixed(2)} s) : micro rendu, contexte abandonné`)

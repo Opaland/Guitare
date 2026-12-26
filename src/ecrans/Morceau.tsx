@@ -178,7 +178,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const ligneEnCours = Math.max(0, debuts.filter((d) => d <= repere).length - 1)
   const lignesFaites = debuts.filter((d, l) => position >= d + morceau.lignes[l]!.length).length
   const longue = morceau.lignes.length > LIGNES_VISIBLES
-  const visibles = longue ? [ligneEnCours, ligneEnCours + 1].filter((l) => l < morceau.lignes.length) : morceau.lignes.map((_, l) => l)
+  // Toujours deux lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
+  const premiere = Math.min(ligneEnCours, morceau.lignes.length - LIGNES_VISIBLES)
+  const visibles = longue ? [premiere, premiere + 1] : morceau.lignes.map((_, l) => l)
 
   return (
     <Page titre={morceau.titre} retour="morceaux">
@@ -251,9 +253,14 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           )}
 
           {estPanne(ecoute.etat) && (
-            <section className="carte alerte" role="alert">
+            <section className="carte alerte" role="alert" ref={(carte) => carte?.scrollIntoView({ block: 'nearest' })}>
               <h2>{MESSAGES_MICRO[ecoute.etat].titre}</h2>
               <p>{MESSAGES_MICRO[ecoute.etat].aide}</p>
+              <div className="boutons">
+                <button className="bouton" onClick={() => void ecoute.demarrer()}>
+                  Réessayer
+                </button>
+              </div>
             </section>
           )}
 

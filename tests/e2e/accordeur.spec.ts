@@ -94,6 +94,20 @@ test('quitter l’écran pendant que le micro démarre : il est rendu dès qu’
   await expect.poll(() => etatDuFauxMicro(page), { timeout: 2000 }).toBe('ended')
 })
 
+test('un démarrage périmé qui répond tard ne coupe pas l’écoute suivante', async ({ page }) => {
+  // Premier micro : 1,5 s pour répondre, et on est déjà reparti. Second : 0,2 s. Le La n'arrive qu'après le retour du premier.
+  await fauxMicro(page, [{ midi: 45, debut: 2.2 }], [1500, 200])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Pincez la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('Juste !', { timeout: 8000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('contexte audio qui n’avance pas (iPhone après un appel) : l’écran le dit, rend le micro, et « Réessayer » repart', async ({ page }) => {
   // Le temps du contexte audio est gelé tant que `window.gele` est vrai : il se dit en marche, mais n'avance pas.
   await page.addInitScript(() => {

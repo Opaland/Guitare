@@ -15,6 +15,11 @@ describe('surveillance du contexte audio', () => {
     expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE + 500, tempsAuDepart: 0, temps: 0 })).toBe(true)
   })
 
+  it('en cours d’écoute aussi : mesuré depuis le dernier progrès, un contexte qui s’arrête est figé', () => {
+    expect(contexteFige({ ecoule: 300, tempsAuDepart: 42, temps: 42 })).toBe(false)
+    expect(contexteFige({ ecoule: DELAI_DE_MISE_EN_ROUTE, tempsAuDepart: 42, temps: 42 })).toBe(true)
+  })
+
   it('le délai laisse le temps de pincer une corde, sans faire attendre plus de cinq secondes', () => {
     expect(DELAI_DE_MISE_EN_ROUTE).toBeGreaterThanOrEqual(2000)
     expect(DELAI_DE_MISE_EN_ROUTE).toBeLessThanOrEqual(5000)

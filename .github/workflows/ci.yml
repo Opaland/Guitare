@@ -62,7 +62,7 @@ jobs:
           path: dist
 
   # Safari d'iPhone (WebKit). Vert depuis le lot 6 (issue 9) : son échec
-  # rend le run rouge, et une PR ne se fusionne pas sans lui. Il ne retient
+  # rend le run rouge, et la consigne de fusion l'exige vert. Il ne retient
   # pas le déploiement, qui suit la porte.
   webkit:
     runs-on: ubuntu-latest

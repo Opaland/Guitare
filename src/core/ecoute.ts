@@ -7,13 +7,13 @@
  * repère et on le dit.
  */
 
-/** Temps laissé au contexte audio pour se mettre en route, en millisecondes. */
+/** Temps laissé au contexte audio pour avancer (au démarrage comme en cours d'écoute), en millisecondes. */
 export const DELAI_DE_MISE_EN_ROUTE = 4000
 
 export interface Battement {
-  /** Millisecondes écoulées depuis le début de l'écoute. */
+  /** Millisecondes écoulées depuis la dernière fois qu'on a vu le contexte avancer (ou depuis le début). */
   ecoule: number
-  /** `currentTime` du contexte audio au début de l'écoute, en secondes. */
+  /** `currentTime` du contexte audio à ce moment-là, en secondes. */
   tempsAuDepart: number
   /** `currentTime` du contexte audio maintenant, en secondes. */
   temps: number

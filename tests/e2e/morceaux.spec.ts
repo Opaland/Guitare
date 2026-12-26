@@ -128,6 +128,32 @@ for (const [id, bouton] of [['coucou', 'Jouer sur le vrai clavier'], ['petit-tra
   })
 }
 
+test('l’instrument ne bouge pas sous le doigt entre la première et la dernière ligne', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/coucou')
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  const haut = async () => (await clavier.boundingBox())!.y
+  const depart = await haut()
+  for (const touche of ['Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Mi, jaune', 'Sol, bleu', 'Sol, bleu']) {
+    await clavier.getByRole('button', { name: touche }).click()
+    expect(await haut()).toBe(depart)
+  }
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue')
+})
+
+test('micro ouvert mais muet sur un morceau : le geste « Réessayer » existe et se voit', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.addInitScript(() => {
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get: () => 0 })
+  })
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  const reessayer = page.getByRole('alert').getByRole('button', { name: 'Réessayer' })
+  await expect(reessayer).toBeVisible({ timeout: 8000 })
+  await expect(reessayer).toBeInViewport({ ratio: 1 })
+})
+
 test('quitter un morceau rend le micro', async ({ page }) => {
   await fauxMicro(page, [])
   await ouvrirCoucou(page)
