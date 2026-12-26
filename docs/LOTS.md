@@ -41,6 +41,15 @@ suivant ; le reste est noté ici.
   détecteur est éprouvé sur des sons de synthèse (harmoniques, bruit), les
   parcours sur un micro simulé. À confirmer en famille : la sensibilité du
   micro d'un iPhone à la grosse corde de Mi, et la durée réelle des séances.
-- WebKit (Safari d'iPhone) est joué en CI à titre informatif seulement.
+- WebKit (Safari d'iPhone) est joué en CI à titre informatif : 46 parcours
+  sur 49 y passent. Un échec constant, non élucidé faute de WebKit en
+  local : après le contrôle du clavier, « accorder la guitare » puis
+  « Écouter la guitare » — le second démarrage du micro simulé dans la même
+  page n'aboutit pas (`piano.spec.ts`, « l'accordeur le sait »). Trois
+  durcissements ont été faits (contexte audio créé pendant le geste, un seul
+  contexte partagé, bouton jamais bloqué) sans faire passer ce test. Deux
+  autres parcours d'accordeur y sont lents au premier lancement (verts au
+  second essai). **À essayer sur le vrai iPhone** : contrôler le clavier,
+  puis ouvrir l'accordeur ; si le micro ne démarre pas, recharger la page.
 - Dependabot a ouvert deux PR de mise à jour des actions (#1, #2) : à
   fusionner à la main après ce lot.
