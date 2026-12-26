@@ -10,7 +10,8 @@ suivant ; le reste est noté ici.
 | 1 | Accordeur de guitare, corde par corde | livré |
 | 2 | Vérification du piano : quelle note je joue, contrôle touche par touche ; corrections de la revue du lot 1 | livré |
 | 3 | Partitions en couleurs pour 4 ans (piano et guitare) ; corrections de la revue du lot 2 | livré |
-| 4 | Accords magiques, séances de 5 minutes, coin des parents | à faire |
+| 4 | Accords magiques, séances de 5 minutes, coin des parents ; corrections de la revue du lot 3 | livré |
+| 5 | Finitions : corrections de la revue du lot 4, vérification de la page publiée | à faire |
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

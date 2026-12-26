@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { COULEURS } from '../core/notes'
+import { effacerEtoiles } from '../core/progres'
+import { lireSeancesFaites, marquerSeance, seanceDuJour, SEANCES } from '../core/seances'
+import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 const JOURNAL = lireJournal(journalBrut)
@@ -31,17 +35,125 @@ export function Gommettes() {
       <p>
         Trois gommettes suffisent pour commencer, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>bleu</strong> pour la 3e corde en partant de la plus fine (Sol), <strong>rose</strong> pour la 2e
-        (Si), <strong>jaune</strong> pour la plus fine (Mi). La plus grosse corde est un Mi aussi : jaune, si vous voulez.
+        (Si), <strong>jaune</strong> pour la plus fine (Mi). La plus grosse corde est un Mi aussi : une gommette jaune sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
       </p>
     </section>
   )
 }
 
-export function Parents({ children }: { children?: React.ReactNode }) {
+function Seances() {
+  const [faites, setFaites] = useState(lireSeancesFaites)
+  const duJour = seanceDuJour(faites)
+  const toutFait = faites.length === SEANCES.length
+  return (
+    <>
+      <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour">
+        <h2 id="t-seance">
+          <small>{toutFait ? 'Toutes les séances sont faites — à rejouer :' : `Séance du jour · 5 minutes · n° ${duJour.numero} sur ${SEANCES.length}`}</small>
+          {duJour.titre}
+        </h2>
+        <p>
+          <strong>Il vous faut :</strong> {duJour.materiel}
+        </p>
+        <ol className="etapes-seance">
+          {duJour.etapes.map((e) => (
+            <li key={e.texte}>
+              <span>{e.texte}</span>
+              {e.route && (
+                <a className="bouton secondaire" href={lien(e.route)}>
+                  {e.bouton}
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+        {!toutFait && (
+          <div className="boutons">
+            <button className="bouton" onClick={() => setFaites(marquerSeance(duJour.numero, true))}>
+              C'est fait pour aujourd'hui
+            </button>
+          </div>
+        )}
+        <p className="discret">Cinq minutes, pas plus. On s'arrête sur une réussite, avant qu'il en ait assez.</p>
+      </section>
+
+      <section className="carte" aria-labelledby="t-seances">
+        <h2 id="t-seances">Les huit séances</h2>
+        <ul className="liste-seances">
+          {SEANCES.map((s) => {
+            const faite = faites.includes(s.numero)
+            return (
+              <li key={s.numero} className={faite ? 'faite' : ''}>
+                <span>
+                  {s.numero}. {s.titre}
+                </span>
+                <button aria-pressed={faite} aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`} onClick={() => setFaites(marquerSeance(s.numero, !faite))}>
+                  {faite ? '✓ faite' : 'à faire'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </>
+  )
+}
+
+function Conseils() {
+  const [efface, setEfface] = useState(false)
+  return (
+    <>
+      <section className="carte" aria-labelledby="t-conseils">
+        <h2 id="t-conseils">À 4 ans, ce qui marche</h2>
+        <ul>
+          <li>Cinq minutes par jour valent mieux qu'une demi-heure le dimanche.</li>
+          <li>Vous à côté, toujours : c'est un jeu à deux, pas un devoir.</li>
+          <li>Une fausse note n'est pas une faute. On rit et on recommence.</li>
+          <li>À la guitare, pincer une corde à vide est déjà de la musique ; appuyer sur une case viendra vers 5 ou 6 ans.</li>
+          <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
+        </ul>
+      </section>
+      <section className="carte" aria-labelledby="t-installer">
+        <h2 id="t-installer">Sur l'écran d'accueil du téléphone</h2>
+        <ul>
+          <li>
+            <strong>iPhone, iPad :</strong> dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
+          </li>
+          <li>
+            <strong>Android :</strong> dans Chrome, menu ⋮, puis « Installer l'application ».
+          </li>
+        </ul>
+        <p className="discret">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
+      </section>
+      <section className="carte" aria-labelledby="t-etoiles">
+        <h2 id="t-etoiles">Étoiles</h2>
+        <p>{efface ? 'Les étoiles sont effacées.' : 'Pour repartir de zéro avec un petit frère ou une petite sœur.'}</p>
+        <div className="boutons">
+          <button
+            className="bouton secondaire"
+            disabled={efface}
+            onClick={() => {
+              effacerEtoiles()
+              setEfface(true)
+            }}
+          >
+            Effacer les étoiles
+          </button>
+        </div>
+      </section>
+    </>
+  )
+}
+
+export function Parents({ ancre }: { ancre?: string }) {
+  useEffect(() => {
+    if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
+  }, [ancre])
   return (
     <Page titre="Coin des parents">
-      {children}
+      <Seances />
       <Gommettes />
+      <Conseils />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>
         {JOURNAL.map((v) => (

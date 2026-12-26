@@ -12,7 +12,7 @@ test('l’accueil mène au coin des parents, et le retour ramène à l’accueil
 })
 
 test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
-  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare']) {
+  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare', '#/accords']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     const cibles = page.locator('a, button')
@@ -25,7 +25,7 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
 })
 
 test('rien ne dépasse en largeur sur l’écran', async ({ page }) => {
-  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare']) {
+  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare', '#/accords']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

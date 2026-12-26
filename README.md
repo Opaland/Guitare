@@ -7,8 +7,21 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 
 ## Ce qu'elle fait
 
-Voir `CHANGELOG.md` — c'est aussi le « Quoi de neuf ? » de l'application —
-et `docs/LOTS.md` pour ce qui arrive.
+- **Accorder la guitare** corde par corde, sans avoir l'oreille : l'écran dit
+  « trop grave », « trop aigu » ou « juste », le geste à faire, et « Stop ! »
+  avant qu'une corde ne casse.
+- **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
+  sept touches (juste, décalé, « Transpose » resté activé).
+- **Jouer un morceau** en suivant les couleurs : huit morceaux très courts,
+  à l'écran puis sur le vrai instrument — le micro suit l'enfant.
+- **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
+  version parent, avec une ronde qui tourne toute seule.
+- **Coin des parents** : gommettes à coller, huit séances de cinq minutes,
+  conseils.
+
+Le journal complet est `CHANGELOG.md` — c'est aussi le « Quoi de neuf ? »
+de l'application. L'avancement par lot est dans `docs/LOTS.md`, les revues
+de personas dans `docs/revues/`.
 
 ## Installer sur le téléphone
 

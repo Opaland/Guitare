@@ -72,7 +72,7 @@ test('à la guitare : on touche les cordes à l’écran, la grosse puis la fine
   await expect(cordes.getByRole('button')).toHaveCount(6)
   // La petite corde de Mi ne vaut pas pour la grosse.
   await cordes.getByRole('button', { name: /^Corde 1, Mi/ }).click()
-  await expect(active(page)).toHaveAccessibleName('Mi, jaune')
+  await expect(active(page)).toHaveAccessibleName('Mi grave, jaune')
   for (const n of [6, 6, 1, 1, 6, 1, 6]) await cordes.getByRole('button', { name: new RegExp(`^Corde ${n}, Mi`) }).click()
   await expect(page.getByTestId('bravo')).toBeVisible()
 })
@@ -101,4 +101,79 @@ test('quitter un morceau rend le micro', async ({ page }) => {
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Jouer un morceau' })).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { fauxFlux: MediaStream }).fauxFlux.getTracks()[0]!.readyState)).toBe('ended')
+})
+
+// —— Revue de personas du lot 3 ——
+
+test('« Stop » coupe vraiment le son, et quitter l’écran aussi', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { arretsImmediats: number }
+    w.arretsImmediats = 0
+    const arreter = OscillatorNode.prototype.stop
+    OscillatorNode.prototype.stop = function (quand?: number) {
+      if (quand === undefined) w.arretsImmediats++
+      return arreter.call(this, quand)
+    }
+  })
+  const arrets = () => page.evaluate(() => (window as unknown as { arretsImmediats: number }).arretsImmediats)
+  await page.goto('./#/morceaux/frere-jacques')
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  expect(await arrets()).toBe(0)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  // 32 notes de trois partiels étaient programmées : toutes sont coupées.
+  expect(await arrets()).toBeGreaterThanOrEqual(90)
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  const avant = await arrets()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Jouer un morceau' })).toBeVisible()
+  expect(await arrets()).toBeGreaterThan(avant)
+})
+
+test('Frère Jacques sur un petit téléphone : la note à jouer et sa touche tiennent ensemble à l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/frere-jacques')
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  const jouer = ['Do, rouge', 'Ré, orange', 'Mi, jaune', 'Do, rouge', 'Do, rouge', 'Ré, orange', 'Mi, jaune', 'Do, rouge', 'Mi, jaune', 'Fa, vert', 'Sol, bleu', 'Mi, jaune', 'Fa, vert', 'Sol, bleu']
+  for (const [i, touche] of jouer.entries()) {
+    if (i % 4 === 0) {
+      const note = (await active(page).boundingBox())!
+      const cible = (await clavier.getByRole('button', { name: touche }).boundingBox())!
+      expect(note.y, `note ${i}`).toBeGreaterThanOrEqual(0)
+      expect(cible.y + cible.height, `touche ${i}`).toBeLessThanOrEqual(640)
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    }
+    await clavier.getByRole('button', { name: touche }).click()
+  }
+  // La cinquième ligne a six notes : elle tient sur une seule rangée.
+  const rangee = (await page.getByTestId('partition').locator('.ligne').first().boundingBox())!
+  expect(rangee.height).toBeLessThan(90)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('une petite étoile s’allume à chaque ligne terminée', async ({ page }) => {
+  await page.goto('./#/morceaux/frere-jacques')
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  await expect(page.getByRole('img', { name: '0 ligne sur 8' })).toBeVisible()
+  for (const touche of ['Do, rouge', 'Ré, orange', 'Mi, jaune', 'Do, rouge']) await clavier.getByRole('button', { name: touche }).click()
+  await expect(page.getByRole('img', { name: '1 ligne sur 8' })).toBeVisible()
+})
+
+test('à la vraie guitare : la petite corde de Mi ne vaut pas pour la grosse, et le parent lit la note entendue', async ({ page }) => {
+  await fauxMicro(page, [0, 1, 2, 3].map((i) => ({ midi: 64, debut: 0.4 + i * 1.1, duree: 0.7 })))
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  await expect(page.getByTestId('entendu')).toContainText('j’entends Mi (jaune)')
+  await page.waitForTimeout(4000)
+  await expect(active(page)).toHaveAccessibleName('Mi grave, jaune')
+})
+
+test('après « Stop », le micro réentend tout de suite', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 67, debut: 3 }])
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  // Sans la correction, l'écoute restait coupée pendant toute la durée du morceau (plus de 8 s).
+  await expect(active(page)).toHaveAccessibleName('Mi, jaune, longue', { timeout: 6000 })
 })

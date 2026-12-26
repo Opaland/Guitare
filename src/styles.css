@@ -150,7 +150,7 @@ button.touche:active { filter: brightness(0.9); }
 .etoiles { display: flex; gap: 2px; justify-content: flex-start; }
 
 .partition { gap: 14px; padding: 16px 12px; }
-.ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; min-height: 66px; }
+.ligne { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; min-height: 66px; }
 .ronde { display: inline-grid; place-items: center; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
 .ronde-faite { opacity: 0.3; }
 .ronde-active { transform: scale(1.12); box-shadow: 0 0 0 4px var(--carte), 0 0 0 8px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); animation: appel 1s ease-in-out infinite; }
@@ -174,3 +174,41 @@ button.touche:active { filter: brightness(0.9); }
 .bravo .etoiles { justify-content: center; }
 .pluie { animation: saut 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes saut { 0% { transform: scale(0) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+
+.ligne.a-venir { opacity: 0.45; }
+.lignes-faites { display: flex; justify-content: center; gap: 2px; }
+.ronde.ours, .gommette.ours { position: relative; }
+.ronde.ours::before, .ronde.ours::after, .gommette.ours::before, .gommette.ours::after { content: ''; position: absolute; top: -9%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: inherit; z-index: -1; box-shadow: inset 0 0 0 4px rgb(0 0 0 / 0.12); }
+.ronde.ours::before, .gommette.ours::before { left: 2%; }
+.ronde.ours::after, .gommette.ours::after { right: 2%; }
+.ronde.ours, .gommette.ours { isolation: isolate; }
+.oreille .entendu { grid-column: 1 / -1; }
+
+/* —— Accords —— */
+.ronde-magique { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.accord { min-height: 76px; border-radius: 18px; border: 3px solid transparent; font-weight: 900; font-size: 1.15rem; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.14); padding: 0 2px; }
+.accord.choisi { border-color: var(--encre); transform: translateY(-4px); box-shadow: 0 4px 0 var(--encre), inset 0 -5px 0 rgb(0 0 0 / 0.14); }
+.accord.bonus { border-style: dashed; border-color: rgb(43 33 64 / 0.5); }
+.accord.bonus.choisi { border-style: solid; border-color: var(--encre); }
+.battements { display: flex; justify-content: center; gap: 10px; }
+.battements span { width: 18px; height: 18px; border-radius: 50%; opacity: 0.25; }
+.battements span.bat { opacity: 1; transform: scale(1.3); }
+.chef { grid-template-columns: auto 1fr; align-items: center; }
+.chef .consigne { text-align: left; }
+.onglet[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
+button.onglet { font-weight: 700; }
+.centre-diagramme { justify-items: center; }
+.diagramme { width: min(100%, 260px); height: auto; }
+
+/* —— Séances —— */
+.seance-du-jour { border-color: var(--accent); border-width: 3px; }
+.seance-du-jour h2 small { display: block; font-size: 0.9rem; font-weight: 700; color: var(--accent); }
+.etapes-seance { list-style: none; padding: 0 !important; counter-reset: etape; }
+.etapes-seance li { counter-increment: etape; display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; align-items: start; }
+.etapes-seance li::before { content: counter(etape); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; }
+.etapes-seance li .bouton { grid-column: 2; justify-self: start; min-height: 52px; font-size: 1rem; }
+.liste-seances { list-style: none; padding: 0 !important; }
+.liste-seances li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 52px; }
+.liste-seances button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); font-weight: 700; padding: 0 12px; }
+.liste-seances .faite { color: var(--encre-douce); }
+.partition { row-gap: 20px; }

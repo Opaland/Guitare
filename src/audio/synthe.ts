@@ -2,6 +2,8 @@ import { frequence, LA_REFERENCE } from '../core/notes'
 
 /** Un petit synthé : assez pour donner la note, pas pour remplacer l'instrument. */
 let contexte: AudioContext | undefined
+/** Les notes en cours ou programmées, pour pouvoir tout couper d'un coup. */
+const enCours = new Set<{ sortie: GainNode; oscillateurs: OscillatorNode[] }>()
 
 function ctx(): AudioContext {
   contexte ??= new AudioContext()
@@ -36,6 +38,8 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
           [2, 'sine', 0.3],
           [4, 'sine', 0.08],
         ]
+  const voix = { sortie, oscillateurs: [] as OscillatorNode[] }
+  enCours.add(voix)
   for (const [rangPartiel, forme, poids] of partiels) {
     const o = c.createOscillator()
     const g = c.createGain()
@@ -45,7 +49,9 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
     o.connect(g).connect(sortie)
     o.start(debut)
     o.stop(debut + secondes + 0.05)
+    voix.oscillateurs.push(o)
   }
+  voix.oscillateurs[0]!.onended = () => enCours.delete(voix)
   return debut + secondes
 }
 
@@ -54,6 +60,22 @@ export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'c
   midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035))
 }
 
-export function heureAudio(): number {
-  return ctx().currentTime
+/** Coupe tout ce qui sonne et tout ce qui était programmé (« Stop », ou on quitte l'écran). */
+export function couperLeSon(): void {
+  for (const voix of enCours) {
+    voix.sortie.disconnect()
+    for (const o of voix.oscillateurs) {
+      try {
+        o.stop()
+      } catch {
+        /* pas encore démarré : déconnecté, il ne sonnera pas */
+      }
+    }
+  }
+  enCours.clear()
+}
+
+/** Nombre de notes en cours ou programmées (pour les tests). */
+export function notesEnCours(): number {
+  return enCours.size
 }
