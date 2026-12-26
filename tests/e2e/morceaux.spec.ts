@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
 
 const active = (page: Page) => page.getByTestId('partition').locator('[aria-current="step"]')

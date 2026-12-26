@@ -40,6 +40,24 @@ export const MESSAGES_MICRO: Record<Exclude<EtatMicro, 'arret' | 'demande' | 'ec
  */
 let contextePartage: AudioContext | undefined
 
+/**
+ * Carnet de bord du micro : les étapes franchies par les derniers démarrages
+ * (jamais de son, seulement des mots et l'heure). Lu par les parcours
+ * Playwright quand un test échoue, sous `window.doremiMicro`.
+ */
+export const carnetMicro: string[] = []
+
+function noter(etape: string): void {
+  carnetMicro.push(`${Math.round(performance.now())} ms · ${etape}`)
+  if (carnetMicro.length > 60) carnetMicro.shift()
+}
+
+function direErreur(erreur: unknown): string {
+  return erreur instanceof Error ? `${erreur.name} : ${erreur.message}` : String(erreur)
+}
+
+if (typeof window !== 'undefined') (window as unknown as { doremiMicro: string[] }).doremiMicro = carnetMicro
+
 interface Ressources {
   flux: MediaStream
   contexte: AudioContext
@@ -67,6 +85,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     const r = ressources.current
     if (!r) return
     ressources.current = null
+    noter(`arrêt (contexte ${r.contexte.state})`)
     cancelAnimationFrame(r.boucle)
     r.flux.getTracks().forEach((piste) => piste.stop())
     r.source?.disconnect()
@@ -77,8 +96,12 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   }, [])
 
   const demarrer = useCallback(async () => {
-    if (ressources.current) return
+    if (ressources.current) {
+      noter('démarrage ignoré : une écoute est déjà en cours')
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined') {
+      noter('indisponible : pas de getUserMedia ou pas d’AudioContext')
       setEtat('indisponible')
       return
     }
@@ -86,18 +109,25 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     // Le contexte audio est créé tout de suite, pendant le geste de l'utilisateur :
     // sur iPhone, un contexte créé après l'attente du micro peut rester suspendu.
     // On ne l'attend pas non plus : il démarre dès que le micro est accordé.
+    noter(contextePartage ? `démarrage (contexte existant, ${contextePartage.state})` : 'démarrage (premier contexte)')
     const contexte = (contextePartage ??= new AudioContext())
-    void contexte.resume().catch(() => undefined)
+    noter(`contexte prêt (${contexte.state}, ${contexte.sampleRate} Hz)`)
+    void contexte.resume().then(
+      () => noter(`contexte repris (${contexte.state})`),
+      (erreur: unknown) => noter(`reprise du contexte refusée — ${direErreur(erreur)}`),
+    )
     let flux: MediaStream
     try {
       // Sans les traitements « téléphone » : ils déforment la note d'un instrument.
       flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (erreur) {
+      noter(`micro non obtenu — ${direErreur(erreur)}`)
       void contexte.suspend().catch(() => undefined)
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
       return
     }
+    noter(`micro obtenu (${flux.getAudioTracks().length} piste, contexte ${contexte.state})`)
     if (contexte.state === 'suspended') void contexte.resume().catch(() => undefined)
     let analyseur: AnalyserNode
     let source: MediaStreamAudioSourceNode
@@ -106,7 +136,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       analyseur.fftSize = contexte.sampleRate > 50000 ? 8192 : 4096
       source = contexte.createMediaStreamSource(flux)
       source.connect(analyseur)
-    } catch {
+    } catch (erreur) {
+      noter(`branchement du micro impossible — ${direErreur(erreur)}`)
       // Plutôt qu'un bouton bloqué sur « Autorisez le micro… » : on rend le micro et on propose de réessayer.
       flux.getTracks().forEach((piste) => piste.stop())
       setEtat('absent')
@@ -142,6 +173,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       setMesure((m) => ({ hz, volume: h?.volume ?? 0, trame: m.trame + 1 }))
     }
     r.boucle = requestAnimationFrame(tourner)
+    noter('écoute')
     setEtat('ecoute')
   }, [])
 

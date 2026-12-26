@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './banc'
 
 test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis à la guitare', async ({ page }) => {
   await page.goto('./')

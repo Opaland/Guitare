@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './banc'
 import { fauxMicro, type NoteJouee } from './faux-micro'
 
 const BLANCHES = [60, 62, 64, 65, 67, 69, 71]

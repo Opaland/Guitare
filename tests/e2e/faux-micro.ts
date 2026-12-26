@@ -19,7 +19,7 @@ export interface NoteJouee {
 export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
   const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null }))
   await page.addInitScript((partitionJouee) => {
-    navigator.mediaDevices.getUserMedia = async () => {
+    const fabriquer = async () => {
       // Un seul contexte pour tout le test : un vrai micro n'en ouvre pas un par écoute.
       const w = window as unknown as { fauxContexte?: AudioContext }
       const contexte = (w.fauxContexte ??= new AudioContext())
@@ -48,6 +48,13 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
       ;(window as unknown as { fauxFlux: MediaStream }).fauxFlux = sortie.stream
       return sortie.stream
     }
+    // Une panne du faux micro lui-même doit se voir : elle est gardée pour le témoin (banc.ts).
+    navigator.mediaDevices.getUserMedia = () =>
+      fabriquer().catch((erreur: unknown) => {
+        const w = window as unknown as { fauxErreurs?: string[] }
+        ;(w.fauxErreurs ??= []).push(String(erreur))
+        throw erreur
+      })
   }, partition)
 }
 

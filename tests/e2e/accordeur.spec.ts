@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './banc'
 import { etatDuFauxMicro, fauxMicro, microRefuse, type NoteJouee } from './faux-micro'
 
 async function ouvrir(page: Page, notes: NoteJouee[]) {
