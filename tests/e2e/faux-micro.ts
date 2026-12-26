@@ -49,7 +49,10 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
       return sortie.stream
     }
     // Une panne du faux micro lui-même doit se voir : elle est gardée pour le témoin (banc.ts).
-    navigator.mediaDevices.getUserMedia = () =>
+    // Posé sur le prototype, pas sur `navigator.mediaDevices` : WebKit recrée cet objet
+    // en cours de page, et un remplacement posé dessus disparaît — le vrai micro
+    // répondait alors « refusé » au second démarrage (issue 9).
+    MediaDevices.prototype.getUserMedia = () =>
       fabriquer().catch((erreur: unknown) => {
         const w = window as unknown as { fauxErreurs?: string[] }
         ;(w.fauxErreurs ??= []).push(String(erreur))
@@ -60,7 +63,7 @@ export async function fauxMicro(page: Page, notes: NoteJouee[]): Promise<void> {
 
 export async function microRefuse(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('refus', 'NotAllowedError'))
+    MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('refus', 'NotAllowedError'))
   })
 }
 

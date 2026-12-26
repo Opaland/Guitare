@@ -83,6 +83,22 @@ test('quitter l’écran rend le micro', async ({ page }) => {
   expect(await etatDuFauxMicro(page)).toBe('ended')
 })
 
+test('écouter, revenir, écouter encore : le micro redémarre dans la même page', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45 }])
+  await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste !')
+  for (const tour of [2, 3]) {
+    await page.getByRole('link', { name: 'Retour' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+    expect(await etatDuFauxMicro(page), `micro rendu avant l'écoute n° ${tour}`).toBe('ended')
+    await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+    await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await page.getByRole('button', { name: /^Corde 5, La/ }).click()
+    await expect(page.getByTestId('verdict'), `écoute n° ${tour}`).toContainText('Juste !')
+    expect(await etatDuFauxMicro(page)).toBe('live')
+  }
+})
+
 test('une corde cochée qui redevient fausse est décochée', async ({ page }) => {
   // La juste pendant 2 s, puis 40 centièmes trop grave.
   await ouvrir(page, [{ midi: 45, duree: 2 }, { midi: 44.6, debut: 2.6 }])
