@@ -4,6 +4,8 @@ test('première ouverture : la séance du jour est annoncée dès l’accueil, s
   await page.goto('./')
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
   await expect(page.getByTestId('annonce')).toContainText('n° 1 — Coucou !')
+  // Le « ! » ne part pas seul à la ligne quand le texte est agrandi : espace insécable (revue du lot 7).
+  expect(await page.getByTestId('annonce').evaluate((e) => e.textContent)).toContain('Coucou\u00a0!')
   await page.getByTestId('annonce').click()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 1 sur 8')
@@ -46,6 +48,9 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await seance.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
   await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
+  // Puis une autre, prise dans la liste : c'est elle qui est gardée ouverte, pour ce soir seulement.
+  await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
+  await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   // L'application reste ouverte sur l'accueil toute la nuit : passé minuit à Paris (encore le 27
   // à Greenwich), sans recharger, la séance suivante devient la séance du jour.
   await page.getByRole('link', { name: 'Retour' }).click()
@@ -57,6 +62,7 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   // La séance ouverte à la demande la veille ne tient plus : on trouve celle que l'accueil annonce (revue du lot 7, S1).
   await expect(page.getByTestId('annonce')).toContainText('n° 2 — Les gommettes')
   await page.getByTestId('annonce').click()
+  // (La veille, c'est la séance 4 qui était ouverte à la demande : si elle tenait encore, on la verrait ici.)
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByTestId('annonce')).toContainText('Séance du jour · 5 minutes')
@@ -111,6 +117,11 @@ test('« Voir où coller » amène sur les gommettes, clavier et guitare', async
   await expect(page.getByRole('heading', { name: 'Les gommettes' })).toBeInViewport()
   await expect(page.getByText(/sur le chevalet/)).toBeVisible()
   await expect(page.getByText(/dessinez deux oreilles/)).toBeVisible()
+  // Le signe à dessiner au feutre est montré sur chaque pastille (journal 0.9.0).
+  await expect(page.getByText(/dessinez le signe au feutre/)).toBeVisible()
+  const signes = page.getByRole('list', { name: 'Une couleur par note' }).locator('svg.signe')
+  expect(await signes.evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune', 'croix'])
+  for (const s of await signes.all()) await expect(s).toBeVisible()
 })
 
 test('tout remettre à zéro efface les étoiles et les séances cochées', async ({ page }) => {

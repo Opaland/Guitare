@@ -45,6 +45,10 @@ describe('verdict sur une corde', () => {
     expect(loin).not.toMatch(/remontez/)
     // Et en danger, jamais : on détend, c'est tout.
     expect(jugerCorde(frequence(47), corde(5)).geste).not.toMatch(/remontez/)
+    // … même quand c'est la corde voisine qu'on entend (l'autre phrase du danger).
+    const voisine = jugerCorde(frequence(50), corde(5))
+    expect(voisine.geste).toMatch(/j'entends plutôt la corde 4/)
+    expect(voisine.geste).not.toMatch(/remontez/)
   })
 
   it('ne dit jamais de tendre une corde déjà au-dessus de sa note', () => {

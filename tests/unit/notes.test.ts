@@ -99,7 +99,7 @@ describe('un second repère que la couleur (issue 23)', () => {
     expect(signe(61)).toBeNull()
   })
 
-  it('les paires de couleurs que l’on confond le plus (Do-Fa, Do-Ré, Sol-La) ont des signes sans rapport', () => {
-    for (const [a, b] of [['Do', 'Fa'], ['Do', 'Ré'], ['Sol', 'La']] as const) expect(SIGNES[a].nom).not.toBe(SIGNES[b].nom)
+  it('chaque note a bien son signe à elle, celui que le coin des parents fait dessiner', () => {
+    expect([60, 62, 64, 65, 67, 69, 71].map((m) => signe(m)?.nom)).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune', 'croix'])
   })
 })

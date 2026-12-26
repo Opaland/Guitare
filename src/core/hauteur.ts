@@ -43,7 +43,7 @@ const PLAFOND_DU_REPLI = 0.3
 /** … et on prend le premier creux à moins de cette marge du plus profond. */
 const MARGE_DU_REPLI = 0.03
 
-/** Le creux du double doit être au moins deux fois plus profond… */
+/** Le creux du double doit être nettement plus profond : moins de 0,6 fois celui de la période trouvée… */
 const RAPPORT_OCTAVE = 0.6
 /** … et d'au moins cette marge : en dessous, c'est le bruit qui parle. */
 const MARGE_OCTAVE = 0.015

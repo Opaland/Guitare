@@ -79,7 +79,7 @@ describe('détecteur de hauteur', () => {
     for (const corde of CORDES) {
       for (const graine of [1, 2, 3, 4, 5, 6]) {
         const s = son({ hz: frequence(corde.midi), secondes: 0.3 }).subarray(300 * graine, 300 * graine + TAILLE)
-        const b = bruit(TAILLE, 0.12, graine)
+        const b = bruit(TAILLE, 0.14, graine)
         const h = detecterHauteur(s.map((v, i) => v + b[i]!), 48000, { hzMin: 55, hzMax: 700 })
         if (!h || h.clarte <= 0.8) continue
         const ecart = ecartEnCents(h.hz, corde.midi)
@@ -88,8 +88,28 @@ describe('détecteur de hauteur', () => {
         if (Math.abs(ecart) < 30) justes++
       }
     }
-    // Et il ne se contente pas de se taire.
-    expect(justes).toBeGreaterThan(30)
+    // Et il ne se contente pas de se taire. (À ce niveau de bruit, le repli sert vraiment :
+    // avec « le creux le plus profond » d'avant le lot 8, huit de ces sons tombaient d'une octave.)
+    expect(justes).toBeGreaterThan(25)
+  })
+
+  it('une vraie note qui s’éteint dans le bruit ne descend pas d’une octave : le creux du double doit être nettement plus profond', () => {
+    // Sans le rapport exigé entre les deux creux (RAPPORT_OCTAVE), le Mi de la 4e corde frettée,
+    // timbre de corde, tombait d'une octave dans ce bruit (vérification des tests du lot 8).
+    const timbres = [[1], [1, 0.5, 0.33, 0.2, 0.12], [1, 0.1], [0.5, 1, 0.5], [1, 0, 0.5, 0, 0.3], [1, 0.8, 0.1, 0.5]]
+    for (const corde of CORDES) {
+      for (const midi of [corde.midi, corde.midi + 12]) {
+        for (const harmoniques of timbres) {
+          for (let graine = 1; graine <= 8; graine++) {
+            const s = son({ hz: frequence(midi), secondes: 0.3, harmoniques, extinction: graine % 2 ? 0.25 : Infinity }).subarray(300 * graine, 300 * graine + TAILLE)
+            const b = bruit(TAILLE, 0.1, graine)
+            const h = detecterHauteur(s.map((v, i) => v + b[i]!), 48000)
+            if (!h || h.clarte <= 0.8) continue
+            expect(Math.abs(ecartEnCents(h.hz, midi) + 1200), `midi ${midi}, timbre ${harmoniques.join('/')}, graine ${graine}`).toBeGreaterThan(100)
+          }
+        }
+      }
+    }
   })
 
   it('une trame s’analyse en quelques millisecondes : le téléphone suit une vingtaine d’analyses par seconde', () => {
@@ -97,7 +117,7 @@ describe('détecteur de hauteur', () => {
     detecterHauteur(s, 48000, { hzMin: 55, hzMax: 700 })
     const debut = performance.now()
     for (let i = 0; i < 20; i++) detecterHauteur(s, 48000, { hzMin: 55, hzMax: 700 })
-    // Large : la machine de la CI n'est pas un téléphone, mais un calcul qui doublerait se verrait.
+    // Très large : la machine de la CI n'est pas un téléphone. Seul un calcul cinq fois plus lent se verrait.
     expect((performance.now() - debut) / 20).toBeLessThan(25)
   })
 

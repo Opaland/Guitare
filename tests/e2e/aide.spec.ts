@@ -37,5 +37,10 @@ test.describe('sur Android', () => {
     await page.goto('./#/piano')
     await page.getByRole('button', { name: 'Écouter le clavier' }).click()
     await expect(page.getByText(/coque ou un autocollant/)).toBeVisible()
+    // Sur un morceau non plus, pas de « bouton silencieux » : un Android n'en a pas.
+    await page.goto('./#/morceaux/coucou')
+    await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    await expect(page.getByText(/coque ou un autocollant/)).toBeVisible()
+    await expect(page.getByText(/bouton silencieux/)).toHaveCount(0)
   })
 })

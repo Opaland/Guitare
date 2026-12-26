@@ -331,6 +331,9 @@ test('sans les couleurs (écran en gris), la note à jouer se retrouve : même s
     await expect(cible).toHaveCount(1)
     // La touche à jouer est aussi encadrée : un repère de position, visible en gris.
     await expect(cible).toHaveClass(/en-avant/)
+    // Le signe se voit vraiment, sur la partition comme sur la touche.
+    await expect(active(page).locator('svg.signe')).toBeVisible()
+    await expect(cible.locator('svg.signe')).toBeVisible()
     await expect(page.locator('.clavier .en-avant')).toHaveCount(1)
     await cible.click()
   }
@@ -343,6 +346,8 @@ test('à la guitare aussi : chaque corde à toucher porte le signe de sa note', 
   expect(await cordes.locator('svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['cœur', 'croix', 'carré'])
   const signe = await active(page).locator('svg.signe').getAttribute('data-signe')
   await expect(cordes.filter({ has: page.locator(`svg.signe[data-signe="${signe}"]`) })).toHaveClass(/en-avant/)
+  await expect(active(page).locator('svg.signe')).toBeVisible()
+  for (const s of await cordes.locator('svg.signe').all()) await expect(s).toBeVisible()
 })
 
 test('sur le vrai clavier (360 × 640) : la touche à jouer reste montrée à sa place, sans se toucher, à l’écran avec la note', async ({ page }) => {
@@ -356,6 +361,7 @@ test('sur le vrai clavier (360 × 640) : la touche à jouer reste montrée à sa
   const cible = clavier.locator('.en-avant')
   await expect(cible).toHaveCount(1)
   await expect(cible.locator('svg.signe')).toHaveAttribute('data-signe', 'rond')
+  await expect(cible.locator('svg.signe')).toBeVisible()
   await expect(cible).toBeInViewport({ ratio: 1 })
   await expect(active(page)).toBeInViewport({ ratio: 1 })
   await expect(page.getByText('J\'écoute le clavier.')).toBeInViewport({ ratio: 1 })
@@ -363,11 +369,19 @@ test('sur le vrai clavier (360 × 640) : la touche à jouer reste montrée à sa
   await expect(cible.locator('svg.signe')).toHaveAttribute('data-signe', 'triangle')
 })
 
-test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher', async ({ page }) => {
-  await fauxMicro(page, [])
+test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher, et tout tient à l’écran d’un petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  // Grosse voix, petite voix : deux fois la grosse corde, puis la fine.
+  await fauxMicro(page, [{ midi: 40, debut: 1.5, duree: 0.7 }, { midi: 40, debut: 2.7, duree: 0.7 }])
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
   const manche = page.getByRole('group', { name: 'La corde à pincer, sur la vraie guitare' })
   await expect(manche.getByRole('button')).toHaveCount(0)
   await expect(manche.locator('.fil.en-avant .gommette.ours')).toHaveCount(1)
+  await expect(manche.locator('.fil.en-avant')).toBeInViewport({ ratio: 1 })
+  await expect(active(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('entendu')).toBeInViewport({ ratio: 1 })
+  // Les deux Mi graves entendus, c'est la corde fine qui est montrée.
+  await expect(manche.locator('.fil.en-avant .gommette.ours')).toHaveCount(0, { timeout: 8000 })
+  await expect(manche.locator('.fil.en-avant')).toHaveCount(1)
 })

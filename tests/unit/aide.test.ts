@@ -22,6 +22,10 @@ describe('l’aide à l’écoute (issue 20)', () => {
     expect(estAppareilApple('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')).toBe(true)
     expect(estAppareilApple('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 5)).toBe(true)
     expect(estAppareilApple('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 0)).toBe(false)
+    // Un Mac avec un seul point de contact (pavé, écran d'appoint) n'est pas un iPad ; à deux, si.
+    expect(estAppareilApple('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 1)).toBe(false)
+    expect(estAppareilApple('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', 2)).toBe(true)
+    expect(estAppareilApple('Mozilla/5.0 (iPod touch; CPU iPhone OS 15_0 like Mac OS X)')).toBe(true)
     expect(estAppareilApple('Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36', 5)).toBe(false)
   })
 
