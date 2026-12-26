@@ -198,6 +198,7 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
   await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
+})
 
 test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, le clavier et les phrases les prennent (lot 11)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
