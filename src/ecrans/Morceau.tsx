@@ -29,7 +29,7 @@ function Ronde({ midi, temps, etat, echelle }: { midi: number; temps: number; et
       className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
       style={{ background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(10, hauteur * 0.26) }}
       role="img"
-      aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps < 1 ? ', courte' : ''}`}
+      aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps > 1 ? ', un peu longue' : temps < 1 ? ', courte' : ''}`}
       aria-current={etat === 'active' ? 'step' : undefined}
     >
       <Signe midi={midi} taille={hauteur * 0.38} />
@@ -42,7 +42,7 @@ const ECART = 12
 /** Largeur d'un rond à l'échelle 1 : plus gros pour l'ours, allongé pour une note longue, plus petit pour une courte. */
 function largeurRonde(midi: number, temps: number): number {
   const base = estOurs(midi) ? 66 : 56
-  return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps < 1 ? base * 0.72 : base
+  return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps > 1 ? base * 1.35 : temps < 1 ? base * 0.72 : base
 }
 
 /** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */

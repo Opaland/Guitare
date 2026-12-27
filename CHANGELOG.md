@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.13.0] — 2026-12-27 — Quatre morceaux de plus
+
+- Au clavier : l'« Ode à la joie », le refrain de « Vive le vent », « À la claire fontaine » et « J'ai du bon tabac ». Cinq touches au plus, du Do au Sol.
+- Les huit mélodies connues, anciennes et nouvelles, ont été comparées note par note à une partition trouvée en ligne.
+- Un rond un peu allongé est une note un peu plus longue.
+
 ## [0.12.0] — 2026-12-27 — Et si la guitare est un jouet ?
 
 - Accordeur : une guitare-jouet ne s'accorde pas, et l'écran le dit maintenant. Quand au moins trois cordes sonnent très loin de leur note et qu'aucune n'est juste, il propose d'arrêter au lieu de vous faire tendre et détendre sans fin. Un bouton suffit, et on peut revenir en arrière.

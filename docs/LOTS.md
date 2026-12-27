@@ -24,7 +24,7 @@ suivant ; le reste est noté ici.
 | 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
 | 11 bis | **Et si la guitare est un jouet ?** : l'accordeur propose d'arrêter après trois cordes très loin de leur note, séances, morceaux et accords suivent ; premières trouvailles de Noé et de Tonton Marc : `docs/revues/nouvelles-personas-27-12.md` | livré |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille (l'ours et l'oiseau, l'écho), accueil enfant / parent | livré |
-| 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
+| 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source : `docs/MELODIES.md` | livré |
 | 14 | Nouvelles personas (Noé, Tonton Marc) et leur première relecture de l'application entière | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
@@ -127,6 +127,8 @@ Dettes notées au fil des lots :
 - Pas de clé Anthropic : rien dans l'application n'appelle un serveur.
 
 ## Reporté
+
+- Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
 - Revue du lot 9c : au clavier des accords, la consigne est sous l’écran à 360 × 640.

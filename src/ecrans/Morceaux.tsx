@@ -57,7 +57,7 @@ export function Morceaux() {
           </div>
         </section>
       ))}
-      <p className="discret">Du plus simple au plus long.</p>
+      <p className="discret">Du plus simple au plus difficile.</p>
       <a className="lien-parents" href={lien('parents')}>
         Quelles gommettes coller ?
         <small>Tout est dans le coin des parents</small>
