@@ -16,6 +16,11 @@ export interface Seance {
   /** Ce qu'il faut avoir sous la main. */
   materiel: string
   etapes: readonly Etape[]
+  /**
+   * La même séance pour une famille dont la guitare est un jouet qui ne s'accorde pas :
+   * on ne demande jamais d'accorder, la séance garde son idée (revue de Tonton Marc).
+   */
+  sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'etapes'>
 }
 
 export const SEANCES: readonly Seance[] = [
@@ -48,6 +53,15 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Collez les deux gommettes sur le chevalet : l’ours en face de la plus grosse corde, l’autre en face de la plus fine (la souris). Puis, guitare à plat sur ses genoux, il pince l’ours avec le pouce, puis la souris.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
       { texte: 'Jouez le morceau à l’écran, puis sur la vraie guitare.', route: 'morceaux/grosse-voix-petite-voix', bouton: 'Ouvrir le morceau' },
     ],
+    sansGuitare: {
+      titre: 'La grosse voix et la petite voix',
+      materiel: 'Le téléphone ou la tablette. La guitare-jouet aussi, telle qu’elle est : on ne l’accorde pas.',
+      etapes: [
+        { texte: 'Guitare-jouet à plat sur ses genoux. Il pince la plus grosse corde (l’ours), puis la plus fine (la souris) : entend-il une différence ? Sur un jouet, elles se ressemblent souvent : ce n’est pas lui qui se trompe.' },
+        { texte: 'Le même jeu sur l’écran : un son, et il touche l’ours si la voix est grosse, l’oiseau si elle est petite.', route: 'oreille', bouton: 'Ouvrir « L’ours et l’oiseau »' },
+        { texte: 'Pour finir, le morceau des deux voix, sur les cordes de l’écran.', route: 'morceaux/grosse-voix-petite-voix', bouton: 'Ouvrir le morceau' },
+      ],
+    },
   },
   {
     numero: 4,
@@ -68,6 +82,15 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Jouez « L’escalier des trois cordes ».', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
       { texte: 'Il gratte les trois cordes fines d’un seul geste du pouce : c’est déjà un accord, le Mi mineur.', route: 'accords/mim/guitare', bouton: 'Voir le Mi mineur' },
     ],
+    sansGuitare: {
+      titre: 'Trois cordes et un écho',
+      materiel: 'Le téléphone ou la tablette, et la guitare-jouet pour finir.',
+      etapes: [
+        { texte: 'Jouez « L’escalier des trois cordes » sur les cordes de l’écran : on monte, on redescend.', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
+        { texte: 'Puis l’écho : l’écran joue une note, puis deux, puis trois ; il les rejoue dans le même ordre. S’il se trompe, l’écran les rejoue, c’est tout.', route: 'oreille/echo', bouton: 'Ouvrir « L’écho »' },
+        { texte: 'Sur la guitare-jouet, il gratte toutes les cordes d’un geste du pouce, doucement puis fort : le geste s’apprend sur n’importe quelle guitare.' },
+      ],
+    },
   },
   {
     numero: 6,
@@ -76,6 +99,7 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Chantez-lui la chanson, puis écoutez-la dans l’application : il la reconnaît.', route: 'morceaux/au-clair-de-la-lune', bouton: 'Ouvrir le morceau' },
       { texte: 'Il joue, vous chantez. Les ronds allongés sont des notes longues : on compte « un, deux » ; le tout dernier, très long, jusqu’à quatre.' },
+      { texte: 'Pour finir en jouant, sans instrument : l’ours et l’oiseau. Il écoute un son et dit s’il est grave ou aigu.', route: 'oreille', bouton: 'Ouvrir « L’ours et l’oiseau »' },
     ],
   },
   {
@@ -87,6 +111,15 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
+    sansGuitare: {
+      titre: 'La ronde magique',
+      materiel: 'Le clavier ou l’écran, rien d’autre.',
+      etapes: [
+        { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+        { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
+        { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
+      ],
+    },
   },
   {
     numero: 8,
@@ -97,8 +130,22 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
       { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Le petit train », « Frère Jacques ».' },
     ],
+    sansGuitare: {
+      titre: 'Le concert',
+      materiel: 'Le clavier ou l’écran, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+      etapes: [
+        { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
+        { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
+        { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Le petit train », « Frère Jacques ».' },
+      ],
+    },
   },
 ]
+
+/** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder. */
+export function seancesPour(guitareJouet: boolean): readonly Seance[] {
+  return guitareJouet ? SEANCES.map((s) => (s.sansGuitare ? { numero: s.numero, ...s.sansGuitare } : s)) : SEANCES
+}
 
 const CLE = 'doremi.seances'
 const CLE_JOUR = 'doremi.seance-du-jour'
@@ -171,8 +218,8 @@ export function effacerSeances(stockage: Stockage | undefined = globalThis.local
 }
 
 /** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
-export function seanceDuJour(faites: readonly number[]): Seance {
-  return SEANCES.find((s) => !faites.includes(s.numero)) ?? SEANCES[SEANCES.length - 1]!
+export function seanceDuJour(faites: readonly number[], liste: readonly Seance[] = SEANCES): Seance {
+  return liste.find((s) => !faites.includes(s.numero)) ?? liste[liste.length - 1]!
 }
 
 /**
@@ -185,13 +232,13 @@ export type Programme =
   | { quoi: 'a-demain'; prochaine: Seance | null }
   | { quoi: 'tout-fait'; seance: Seance }
 
-export function programme(faites: readonly number[], derniere: Derniere | null, aujourdhui: string): Programme {
-  const toutFait = SEANCES.every((s) => faites.includes(s.numero))
-  const prochaine = seanceDuJour(faites)
+export function programme(faites: readonly number[], derniere: Derniere | null, aujourdhui: string, liste: readonly Seance[] = SEANCES): Programme {
+  const toutFait = liste.every((s) => faites.includes(s.numero))
+  const prochaine = seanceDuJour(faites, liste)
   if (derniere && derniere.jour === aujourdhui && faites.includes(derniere.numero)) return { quoi: 'a-demain', prochaine: toutFait ? null : prochaine }
   return toutFait ? { quoi: 'tout-fait', seance: prochaine } : { quoi: 'a-faire', seance: prochaine }
 }
 
-export function seance(numero: number): Seance | undefined {
-  return SEANCES.find((s) => s.numero === numero)
+export function seance(numero: number, liste: readonly Seance[] = SEANCES): Seance | undefined {
+  return liste.find((s) => s.numero === numero)
 }

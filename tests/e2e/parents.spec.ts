@@ -118,7 +118,7 @@ test('« Voir où coller » amène sur les gommettes, clavier et guitare', async
   await expect(page.getByText(/sur le chevalet/)).toBeVisible()
   await expect(page.getByText(/dessinez deux oreilles/)).toBeVisible()
   // Le signe à dessiner au feutre est montré sur chaque pastille (journal 0.9.0).
-  await expect(page.getByText(/dessinez le signe au feutre/)).toBeVisible()
+  await expect(page.getByText(/Dessinez\s+le signe au feutre sur chaque gommette, même si/)).toBeVisible()
   const signes = page.getByRole('list', { name: 'Une couleur par note' }).locator('svg.signe')
   expect(await signes.evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'triangle', 'carré', 'étoile', 'cœur', 'lune', 'croix'])
   for (const s of await signes.all()) await expect(s).toBeVisible()

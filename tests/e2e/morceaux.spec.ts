@@ -544,6 +544,24 @@ test('à la guitare, pendant « Écouter », un doigt sur une corde fine arrête
   await expect(page.locator('[data-rappel]')).toHaveCount(0)
 })
 
+test('liste des morceaux : chaque aperçu porte les signes des notes et tient dans sa carte, même à 360 px (revue de Noé)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux')
+  const cartes = page.locator('.carte-morceau')
+  await expect(cartes).toHaveCount(8)
+  // « Au clair de la lune » commence par Do Do Do Ré Mi : rond, rond, rond, triangle, carré.
+  const lune = cartes.filter({ hasText: 'Au clair de la lune' })
+  expect(await lune.locator('.apercu svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'rond', 'rond', 'triangle', 'carré'])
+  for (const carte of await cartes.all()) {
+    const boite = (await carte.boundingBox())!
+    for (const pastille of await carte.locator('.apercu .pastille').all()) {
+      const p = (await pastille.boundingBox())!
+      expect(p.x + p.width).toBeLessThanOrEqual(boite.x + boite.width)
+      await expect(pastille.locator('svg.signe')).toBeVisible()
+    }
+  }
+})
+
 test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérification des tests du lot 11)', async ({ page }) => {
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/petit-train')
@@ -551,4 +569,12 @@ test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérificati
   const opacites = await page.locator('.manche .fil').evaluateAll((fs) => fs.map((f) => [f.classList.contains('en-avant'), getComputedStyle(f).opacity]))
   expect(opacites.filter(([vif]) => vif)).toEqual([[true, '1']])
   expect(opacites.filter(([vif]) => !vif).map(([, o]) => o)).toEqual(['0.45', '0.45', '0.45', '0.45', '0.45'])
+})
+
+test('accueil et coin des parents : le signe des notes, guitare comprise (revue de Noé)', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('main .pastille svg.signe, .page .pastille svg.signe').first()).toBeVisible()
+  expect(await page.locator('.pastille').count()).toBe(await page.locator('.pastille svg.signe').count())
+  await page.goto('./#/parents/gommettes-guitare')
+  await expect(page.getByText(/Là aussi, dessinez sur chaque gommette le signe de sa note/)).toBeVisible()
 })

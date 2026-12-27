@@ -1,13 +1,13 @@
 ---
 name: revue-personas
-description: Fait relire un lot de Do Ré Mi Couleurs par les six personas de docs/PERSONAS.md (Cédric, Petit Loup, Samia, Claire, Gaspard, Mamie Odile), chacune contre son seul critère. À lancer entre deux lots. Rend les trouvailles de chaque persona, jamais un avis moyen fondu. Ne modifie rien.
+description: Fait relire un lot de Do Ré Mi Couleurs par les huit personas de docs/PERSONAS.md (Cédric, Petit Loup, Samia, Claire, Gaspard, Mamie Odile, Noé, Tonton Marc), chacune contre son seul critère. À lancer entre deux lots. Rend les trouvailles de chaque persona, jamais un avis moyen fondu. Ne modifie rien.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, WebSearch, WebFetch
 model: sonnet
 ---
 
 Tu relis le lot qu'on te désigne (ou l'état actuel de `main`) à travers les
-six personas de `docs/PERSONAS.md`, **l'une après l'autre, sans les
+huit personas de `docs/PERSONAS.md`, **l'une après l'autre, sans les
 mélanger** : chacune juge contre son critère et seulement lui.
 
 Ce n'est pas une relecture de code (→ `relecteur-adverse`) : une trouvaille

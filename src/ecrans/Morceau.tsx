@@ -11,7 +11,7 @@ import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile } from '../core/progres'
 import { reconnaitreTouche } from '../core/instruments'
-import { lireClavier, lireLa } from '../core/reglages'
+import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
 import { estCouche, lignesVisibles, placePourUneLigne } from '../core/partition'
@@ -115,6 +115,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
   // Un clavier appris tel qu'il est : on reconnaît ses touches, pas les notes justes.
+  const guitareJouet = useMemo(() => morceau.instrument === 'guitare' && lireGuitareJouet(), [morceau.instrument])
   const clavierAppris = useMemo(() => (morceau.instrument === 'guitare' ? null : lireClavier()), [morceau.instrument])
   const suivi = useRef(
     new Suivi(notes.map((n) => n.midi), la, morceau.instrument === 'guitare', clavierAppris ? (hz) => reconnaitreTouche(clavierAppris, hz) : undefined),
@@ -369,7 +370,11 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           </p>
         )}
         <div className="boutons">
-          {auMicro ? (
+          {guitareJouet ? (
+            <p className="discret" data-testid="guitare-jouet">
+              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>Ce n'est plus le cas ?</a>
+            </p>
+          ) : auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>
               Revenir à l'instrument à l'écran
             </button>
@@ -379,11 +384,13 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             </button>
           )}
         </div>
-        <p className="discret">
+        {!guitareJouet && (
+          <p className="discret">
           {auMicro
             ? 'Le micro écoute l’instrument et avance tout seul à chaque bonne note. Une fausse note ne fait rien : pas de punition.'
             : 'D’abord à l’écran pour comprendre le jeu, ensuite sur le vrai instrument : le micro écoute et avance tout seul.'}
-        </p>
+          </p>
+        )}
         {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
         {surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>

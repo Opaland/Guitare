@@ -6,8 +6,10 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
+import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
-import { ecrireLa, lireLa } from '../core/reglages'
+import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
+import { lien } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
 const TENUE = 600
@@ -46,6 +48,12 @@ export function Accordeur() {
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
   const [dernier, setDernier] = useState<Verdict | null>(null)
+  const [jouet, setJouet] = useState(lireGuitareJouet)
+  // Les cordes entendues très loin de leur note : à trois, c'est peut-être un jouet (revue de Tonton Marc).
+  const [loin, setLoin] = useState<Loin>(new Map())
+  const [pasGarde, setPasGarde] = useState(false)
+  const issue = useRef<HTMLElement>(null)
+  const loinDepuis = useRef<number | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
   const dernierDanger = useRef(-Infinity)
@@ -58,6 +66,7 @@ export function Accordeur() {
       // Un silence remet les compteurs à zéro : la tenue doit être continue (revue du lot 2).
       justeDepuis.current = null
       fauxDepuis.current = null
+      loinDepuis.current = null
       return
     }
     setDernier(verdict)
@@ -65,6 +74,13 @@ export function Accordeur() {
     // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
     // ne la relance pas. L'iPhone ne vibre pas depuis le web.
     const maintenant = performance.now()
+    // Très loin de sa note (ou revenue tout près), et cela dure : un son qui traîne pendant qu'on
+    // change de corde ne compte pas.
+    const suiteLoin = noterCorde(loin, corde.numero, verdict)
+    if (suiteLoin.get(corde.numero) !== loin.get(corde.numero)) {
+      loinDepuis.current ??= maintenant
+      if (maintenant - loinDepuis.current >= TENUE) setLoin(suiteLoin)
+    } else loinDepuis.current = null
     if (verdict.etat === 'danger') {
       if (maintenant - dernierDanger.current > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
       dernierDanger.current = maintenant
@@ -86,18 +102,64 @@ export function Accordeur() {
     if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
       setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))
     }
-  }, [verdict, corde, accordees])
+  }, [verdict, corde, accordees, loin])
 
   const choisir = (c: Corde) => {
     setCorde(c)
     setDernier(null)
     justeDepuis.current = null
     fauxDepuis.current = null
+    loinDepuis.current = null
     dernierDanger.current = -Infinity
   }
   const suivante = CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
+
+  const direJouet = (oui: boolean) => {
+    setPasGarde(!ecrireGuitareJouet(oui))
+    if (oui) ecoute.arreter()
+    setJouet(oui)
+    setLoin(new Map())
+  }
+  if (jouet) {
+    return (
+      <Page titre="Accorder la guitare">
+        <section className="carte" data-testid="guitare-jouet">
+          <h2>Guitare-jouet : on ne l'accorde pas</h2>
+          <p>
+            Vous avez dit que cette guitare ne s'accorde pas. L'application ne vous demandera plus de tendre ses cordes, et les
+            séances de guitare sont remplacées par des jeux d'oreille. Votre enfant peut la gratter telle qu'elle est ; les morceaux de
+            guitare se jouent sur les cordes de l'écran.
+          </p>
+          {/* Un « Stop ! » pouvait être affiché juste avant ce bouton : il ne doit pas se perdre (règle 4). */}
+          <p>
+            <strong>Une corde très dure, ou l'écran vient de dire « Stop ! » ?</strong> Détendez-la d'abord, doucement, avant de laisser votre
+            enfant y toucher.
+          </p>
+          {pasGarde && (
+            <p role="alert">
+              Ce navigateur refuse de garder ce choix en mémoire (navigation privée ?) : il faudra le redire à la prochaine ouverture.
+            </p>
+          )}
+          <div className="boutons">
+            <a className="bouton" href={lien('oreille')}>
+              Les jeux d'oreille
+            </a>
+            <a className="bouton secondaire" href={lien('morceaux')}>
+              Les morceaux
+            </a>
+          </div>
+          <div className="boutons">
+            <button className="bouton secondaire" onClick={() => direJouet(false)}>
+              C'est une vraie guitare : je veux l'accorder
+            </button>
+          </div>
+        </section>
+      </Page>
+    )
+  }
+  const sansIssue = sembleUnJouet(loin) && accordees.size === 0
 
   return (
     <Page titre="Accorder la guitare">
@@ -164,7 +226,14 @@ export function Accordeur() {
             <>
               <p className="verdict-titre">{affiche.titre}</p>
               {/* Avant le geste : sur un petit téléphone, le texte le poussait sous l'écran (revue du lot 7, C1). */}
-              {affiche.entendue && (
+              {sansIssue ? (
+                // À la même place : la proposition se voit sans faire défiler, et le geste reste dessous (revue du lot 11 bis).
+                <div className="boutons centre">
+                  <button className="bouton secondaire" onClick={() => issue.current?.scrollIntoView({ block: 'center' })}>
+                    Est-ce une guitare-jouet ?
+                  </button>
+                </div>
+              ) : affiche.entendue && (
                 <div className="boutons centre">
                   <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!)}>
                     C'est la corde {affiche.entendue.numero} que je pince
@@ -229,6 +298,24 @@ export function Accordeur() {
           </ul>
         </section>
       </Micro>
+
+      {/* Hors du micro : on peut le dire sans écouter, ou si le micro est refusé (revue du lot 11 bis). */}
+      <section className={`carte${sansIssue ? ' alerte' : ''}`} ref={issue} data-testid="issue-jouet" role={sansIssue ? 'status' : undefined}>
+        <h2>{sansIssue ? 'Est-ce une guitare-jouet ?' : 'Une guitare-jouet ?'}</h2>
+        <p>
+          {sansIssue
+            ? 'Trois cordes au moins sonnent très loin de leur note. Si la guitare est neuve, ou si ses cordes viennent d’être changées, c’est normal : continuez corde par corde. '
+            : ''}
+          Une petite guitare en plastique, ou vendue comme jouet, ne s'accorde pas : ses mécaniques ne tiennent pas et ses cordes ne
+          montent pas jusqu'à leur note. Ne forcez pas, une corde peut casser. Ce n'est pas grave pour commencer : votre enfant joue sur
+          l'écran, et la guitare sert à apprendre le geste.
+        </p>
+        <div className="boutons">
+          <button className="bouton secondaire" onClick={() => direJouet(true)}>
+            C'est une guitare-jouet : ne plus l'accorder
+          </button>
+        </div>
+      </section>
     </Page>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { estTouchNoire, frequence } from '../../src/core/notes'
-import { apresReponse, DEBUT, longueurEcho, NIVEAUX, question, SERIE_POUR_MONTER, suiteEcho, toucherEcho, TOUCHES_ECHO, type Voix } from '../../src/core/oreille'
+import { apresReponse, DEBUT, longueurEcho, NIVEAUX, question, SERIE_POUR_MONTER, raccourcir, suiteEcho, toucherEcho, TOUCHES_ECHO, type Voix } from '../../src/core/oreille'
 
 /** Un hasard qui se rejoue (suite de Lehmer). */
 function hasardFixe(graine: number) {
@@ -67,6 +67,8 @@ describe('grave ou aigu : l’ours et l’oiseau', () => {
     expect(p).toEqual({ niveau: 1, serie: 0, etoiles: 5 })
     for (let i = 0; i < 3; i++) p = apresReponse(p, true)
     expect(p.niveau).toBe(2)
+    // Une erreur, même plus haut, ne fait pas redescendre.
+    expect(apresReponse(p, false)).toEqual({ ...p, serie: 0 })
     // Au dernier niveau, on y reste — et les étoiles continuent.
     for (let i = 0; i < 7; i++) p = apresReponse(p, true)
     expect(p.niveau).toBe(2)
@@ -110,5 +112,12 @@ describe('l’écho', () => {
     expect(toucherEcho(suite, 1, 65)).toBe('fausse')
     expect(toucherEcho(suite, 3, 60)).toBe('fausse')
     expect(toucherEcho([64], 0, 64)).toBe('finie')
+  })
+})
+
+describe('un enfant qui cale (revue du lot 12, Claire)', () => {
+  it('la suite perd sa dernière note, jamais la première', () => {
+    expect(raccourcir([60, 64, 67])).toEqual([60, 64])
+    expect(raccourcir([60])).toEqual([60])
   })
 })
