@@ -401,3 +401,25 @@ body { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   .animal span, .a-toi.oui, .bouton.rond.appelle { animation: none; }
 }
+
+/* —— Lot 17 : le tambour —— */
+.onglets.trois { grid-template-columns: repeat(auto-fit, minmax(5.4em, 1fr)); }
+.onglets.trois .onglet { padding: 6px 4px; font-size: 0.95rem; line-height: 1.2; }
+.coups { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; }
+/* Un coup long est un rond allongé, un coup rapide un petit rond : le même dessin que la partition. */
+.coup { height: 34px; width: 34px; border-radius: 999px; border: 3px solid var(--encre); background: var(--carte); }
+.coup.long { width: 78px; }
+.coup.court { width: 22px; height: 22px; }
+.coup.plein { background: var(--encre); }
+.coup.frappe { transform: scale(1.25); background: var(--accent); border-color: var(--accent); }
+.tambour { width: min(230px, 62vw); aspect-ratio: 1; padding: 0; border: none; background: none; touch-action: none; }
+.tambour svg { width: 100%; height: 100%; display: block; }
+.tambour.ecoute svg { opacity: 0.45; }
+.tambour.ecoute.frappe svg { opacity: 1; }
+.avis { padding: 10px 14px; border-radius: 14px; border-left: 6px solid var(--attention); background: var(--attention-fond); }
+.avis.juste { border-color: var(--juste); background: var(--juste-fond); }
+.tambour:not(.ecoute):active svg, .tambour.frappe svg { transform: scale(0.95); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .jeu-oreille .cote-tambour { grid-column: 2; grid-row: 1 / span 2; }
+  .tambour { width: min(150px, 42vh); }
+}

@@ -17,7 +17,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   à l'écran puis sur le vrai instrument — le micro suit l'enfant.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer
-  ce que l'écran vient de jouer) — sans instrument ni micro.
+  ce que l'écran vient de jouer), le tambour (retaper un rythme) — sans
+  instrument ni micro.
 - **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
   version parent, avec une ronde qui tourne toute seule.
 - **Coin des parents** : gommettes à coller — ou les couleurs que le piano

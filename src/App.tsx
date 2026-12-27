@@ -18,7 +18,7 @@ import { useRoute } from './route'
 const TUILES: Tuile[] = [
   { route: 'morceaux', titre: 'Jouer un morceau', sousTitre: 'En suivant les couleurs', dessin: 'morceaux', teinte: '#c9f0d2' },
   { route: 'jouer', titre: 'Jouer librement', sousTitre: 'L’écran est un piano', dessin: 'libre', teinte: '#ffe9a8' },
-  { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’oiseau, l’écho', dessin: 'oreille', teinte: '#ffd6e4' },
+  { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’écho, le tambour', dessin: 'oreille', teinte: '#ffd6e4' },
   { route: 'accords', titre: 'Accords magiques', sousTitre: 'Pour accompagner les chansons', dessin: 'accords', teinte: '#e6d4fb' },
 ]
 
@@ -42,7 +42,9 @@ export function App() {
     return <Accords key={route} depart={depart} instrumentDeDepart={instrument === 'guitare' ? 'guitare' : undefined} />
   }
   if (route === 'jouer') return <Jouer />
-  if (route === 'oreille' || route === 'oreille/echo') return <Oreille key={route} jeu={route === 'oreille' ? 'voix' : 'echo'} />
+  if (route === 'oreille' || route === 'oreille/echo' || route === 'oreille/tambour') {
+    return <Oreille key={route} jeu={route === 'oreille' ? 'voix' : route === 'oreille/echo' ? 'echo' : 'tambour'} />
+  }
   if (route === 'morceaux') return <Morceaux />
   if (route.startsWith('morceaux/')) {
     const m = morceau(route.slice('morceaux/'.length))
