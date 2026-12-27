@@ -20,7 +20,7 @@ suivant ; le reste est noté ici.
 | 9b | Écrans des morceaux — issues #27, #28, #47 à #52, #58 ; revue : `docs/revues/lot-9b.md` | livré |
 | 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 ; revue : `docs/revues/lot-9c.md`. Couleur des ronds d'accord : tranchée, le rond plein prend la couleur de la note qu'il fait sonner (pas celle de la gommette de la corde) | livré |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Restent les crochets et permissions de `.claude/settings.json` (issue #41), à décider par Cédric | livré en partie |
-| 15 | Restes des revues : salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
+| 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
 | 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |

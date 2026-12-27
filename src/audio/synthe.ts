@@ -1,3 +1,4 @@
+import { aReprendre } from '../core/ecoute'
 import { frequence, LA_REFERENCE } from '../core/notes'
 
 /** Un petit synthé : assez pour donner la note, pas pour remplacer l'instrument. */
@@ -7,7 +8,8 @@ const enCours = new Set<{ sortie: GainNode; oscillateurs: OscillatorNode[] }>()
 
 function ctx(): AudioContext {
   contexte ??= new AudioContext()
-  if (contexte.state === 'suspended') void contexte.resume()
+  // « suspended », ou « interrupted » sur iPhone après un appel ou un écran verrouillé.
+  if (aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
   return contexte
 }
 

@@ -46,7 +46,7 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
         // le doigt de l'enfant vers une note grise (revue globale, P3). Le toucher la traverse
         // et joue la blanche qui est dessous.
         return onJouer && !noire ? (
-          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)}>
+          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
             {contenu}
           </button>
         ) : (
