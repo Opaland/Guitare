@@ -149,3 +149,34 @@ test('trois sons brefs, très loin de la note, ne suffisent pas à parler de jou
   }
   await expect(page.getByTestId('issue-jouet').getByRole('heading')).toHaveText('Une guitare-jouet ?')
 })
+
+test('guitare-jouet : plus de gommettes de notes à coller sur ses cordes (audit du lot 25)', async ({ page }) => {
+  await page.goto('./#/parents/gommettes')
+  const cordes = page.getByText(/Quatre gommettes en tout, collées sur le chevalet/)
+  await expect(cordes).toBeVisible()
+  await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
+  await page.reload()
+  await expect(page.getByText(/Trouver le Do/)).toBeVisible()
+  await expect(cordes).toHaveCount(0)
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await page.getByRole('button', { name: 'Sol en marron' }).click()
+  await expect(page.getByRole('button', { name: 'Revenir aux couleurs de l\'application' })).toBeVisible()
+  await expect(page.getByTestId('recoller')).toHaveCount(0)
+})
+
+test('guitare-jouet : un ancien lien vers les gommettes de la guitare ouvre quand même la carte des gommettes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doremi.guitare', 'jouet'))
+  await page.goto('./#/parents/gommettes-guitare')
+  await expect(page.getByText(/Trouver le Do/)).toBeVisible()
+})
+
+test('déclarer la guitare-jouet pendant une séance : la flèche ramène à la séance', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Accorder la guitare' }).click()
+  await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'La guitare-jouet' })).toBeVisible()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByTestId('seance-du-jour')).toBeVisible()
+})

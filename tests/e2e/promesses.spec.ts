@@ -110,6 +110,12 @@ test('sans réseau, toutes les pages s’ouvrent', async ({ page, context }) => 
     ['guitare', 'Accorder la guitare'],
     ['accords', 'Accords magiques'],
     ['accords/fa/guitare', 'Accords magiques'],
+    ['jouer', 'Jouer librement'],
+    ['oreille', 'Jeux d\'oreille'],
+    ['oreille/echo', 'Jeux d\'oreille'],
+    ['oreille/tambour', 'Jeux d\'oreille'],
+    ['parents/essai', 'L\'essai en famille'],
+    ['morceaux/frere-jacques/ligne/2', 'Frère Jacques'],
   ]
   for (const [route, titre] of pages) {
     await page.goto(`./#/${route}`)

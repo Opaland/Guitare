@@ -21,13 +21,14 @@ const JOURNAL = lireJournal(journalBrut)
 
 export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'essai' | null; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
+  const [guitareJouet] = useState(lireGuitareJouet)
   const choisir = (a: typeof couleurs) => {
     ecrireCouleurs(a)
     setCouleurs(attribuer(a))
     onChange?.()
   }
   return (
-    <Repli id="gommettes" titre="Les gommettes" resume="Quelle couleur et quel signe, sur quelle touche et quelle corde ; ou votre piano a déjà les siennes.">
+    <Repli id="gommettes" titre="Les gommettes" resume={`Quelle couleur et quel signe, sur quelle touche${guitareJouet ? '' : ' et quelle corde'} ; ou votre piano a déjà les siennes.`}>
       <p>
         Votre enfant ne lit pas encore : il suit les couleurs. Collez une gommette sur chaque touche blanche du clavier, de Do à Si,
         avec ces sept couleurs. L'application utilise partout les mêmes.
@@ -67,7 +68,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
             ))}
           </fieldset>
         ))}
-        {!estParDefaut(couleurs) && (
+        {!estParDefaut(couleurs) && !guitareJouet && (
           <p data-testid="recoller">
             Les cordes de la guitare suivent les mêmes couleurs. Si des gommettes y sont déjà collées, changez-les : {direCouleurs('{Sol}')} pour
             le Sol, {direCouleurs('{Si}')} pour le Si, {direCouleurs('{Mi}')} pour les deux Mi.
@@ -92,6 +93,9 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
       </p>
+      {/* Les cordes d'une guitare-jouet ne donnent pas ces notes, et aucune séance ne s'en sert (audit du lot 25). */}
+      {!guitareJouet && (
+        <>
       <h3 id="t-gommettes-guitare">Sur la guitare</h3>
       <p>
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
@@ -99,6 +103,8 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
         grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. Là aussi, dessinez sur chaque gommette le signe de sa note.
       </p>
+        </>
+      )}
       {retour === 'essai' && (
         <div className="boutons">
           <a className="bouton secondaire" href={lien('parents/essai')}>
@@ -236,6 +242,13 @@ function Seances() {
         <p>
           <strong>Il vous faut&nbsp;:</strong> {insecable(direCouleurs(montree.materiel))}
         </p>
+        {montree.accorder && (
+          <div className="boutons">
+            <a className="bouton secondaire" href={lien('guitare')} onClick={() => partirEnSeance()}>
+              Accorder la guitare{montree.numero === 7 ? ', si vous la prenez' : ''}
+            </a>
+          </div>
+        )}
         <ol className="etapes-seance">
           {montree.etapes.map((e) => (
             // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
@@ -379,8 +392,8 @@ export function Parents({ ancre }: { ancre?: string }) {
       <section className="carte" aria-labelledby="t-essai">
         <h2 id="t-essai">L'essai en famille</h2>
         <p>
-          L'application n'a encore jamais entendu vos vrais instruments. En dix minutes, elle mesure la guitare telle qu'elle est et reprend les
-          mesures du piano ; vous répondez à cinq questions, et elle rend un compte rendu à copier.
+          L'application a été essayée sur des sons fabriqués, pas sur des instruments comme les vôtres. En dix minutes, elle mesure votre guitare telle
+          qu'elle est et reprend les mesures du piano ; vous répondez à cinq questions, et elle rend un compte rendu à copier.
         </p>
         <div className="boutons">
           <a className="bouton secondaire" href={lien('parents/essai')}>

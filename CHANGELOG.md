@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.23.0] — 2026-12-27 — D'abord à l'écran, ensuite pour de vrai
+
+- Un morceau fini à l'écran repart au début quand vous touchez « Jouer sur le vrai clavier » ou « la vraie guitare ». Avant, le micro écoutait et plus rien n'avançait : si cela vous est arrivé, votre instrument n'y était pour rien.
+- Après « Encore ! », la première note attend que votre enfant la joue, même si la corde sonne encore.
+- Quand une séance demande une guitare accordée, un bouton mène à l'accordeur, puis vous ramène à la séance.
+- Guitare-jouet : l'application ne vous fait plus coller de gommettes sur ses cordes.
+
 ## [0.22.0] — 2026-12-27 — Choisir sa séance
 
 - La liste des séances dit ce qu'il faut pour chacune : le téléphone seul, le clavier, la guitare, des gommettes. Vous choisissez sans avoir à les ouvrir.

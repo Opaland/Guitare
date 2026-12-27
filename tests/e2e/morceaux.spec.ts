@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro, microRefuse } from './faux-micro'
+import { morceau } from '../../src/core/morceaux'
 
 const active = (page: Page) => page.getByTestId('partition').locator('[aria-current="step"]')
 
@@ -733,5 +734,93 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [390, 844], [800, 1280
       }
       expect(Math.max(...hauts) - Math.min(...hauts), id).toBeLessThanOrEqual(1)
     }
+  })
+}
+
+for (const [id, bouton] of [['coucou', 'Jouer sur le vrai clavier'], ['grosse-voix-petite-voix', 'Jouer sur la vraie guitare']] as const) {
+  test(`${id} : fini à l’écran, puis au micro : le morceau repart et gagne sa deuxième étoile (audit du lot 25)`, async ({ page }) => {
+    // C'est ce que disent les séances 2 et 3 : « à l'écran, puis sur le vrai instrument ».
+    const partition = morceau(id)!.lignes.flat()
+    await fauxMicro(page, partition.map((n, i) => ({ midi: n.midi, debut: 1.5 + i * 1.1, duree: 0.8 })))
+    await page.goto(`./#/morceaux/${id}`)
+    const attendue = page.locator('.touche.en-avant, .fil.en-avant')
+    await expect(attendue.first()).toBeVisible()
+    while (await attendue.count()) await attendue.first().dispatchEvent('pointerdown')
+    await expect(page.getByTestId('bravo').getByLabel('1 étoile pour ce morceau')).toBeVisible()
+    await page.getByRole('button', { name: bouton }).click()
+    await expect(page.getByTestId('bravo')).toHaveCount(0)
+    await expect(attendue.first()).toBeVisible()
+    await expect(page.getByTestId('bravo').getByLabel('2 étoiles pour ce morceau')).toBeVisible({ timeout: 25_000 })
+  })
+}
+
+/** Joue à l'écran jusqu'à « Bravo ! ». */
+async function finirALEcran(page: Page) {
+  const attendue = page.locator('.touche.en-avant, .fil.en-avant')
+  await expect(attendue.first()).toBeVisible()
+  while (await attendue.count()) await attendue.first().dispatchEvent('pointerdown')
+  await expect(page.getByTestId('bravo')).toBeVisible()
+}
+
+test('le morceau fini pendant que le téléphone demande le micro : il repart quand l’écoute commence (relecture du lot 25)', async ({ page }) => {
+  await fauxMicro(page, [], 2500)
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await finirALEcran(page)
+  await expect(page.getByText(/^J'écoute/)).toBeVisible({ timeout: 8000 })
+  await expect(page.getByTestId('bravo')).toHaveCount(0)
+  await expect(page.locator('.touche.en-avant')).not.toHaveCount(0)
+})
+
+test('micro refusé après « Bravo ! » : le refus est dit, et la fête reste (revue du lot 25)', async ({ page }) => {
+  await microRefuse(page)
+  await page.goto('./#/morceaux/coucou')
+  await finirALEcran(page)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByRole('alert').getByRole('button', { name: 'Réessayer' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('bravo')).toBeVisible()
+})
+
+test('passer au micro en plein morceau garde la place de l’enfant', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  await page.locator('.touche.en-avant').first().dispatchEvent('pointerdown')
+  const faites = page.getByTestId('partition').locator('.ronde-faite')
+  await expect(faites).toHaveCount(1)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByText(/^J'écoute/)).toBeVisible()
+  await expect(faites).toHaveCount(1)
+})
+
+test('une ligne seule, finie à l’écran, repart aussi au micro', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/frere-jacques/ligne/2')
+  await finirALEcran(page)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByText(/^J'écoute/)).toBeVisible()
+  await expect(page.locator('.touche.en-avant')).not.toHaveCount(0)
+})
+
+for (const [quand, attente] of [['tout de suite', 0], ['après la fête', 2500]] as const) {
+  test(`« Encore ! » ${quand}, la dernière note sonne encore : elle ne joue pas la première à la place de l’enfant (relecture du lot 25)`, async ({ page }) => {
+    // Frère Jacques, ligne 1 : do ré mi do. Le dernier Do est tenu, puis rejoué.
+    await fauxMicro(page, [
+      { midi: 60, debut: 1, duree: 0.7 },
+      { midi: 62, debut: 2, duree: 0.7 },
+      { midi: 64, debut: 3, duree: 0.7 },
+      { midi: 60, debut: 4, duree: 6 },
+      { midi: 60, debut: 11, duree: 0.8 },
+    ])
+    await page.goto('./#/morceaux/frere-jacques/ligne/1')
+    await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 15_000 })
+    await page.waitForTimeout(attente)
+    await page.getByRole('button', { name: /^Encore/ }).click()
+    // La note tenue est bien entendue : si rien n'avance, ce n'est pas que le micro dort.
+    await expect(page.getByTestId('entendu')).toContainText('j’entends Do')
+    const faites = page.getByTestId('partition').locator('.ronde-faite')
+    await page.waitForTimeout(600)
+    await expect(faites).toHaveCount(0)
+    await expect(faites).toHaveCount(1, { timeout: 10_000 })
   })
 }

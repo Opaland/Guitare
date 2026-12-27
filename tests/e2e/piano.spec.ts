@@ -122,6 +122,13 @@ test('contrôle d’un piano-jouet : on confirme les touches, puis l’applicati
   await expect(bilan).toContainText('Le clavier est décalé de 1 demi-ton')
   await expect(bilan.getByTestId('fiche')).toContainText('Sol : 420,')
   expect((await bilan.locator('summary', { hasText: 'Les sept mesures' }).boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  // Les mesures se copient telles qu'on les lit (dette du lot 11).
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t: string) => ((window as unknown as { copie: string }).copie = t, Promise.resolve()) } }))
+  await bilan.locator('summary', { hasText: 'Les sept mesures' }).click()
+  await bilan.getByRole('button', { name: 'Copier les mesures' }).click()
+  await expect(bilan.getByText('Copié.')).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { copie: string }).copie)).toBe(await bilan.getByTestId('fiche').textContent())
+  await bilan.locator('summary', { hasText: 'Les sept mesures' }).click()
   // Le jouet est nommé dès le bilan : on ne demande pas seulement de régler « Transpose » (revue de Tonton Marc).
   await expect(bilan).toContainText('Un piano-jouet, lui, ne se règle pas : il peut être appris tel qu\'il est.')
   await bilan.getByRole('button', { name: 'Apprendre ce clavier tel qu\'il est' }).click()

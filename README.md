@@ -14,7 +14,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
   qui ne se règle pas s'apprend tel qu'il est.
 - **Jouer un morceau** en suivant les couleurs : douze morceaux courts,
-  à l'écran puis sur le vrai instrument — le micro suit l'enfant.
+  à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour cinq
+  chansons, les paroles sont écrites sous les notes.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer
   ce que l'écran vient de jouer), le tambour (retaper un rythme) — sans
@@ -24,6 +25,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 - **Coin des parents** : gommettes à coller — ou les couleurs que le piano
   porte déjà —, huit séances de cinq minutes, puis une
   séance du jour sans fin, conseils.
+- **L'essai en famille** : dix minutes pour mesurer vos vrais instruments, et un
+  compte rendu à copier.
 
 Le journal complet est `CHANGELOG.md` — c'est aussi le « Quoi de neuf ? »
 de l'application. L'avancement par lot est dans `docs/LOTS.md`, les revues

@@ -84,7 +84,7 @@ export function seanceEnsuite(
     titre: 'Un air connu, un peu de neuf',
     materiel: 'Le clavier, ou l’écran, rien d’autre.',
     etapes: [
-      { texte: `Un air qu’il connaît, pour le plaisir : « ${connu.titre} ». Une seule fois, et vous chantez.`, route: `morceaux/${connu.id}`, bouton: `Ouvrir « ${connu.titre} »` },
+      { texte: `Un air qu’il connaît, pour le plaisir : « ${connu.titre} ». Une seule fois${connu.paroles ? ', et vous chantez' : ''}.`, route: `morceaux/${connu.id}`, bouton: `Ouvrir « ${connu.titre} »` },
       neuf
         ? {
             texte: `Un peu de neuf : une seule ligne de « ${morceau(neuf.id)!.titre} ». Écoutez-la d’abord ensemble, puis à lui. La suivante attendra la prochaine séance.`,

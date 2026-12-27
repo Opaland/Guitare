@@ -17,7 +17,8 @@ export function Repli({ id, titre, resume, children }: { id: string; titre: stri
 
 /** Amène un titre à l'écran, en dépliant la carte qui le cache. */
 export function montrer(id: string): void {
-  const titre = document.getElementById(`t-${id}`)
+  // Une guitare-jouet n'a pas de « gommettes-guitare » : l'ancien lien ouvre la carte des gommettes.
+  const titre = document.getElementById(`t-${id}`) ?? document.getElementById(`t-${id.split('-')[0]}`)
   const carte = titre?.closest('section')?.querySelector<HTMLDetailsElement>('details.repli')
   if (carte) carte.open = true
   titre?.scrollIntoView()
