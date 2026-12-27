@@ -289,3 +289,8 @@ button.onglet { font-weight: 700; }
 .choix .onglet { padding: 6px 2px; font-size: 0.9rem; line-height: 1.15; min-width: 0; }
 /* Écran bas : le dessin d'accord rétrécit pour que les doigts restent visibles (revue du lot 9c). */
 @media (max-height: 700px) { .diagramme { width: min(100%, 200px); } }
+/* Police large et texte agrandi : un mot trop long se coupe plutôt que de pousser la page. */
+body { overflow-wrap: anywhere; }
+.bravo .bouton.grand { overflow-wrap: normal; }
+.onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.onglet { min-width: 0; }
