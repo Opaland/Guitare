@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.15.0] — 2026-12-27 — Le tambour
+
+- Un troisième jeu d'oreille : le tambour joue un rythme, votre enfant le retape. Un rond allongé, on attend ; deux petits ronds, ça va vite.
+- Plus lent ou plus vite que l'écran, c'est juste : seuls comptent le nombre de coups, et le long et le court. Taper en rafale ne gagne pas.
+- Après deux essais ratés, l'écran propose un rythme plus simple.
+- Pas besoin d'instrument ni du micro.
+
 ## [0.14.0] — 2026-12-27 — Plus solide
 
 - L'application s'ouvre même si le navigateur interdit de garder des réglages. Dans ce cas, un clavier appris ou une guitare notée comme jouet tient jusqu'à la fermeture, et l'écran le dit.

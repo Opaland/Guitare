@@ -61,6 +61,27 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
   return debut + secondes
 }
 
+/** Un coup de tambour : un son grave qui tombe vite, sans hauteur précise. */
+export function jouerTambour(dans = 0): void {
+  const c = ctx()
+  const debut = c.currentTime + dans + 0.01
+  const o = c.createOscillator()
+  const sortie = c.createGain()
+  o.type = 'triangle'
+  // Assez haut pour la petite enceinte d'un téléphone, qui ne rend rien sous 100 Hz.
+  o.frequency.setValueAtTime(330, debut)
+  o.frequency.exponentialRampToValueAtTime(130, debut + 0.12)
+  sortie.gain.setValueAtTime(0, debut)
+  sortie.gain.linearRampToValueAtTime(0.6, debut + 0.004)
+  sortie.gain.exponentialRampToValueAtTime(0.0008, debut + 0.28)
+  o.connect(sortie).connect(c.destination)
+  const voix = { sortie, oscillateurs: [o] }
+  enCours.add(voix)
+  o.onended = () => enCours.delete(voix)
+  o.start(debut)
+  o.stop(debut + 0.3)
+}
+
 /** Plusieurs notes ensemble (un accord), légèrement égrenées comme un coup de pouce sur les cordes. */
 export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'corde', dans = 0, la = LA_REFERENCE): void {
   midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035, la))

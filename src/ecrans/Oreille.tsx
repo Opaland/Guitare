@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSilenceEnPartant } from '../audio/silence'
+import { useRef, useState } from 'react'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
@@ -7,71 +6,12 @@ import { couleur, nom, rang } from '../core/notes'
 import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
 import { lireLa } from '../core/reglages'
 import { lien } from '../route'
-import { Etoile } from './Morceaux'
+import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
+import { Tambour } from './Tambour'
 
 const ANIMAL: Record<Voix, { dessin: string; nom: string; voix: string }> = {
   grave: { dessin: '🐻', nom: 'l’ours', voix: 'grosse voix, grave' },
   aigu: { dessin: '🐦', nom: 'l’oiseau', voix: 'petite voix, aiguë' },
-}
-
-/**
- * Des minuteurs qu'on rend en quittant l'écran, avec le son. Même chose quand l'application passe
- * derrière une autre ; `auRetrait` remet alors le jeu dans un état d'où l'enfant peut repartir.
- */
-function useMinuteurs(auRetrait: () => void) {
-  const liste = useRef<number[]>([])
-  const vider = useCallback(() => {
-    liste.current.forEach((m) => window.clearTimeout(m))
-    liste.current = []
-  }, [])
-  const dans = useCallback((ms: number, quoi: () => void) => {
-    liste.current.push(window.setTimeout(quoi, ms))
-  }, [])
-  useSilenceEnPartant(() => {
-    vider()
-    auRetrait()
-  })
-  useEffect(() => vider, [vider])
-  return { dans, vider }
-}
-
-/** Les jeux sonnent au diapason des autres écrans, même quand la guitare est accordée sur le clavier. */
-function fanfare() {
-  const la = lireLa()
-  ;[0, 4, 7].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.4, 'clavier', i * 0.1, la))
-}
-
-function Etoiles({ nombre }: { nombre: number }) {
-  return (
-    <p className="rang-etoiles" role="img" aria-label={`${nombre} étoile${nombre > 1 ? 's' : ''}`} data-testid="etoiles">
-      {Array.from({ length: Math.min(nombre, 10) }, (_, i) => (
-        <Etoile key={i} taille={30} />
-      ))}
-      {nombre > 10 && <strong> +{nombre - 10}</strong>}
-    </p>
-  )
-}
-
-/** Un seul bouton du début à la fin, dont le dessin change : au clavier d'ordinateur, on ne le perd pas. */
-function Lecture({ onClick, premier, oreille = false, inactif = false }: { onClick: () => void; premier: boolean; oreille?: boolean; inactif?: boolean }) {
-  return (
-    <button
-      className={`bouton grand rond${premier ? ' appelle' : ''}${oreille ? ' secondaire' : ''}`}
-      aria-label={premier ? 'Commencer : écouter' : 'Réécouter'}
-      aria-disabled={inactif || undefined}
-      onClick={inactif ? undefined : onClick}
-    >
-      {oreille ? (
-        <span className="oreille-dessin" aria-hidden="true">
-          👂
-        </span>
-      ) : (
-        <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
-          <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
-        </svg>
-      )}
-    </button>
-  )
 }
 
 function GraveOuAigu() {
@@ -259,18 +199,21 @@ function Echo() {
   )
 }
 
-export function Oreille({ jeu }: { jeu: 'voix' | 'echo' }) {
+export function Oreille({ jeu }: { jeu: 'voix' | 'echo' | 'tambour' }) {
   return (
     <Page titre="Jeux d'oreille">
-      <nav className="onglets" aria-label="Deux jeux">
+      <nav className="onglets trois" aria-label="Trois jeux">
         <a className="onglet" href={lien('oreille')} aria-current={jeu === 'voix' ? 'page' : undefined}>
           <span aria-hidden="true">🐻 🐦</span> L'ours et l'oiseau
         </a>
         <a className="onglet" href={lien('oreille/echo')} aria-current={jeu === 'echo' ? 'page' : undefined}>
           <span aria-hidden="true">👂 👇</span> L'écho
         </a>
+        <a className="onglet" href={lien('oreille/tambour')} aria-current={jeu === 'tambour' ? 'page' : undefined}>
+          <span aria-hidden="true">🥁</span> Le tambour
+        </a>
       </nav>
-      {jeu === 'voix' ? <GraveOuAigu /> : <Echo />}
+      {jeu === 'voix' ? <GraveOuAigu /> : jeu === 'echo' ? <Echo /> : <Tambour />}
     </Page>
   )
 }
