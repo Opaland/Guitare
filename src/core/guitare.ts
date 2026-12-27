@@ -115,7 +115,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       cents,
       entendue,
       titre: 'Une autre corde ?',
-      geste: `J'entends plutôt la corde ${entendue.numero}. Pincez bien la corde ${corde.numero}, ${corde.repere}. Si c'est bien elle, elle est très détendue (${distance(cents)} trop bas) : tendez-la doucement, en vérifiant que ce chiffre diminue.`,
+      geste: `J'entends plutôt la corde ${entendue.numero}. Pincez bien la corde ${corde.numero}, ${corde.repere}. Si c'est bien elle, elle est ${distance(cents)} trop bas : tendez d'un quart de tour, doucement ; si ce chiffre ne baisse pas, arrêtez.`,
     }
   }
 

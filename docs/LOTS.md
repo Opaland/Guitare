@@ -26,6 +26,7 @@ suivant ; le reste est noté ici.
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille (l'ours et l'oiseau, l'écho), accueil enfant / parent | livré |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source : `docs/MELODIES.md` | livré |
 | 14 | Nouvelles personas (Noé, Tonton Marc) et leur première relecture de l'application entière | livré |
+| 16 | **Plus solide** : audit de l'application entière (onze défauts nés de l'empilement des lots) et restes d'écran du lot 9b ; `docs/revues/audit-27-12.md`, revue : `docs/revues/lot-16.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -133,7 +134,8 @@ Dettes notées au fil des lots :
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
 - Revue du lot 9c : au clavier des accords, la consigne est sous l’écran à 360 × 640.
 
-- Revue du lot 9b : à 320 × 568, 568 × 320, 640 × 501 et 1024 × 600, « Écouter » et « Le suivant » sont en partie sous l’écran ; sur tablette, les ronds gardent la taille du téléphone ; téléphone couché avec micro, la note entendue est sous l’écran ; « Au début » apparaît sous l’écran.
+- Restes du lot 9b : corrigés au lot 16, sauf « Écouter » au micro sur un téléphone couché, sous l'écran (la note entendue passe avant).
+- Revue du lot 16 : quand le navigateur refuse de garder, les couleurs du piano, les étoiles et les séances sont perdues à la fermeture sans que l'écran le dise ; contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
 Tout ce qui était noté ici est devenu une issue :
 

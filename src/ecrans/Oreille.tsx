@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
 import { couleur, nom, rang } from '../core/notes'
 import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
+import { lireLa } from '../core/reglages'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -17,10 +19,6 @@ const ANIMAL: Record<Voix, { dessin: string; nom: string; voix: string }> = {
  * derrière une autre ; `auRetrait` remet alors le jeu dans un état d'où l'enfant peut repartir.
  */
 function useMinuteurs(auRetrait: () => void) {
-  const retrait = useRef(auRetrait)
-  useEffect(() => {
-    retrait.current = auRetrait
-  })
   const liste = useRef<number[]>([])
   const vider = useCallback(() => {
     liste.current.forEach((m) => window.clearTimeout(m))
@@ -29,25 +27,18 @@ function useMinuteurs(auRetrait: () => void) {
   const dans = useCallback((ms: number, quoi: () => void) => {
     liste.current.push(window.setTimeout(quoi, ms))
   }, [])
-  useEffect(() => {
-    const cacher = () => {
-      if (!document.hidden) return
-      vider()
-      couperLeSon()
-      retrait.current()
-    }
-    document.addEventListener('visibilitychange', cacher)
-    return () => {
-      document.removeEventListener('visibilitychange', cacher)
-      vider()
-      couperLeSon()
-    }
-  }, [vider])
+  useSilenceEnPartant(() => {
+    vider()
+    auRetrait()
+  })
+  useEffect(() => vider, [vider])
   return { dans, vider }
 }
 
+/** Les jeux sonnent au diapason des autres écrans, même quand la guitare est accordée sur le clavier. */
 function fanfare() {
-  ;[0, 4, 7].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.4, 'clavier', i * 0.1))
+  const la = lireLa()
+  ;[0, 4, 7].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.4, 'clavier', i * 0.1, la))
 }
 
 function Etoiles({ nombre }: { nombre: number }) {
@@ -101,7 +92,7 @@ function GraveOuAigu() {
   /** Une seule voix à la fois : deux notes mêlées fausseraient l'écoute. */
   const chanter = (midi: number) => {
     couperLeSon()
-    jouerNote(midi, 1.3, 'corde')
+    jouerNote(midi, 1.3, 'corde', 0, lireLa())
   }
   const poser = (niveau: number) => {
     const nouvelle = question(niveau, Math.random, passees.current)
@@ -198,7 +189,7 @@ function Echo() {
     notes.forEach((midi, i) => {
       dans(apres + i * 800, () => {
         setMontree(midi)
-        jouerNote(midi, 0.7, 'clavier')
+        jouerNote(midi, 0.7, 'clavier', 0, lireLa())
       })
       dans(apres + i * 800 + 600, () => setMontree(null))
     })
@@ -213,7 +204,7 @@ function Echo() {
   }
 
   const toucher = (midi: number) => {
-    jouerNote(midi, 0.7, 'clavier')
+    jouerNote(midi, 0.7, 'clavier', 0, lireLa())
     if (suite === null || !aLui) return
     const resultat = toucherEcho(suite, position, midi)
     if (resultat === 'bonne') return setPosition((p) => p + 1)

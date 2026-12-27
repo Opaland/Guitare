@@ -6,10 +6,14 @@ let contexte: AudioContext | undefined
 /** Les notes en cours ou programmées, pour pouvoir tout couper d'un coup. */
 const enCours = new Set<{ sortie: GainNode; oscillateurs: OscillatorNode[] }>()
 
+/** Vrai quand une mise en pause est demandée : l'état du contexte met un instant à le dire. */
+let auRepos = false
+
 function ctx(): AudioContext {
   contexte ??= new AudioContext()
   // « suspended », ou « interrupted » sur iPhone après un appel ou un écran verrouillé.
-  if (aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
+  if (auRepos || aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
+  auRepos = false
   return contexte
 }
 
@@ -77,7 +81,10 @@ export function couperLeSon(): void {
   enCours.clear()
 }
 
-/** Nombre de notes en cours ou programmées (pour les tests). */
-export function notesEnCours(): number {
-  return enCours.size
+/** On quitte l'écran, ou l'application est cachée : plus un son, et le contexte audio en pause (règle 5). */
+export function reposer(): void {
+  couperLeSon()
+  if (!contexte) return
+  auRepos = true
+  void contexte.suspend().catch(() => undefined)
 }

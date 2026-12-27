@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
+import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { surAppareilApple } from '../composants/Micro'
@@ -10,11 +11,11 @@ import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile } from '../core/progres'
-import { reconnaitreTouche } from '../core/instruments'
+import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
-import { estCouche, lignesVisibles, placePourUneLigne } from '../core/partition'
+import { estCouche, grossissement, lignesVisibles, placePourUneLigne } from '../core/partition'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -46,9 +47,9 @@ function largeurRonde(midi: number, temps: number): number {
 }
 
 /** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */
-function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288): number {
+function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288, grossi = 1): number {
   const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
-  return Math.min(1, disponible / besoin)
+  return Math.min(grossi, disponible / besoin)
 }
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
@@ -102,6 +103,9 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
           <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
             setRappel(0)
             onJouer(c.midi)
+          }} onClick={(e) => {
+            // Clavier d'ordinateur et lecteur d'écran : un clic sans doigt (comme les touches du clavier).
+            if (e.detail === 0) onJouer(c.midi)
           }}>
             {dessin}
           </button>
@@ -124,7 +128,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const [lecture, setLecture] = useState<number | null>(null)
   const [etoiles, setEtoiles] = useState<number | null>(null)
   const minuteurs = useRef<number[]>([])
-  const ecoute = useEcoute({ hzMin: 60, hzMax: 1400 })
+  const ecoute = useEcoute(morceau.instrument === 'clavier' ? PLAGE_CLAVIER : { hzMin: 60, hzMax: 1400 })
   const { sourdine } = ecoute
   const timbre = morceau.instrument === 'guitare' ? 'corde' : 'clavier'
   const fini = position >= notes.length
@@ -139,6 +143,8 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
     setLecture(null)
   }, [sourdine])
   useEffect(() => arreterLecture, [arreterLecture])
+  // Cachée, l'application se tait : « Écouter » a programmé tout le morceau d'avance.
+  useSilenceEnPartant(arreterLecture)
 
   const avancer = useCallback(() => {
     const p = suivi.current.position
@@ -146,9 +152,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
     if (p >= notes.length) {
       setEtoiles(ajouterEtoile(morceau.id))
       sourdine(1600)
-      ;[0, 4, 7, 12].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.5, 'clavier', 0.25 + i * 0.12))
+      ;[0, 4, 7, 12].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.5, 'clavier', 0.25 + i * 0.12, la))
     }
-  }, [notes.length, morceau.id, sourdine])
+  }, [notes.length, morceau.id, sourdine, la])
 
   // Le vrai instrument : chaque trame du micro fait peut-être avancer.
   useEffect(() => {
@@ -229,10 +235,12 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const premiere = longue ? Math.min(ligneEnCours, morceau.lignes.length - combien) : 0
   const visibles = morceau.lignes.map((_, l) => l).slice(premiere, premiere + combien)
   // Téléphone couché : la partition à gauche, l'instrument à droite (revue du lot 6).
-  const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur)
+  const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
+  const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
+  const echelleDe = (l: number) => echelleDeLigne(morceau.lignes[l]!, place, grossi)
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
-    const echelle = echelleDeLigne(ligne, place)
+    const echelle = echelleDe(l)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
       return <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
@@ -246,12 +254,12 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere}>
           {premiere > 0 && (
-            <div className="ligne partie" aria-hidden="true" style={{ gap: ECART * echelleDeLigne(morceau.lignes[premiere - 1]!, place) }}>
+            <div className="ligne partie" aria-hidden="true" style={{ gap: ECART * echelleDe(premiere - 1) }}>
               {dessiner(premiere - 1)}
             </div>
           )}
           {visibles.map((l) => (
-            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelleDeLigne(morceau.lignes[l]!, place) }}>
+            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelleDe(l) }}>
               {dessiner(l)}
             </div>
           ))}
@@ -356,7 +364,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
-        <p>{direCouleurs(morceau.pourLeParent)}</p>
+        <p>{direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent)}</p>
         {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
           <p className="discret" data-testid="vers-controle">
             Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}

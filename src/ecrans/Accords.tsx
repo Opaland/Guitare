@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
@@ -40,16 +41,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     setRonde(false)
   }, [])
   // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
-  useEffect(() => {
-    const cacher = () => {
-      if (document.hidden) arreter()
-    }
-    document.addEventListener('visibilitychange', cacher)
-    return () => {
-      document.removeEventListener('visibilitychange', cacher)
-      arreter()
-    }
-  }, [arreter])
+  useSilenceEnPartant(arreter)
+  useEffect(() => arreter, [arreter])
 
   const sonner = (id: Accord['id']) => {
     const x = accord(id)

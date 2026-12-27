@@ -289,16 +289,57 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 
 /* Téléphone couché : la partition à gauche, l'instrument et « Écouter » à droite, tout à l'écran
    (revue du lot 6 ; seuil : HAUTEUR_COUCHE dans src/core/partition.ts). */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 620px) {
   .page:has(> .partition) { max-width: none; grid-template-columns: 1fr 1fr; align-items: start; gap: 8px 12px; padding-top: 8px; }
   .page:has(> .partition) > * { grid-column: 1 / -1; }
   .page:has(> .partition) > .partition { grid-column: 1; grid-row: 2 / span 2; }
   .page:has(> .partition) > .clavier, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
   .page:has(> .partition) > .boutons.centre { grid-column: 2; grid-row: 3; }
+  /* Au micro, ce que le parent lit passe avant « Écouter » (revue du lot 9b). */
+  .page:has(> .partition) > .oreille { grid-column: 2; grid-row: 3; padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
+  .page:has(> .partition) > .oreille ~ .boutons.centre { grid-row: 4; }
   .page:has(> .partition) > .bravo { grid-row: 2 / span 2; padding: 10px; gap: 6px; }
   .page:has(> .partition) > .bravo h2 { font-size: 1.6rem; }
 }
-@media (orientation: landscape) and (max-height: 500px) { .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 60px; padding-block: 8px; } }
+@media (orientation: landscape) and (max-height: 620px) { .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 60px; padding-block: 8px; } }
+/* « Écouter » et « Au début » tiennent côte à côte sur un téléphone étroit (revue du lot 9b). */
+@media (max-width: 380px), (orientation: landscape) and (max-height: 620px) {
+  .page:has(> .partition) > .boutons.centre { gap: 8px; }
+  .page:has(> .partition) > .boutons.centre .bouton.grand { flex: 0 1 auto; padding-inline: 16px; font-size: 1.1rem; gap: 6px; }
+}
+/* Écran très court : tout se resserre pour que « Écouter » et « Le suivant » restent visibles. */
+@media (max-height: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 340px) {
+  .page:has(> .partition) { gap: 8px; padding-top: 8px; }
+  .page:has(> .partition) > .partition { padding-block: 12px 8px; gap: 6px; }
+  .page:has(> .partition) .lignes { row-gap: 10px; }
+  .page:has(> .partition) .ligne.partie { bottom: calc(100% + 10px); }
+  .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
+  .page:has(> .partition) > .clavier:has(button) { height: 168px; }
+  .page:has(> .partition) > .manche:has(button) .fil:not(.muet) { height: 48px; }
+  .page:has(> .partition) > .bravo { padding: 8px; gap: 4px; }
+  .page:has(> .partition) > .bravo .pluie svg { width: 44px; height: 44px; }
+  .page:has(> .partition) > .bravo h2 { font-size: 1.5rem; }
+}
+/* Téléphone droit, au micro : la carte d'écoute se tasse pour laisser « Écouter » à l'écran (revue du lot 16). */
+@media (max-height: 700px) and (orientation: portrait) {
+  .page:has(> .partition):has(> .oreille) { gap: 10px; }
+  .page:has(> .partition) > .oreille { padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
+  .page:has(> .partition) > .clavier:not(:has(button)) { height: 116px; }
+  .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 38px; }
+  .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .page:has(> .partition):has(> .oreille) { gap: 6px; }
+  .page:has(> .partition) > .oreille .onde { display: none; }
+  .page:has(> .partition) > .oreille { grid-template-columns: minmax(0, 1fr); font-size: 0.85rem; }
+  .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 34px; }
+  .page:has(> .partition) > .manche:not(:has(button)) .fil .gommette { width: 30px; }
+}
+@media (max-width: 340px) { .verdict-geste { line-height: 1.35; } }
+/* Très petit téléphone couché : l'instrument prend plus de place que la partition, ses touches font 48 px. */
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 620px) {
+  .page:has(> .partition) { padding-inline: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) 296px; }
+}
 /* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
 :where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
 .liste-morceaux > * { min-width: 0; overflow-wrap: anywhere; }

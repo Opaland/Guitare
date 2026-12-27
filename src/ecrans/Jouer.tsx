@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import { couperLeSon, jouerNote, type Timbre } from '../audio/synthe'
+import { useMemo, useState } from 'react'
+import { useSilenceEnPartant } from '../audio/silence'
+import { jouerNote, type Timbre } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
+import { lireLa } from '../core/reglages'
 import { useFenetre } from '../fenetre'
 
 /**
@@ -13,16 +15,8 @@ export function Jouer() {
   const [jouees, setJouees] = useState(0)
   // Sur un téléphone étroit, sept touches (du Do au Si) : à huit, chacune ferait moins de 48 px (règle 7).
   const blanches = useFenetre().largeur < 400 ? 7 : 8
-  useEffect(() => {
-    const cacher = () => {
-      if (document.hidden) couperLeSon()
-    }
-    document.addEventListener('visibilitychange', cacher)
-    return () => {
-      document.removeEventListener('visibilitychange', cacher)
-      couperLeSon()
-    }
-  }, [])
+  const la = useMemo(lireLa, [])
+  useSilenceEnPartant()
 
   return (
     <Page titre="Jouer librement">
@@ -31,7 +25,7 @@ export function Jouer() {
           blanches={blanches}
           etiquette="Le clavier à l'écran"
           onJouer={(midi) => {
-            jouerNote(midi, 1.4, timbre)
+            jouerNote(midi, 1.4, timbre, 0, la)
             setJouees((n) => n + 1)
           }}
         />

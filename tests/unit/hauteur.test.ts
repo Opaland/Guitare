@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CORDES } from '../../src/core/guitare'
 import { detecterHauteur, Lissage } from '../../src/core/hauteur'
+import { PLAGE_CLAVIER } from '../../src/core/instruments'
 import { ecartEnCents, frequence } from '../../src/core/notes'
 import { bruit, son } from '../sons'
 
@@ -17,6 +18,16 @@ describe('détecteur de hauteur', () => {
         const h = entendre(frequence(corde.midi), fe)
         expect(h, `corde ${corde.numero}`).not.toBeNull()
         expect(Math.abs(ecartEnCents(h!.hz, corde.midi)), `corde ${corde.numero}`).toBeLessThan(2)
+      }
+    })
+  }
+
+  for (const fe of [44100, 48000]) {
+    it(`au clavier, entend toute note de 60 à 2 000 Hz, sans trou, à ${fe} Hz (audit du 27/12)`, () => {
+      for (let hz = 65; hz <= 2000; hz *= 2 ** (1 / 24)) {
+        const h = detecterHauteur(son({ hz, secondes: 0.2, frequenceEchantillonnage: fe }).subarray(1000, 1000 + TAILLE), fe, PLAGE_CLAVIER)
+        expect(h, `${hz.toFixed(0)} Hz`).not.toBeNull()
+        expect(Math.abs(1200 * Math.log2(h!.hz / hz)), `${hz.toFixed(0)} Hz`).toBeLessThan(15)
       }
     })
   }

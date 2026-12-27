@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.14.0] — 2026-12-27 — Plus solide
+
+- L'application s'ouvre même si le navigateur interdit de garder des réglages. Dans ce cas, un clavier appris ou une guitare notée comme jouet tient jusqu'à la fermeture, et l'écran le dit.
+- Contrôle du clavier : une notification ou un écran verrouillé ne fait plus perdre les touches déjà faites, ni le bilan.
+- « Écouter » se tait quand vous passez à une autre application.
+- Un clavier très aigu, appris au contrôle, est maintenant entendu en entier dans les morceaux.
+- Après un nouveau contrôle du clavier, la guitare revient à l'accord normal ; touchez à nouveau le bouton pour l'accorder sur le clavier.
+- L'accordeur : chaque fois qu'il dit de tendre une corde, il dit aussi quand s'arrêter.
+- Petits téléphones, téléphone couché et petites tablettes : « Écouter », « Au début » et « Le suivant » restent à l'écran. Sur une grande tablette tenue droite, les ronds sont plus gros.
+
 ## [0.13.0] — 2026-12-27 — Quatre morceaux de plus
 
 - Au clavier : l'« Ode à la joie », le refrain de « Vive le vent », « À la claire fontaine » et « J'ai du bon tabac ». Cinq touches au plus, du Do au Sol.
