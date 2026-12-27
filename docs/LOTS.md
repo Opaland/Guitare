@@ -36,7 +36,7 @@ suivant ; le reste est noté ici.
 | 23 | **L'essentiel d'abord** : coin des parents plié, aide du micro en gestes numérotés ; revue : `docs/revues/lot-23.md` | livré |
 | 24 | **Choisir sa séance** : le matériel dans la liste, et le concert enchaîne les morceaux ; revue : `docs/revues/lot-24.md` | livré |
 | 25 | **La première semaine, sans accroc** : audit de bout en bout, un blocage et sept phrases corrigés ; revue : `docs/revues/lot-25.md` | livré |
-| 26 | Gênants de la revue de clôture : issue du morceau de guitare au micro, texte agrandi sur les jeux d'oreille et la ronde, touches à 320 px — issues #89 à #92 ; revue : `docs/revues/cloture-27-12.md` | à faire |
+| 26 | **Même en gros caractères** : les quatre trouvailles de la revue de clôture — issues #89 à #92 (tailles XS, M, S, XS) ; revue : `docs/revues/lot-26.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -145,6 +145,10 @@ Dettes notées au fil des lots :
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
 - Revue du lot 16 : contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
+- Lot 26, limite de #92 : à 320 px, sept touches ne peuvent pas faire 48 px de
+  large (il en faudrait 336) ; elles en font 45, bord à bord. La règle 7 vaut à
+  partir de 360 px.
+
 Tout ce qui était noté ici est devenu une issue :
 
 - « Hz » et « centièmes » au piano → #35 ; deux touches sans silence → #36.
@@ -167,3 +171,10 @@ Tout ce qui était noté ici est devenu une issue :
 Écarté par l'étude, sans issue : `AudioWorklet`, détection par réseau de
 neurones, morceaux verrouillés. Changer nos couleurs pour le code
 Boomwhackers est une décision de Cédric (`docs/ETUDE_26_12.md`, partie 5).
+
+## Tailles et quota (demande de Cédric du 27/12/2026)
+
+Chaque issue porte `taille-XS` (un fichier, quelques lignes), `taille-S` (un
+écran), `taille-M` (plusieurs écrans ou plusieurs tailles à mesurer) ou
+`taille-L` (détecteur, audio, fonction nouvelle, données). Un passage quotidien
+prend au plus 1 L, 2 M, 4 S et 8 XS.

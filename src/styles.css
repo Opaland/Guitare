@@ -455,3 +455,16 @@ body { overflow-wrap: anywhere; }
 .champ input { font: inherit; min-height: 48px; padding: 8px 12px; border: 2px solid var(--encre-douce); border-radius: 12px; background: #fff; color: inherit; width: 100%; min-width: 0; }
 .liens-essai { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
 .liens-essai a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
+
+/* —— Lot 26 : à 320 px, sept touches vont d'un bord à l'autre (#92) —— */
+@media (max-width: 340px) { .clavier-large { margin: 0 -16px; } }
+/* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .page:has(.ronde-magique) > * { grid-column: 1 / -1; }
+  .page:has(.ronde-magique) > .entete { grid-row: 1; }
+  .page:has(.ronde-magique) > section[aria-labelledby='t-ronde'] { grid-column: 1; grid-row: 2; }
+  .page:has(.ronde-magique) > .clavier-large, .page:has(.ronde-magique) > .centre-diagramme { grid-column: 2; grid-row: 2; margin: 0; }
+  .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] { padding-inline: 10px; }
+}

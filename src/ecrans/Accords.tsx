@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
@@ -29,8 +29,15 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const la = useMemo(lireLa, [])
   const [qui, setQui] = useState<Qui>('enfant')
   const [ronde, setRonde] = useState(false)
+  /**
+   * Quand glisser ne suffit pas à montrer le dessin sous les accords (texte agrandi), il passe devant les
+   * choix, et y reste : rien ne saute sous le doigt quand la ronde s'arrête.
+   */
+  const [dessinDevant, setDessinDevant] = useState(false)
   const [battement, setBattement] = useState(0)
   const minuteur = useRef<number | null>(null)
+  const instrumentALEcran = useRef<HTMLDivElement>(null)
+  const accordsALEcran = useRef<HTMLDivElement>(null)
   const a = accord(choisi)
   const teinte = couleur(a.fondamentale)
 
@@ -43,6 +50,20 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
   useSilenceEnPartant(arreter)
   useEffect(() => arreter, [arreter])
+  // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
+  useLayoutEffect(() => {
+    if (!ronde) return
+    const dessin = instrumentALEcran.current?.querySelector('.clavier, .diagramme')
+    const accords = accordsALEcran.current
+    if (!dessin || !accords) return
+    const bas = dessin.getBoundingClientRect().bottom
+    const haut = accords.getBoundingClientRect().top - 8
+    // Les choix ne cèdent leur place que si les accords et le dessin ne tiennent pas ensemble autrement.
+    if (!dessinDevant && bas - haut > window.innerHeight) return setDessinDevant(true)
+    // Jamais au point de cacher les accords, quitte à remonter : « Stop » et l'accord en cours restent à l'écran.
+    const pas = Math.min(Math.max(bas - window.innerHeight, 0), haut)
+    if (pas !== 0) window.scrollBy(0, pas)
+  }, [ronde, dessinDevant])
 
   const sonner = (id: Accord['id']) => {
     const x = accord(id)
@@ -77,11 +98,55 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const jouees = notesJouees(a, instrument, qui)
   const doigte = qui === 'enfant' ? a.guitare.facile : a.guitare.complet
 
+  const choix = (
+    <div key="choix" className="choix">
+      <div className="onglets" role="group" aria-label="Instrument">
+        {(['clavier', 'guitare'] as const).map((i) => (
+          <button key={i} className="onglet" aria-pressed={instrument === i} onClick={(e) => {
+            // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
+            if (i !== instrument) {
+              // Arrêter la ronde remet les onglets devant le dessin : la page suit, le bouton reste sous le doigt.
+              const bouton = e.currentTarget
+              const avant = bouton.getBoundingClientRect().top
+              arreter()
+              // Le dessin change de hauteur au-dessus des onglets : la page suit.
+              if (dessinDevant) window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
+            }
+            setInstrument(i)
+          }}>
+            {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
+          </button>
+        ))}
+      </div>
+      <div className="onglets" role="group" aria-label="Qui joue">
+        {(['enfant', 'parent'] as const).map((q) => (
+          <button key={q} className="onglet" aria-pressed={qui === q} onClick={() => setQui(q)}>
+            {q === 'enfant' ? 'Version enfant' : 'Version parent'}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  const dessin =
+    instrument === 'clavier' ? (
+      <div key="dessin" ref={instrumentALEcran} className="clavier-large">
+        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
+      </div>
+    ) : (
+      <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
+        <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
+        <p className="discret">
+          La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
+          seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
+        </p>
+      </div>
+    )
+
   return (
     <Page titre="Accords magiques">
       <section className="carte" aria-labelledby="t-ronde">
         <h2 id="t-ronde">La ronde magique</h2>
-        <div className="ronde-magique" role="group" aria-label="Les quatre accords magiques, dans l'ordre">
+        <div ref={accordsALEcran} className="ronde-magique" role="group" aria-label="Les quatre accords magiques, dans l'ordre">
           {TOUR.map((id) => {
             const x = accord(id)
             const c = couleur(x.fondamentale)
@@ -116,41 +181,9 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         )}
       </section>
 
-      {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5). */}
-      <div className="choix">
-        <div className="onglets" role="group" aria-label="Instrument">
-          {(['clavier', 'guitare'] as const).map((i) => (
-            <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => {
-              // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
-              if (i !== instrument) arreter()
-              setInstrument(i)
-            }}>
-              {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
-            </button>
-          ))}
-        </div>
-        <div className="onglets" role="group" aria-label="Qui joue">
-          {(['enfant', 'parent'] as const).map((q) => (
-            <button key={q} className="onglet" aria-pressed={qui === q} onClick={() => setQui(q)}>
-              {q === 'enfant' ? 'Version enfant' : 'Version parent'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {instrument === 'clavier' ? (
-        <div className="clavier-large">
-        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
-        </div>
-      ) : (
-        <div className="carte centre-diagramme">
-          <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
-          <p className="discret">
-            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
-            seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
-          </p>
-        </div>
-      )}
+      {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
+          Si la place manque pendant la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
+      {dessinDevant ? [dessin, choix] : [choix, dessin]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">
