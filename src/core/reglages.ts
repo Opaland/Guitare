@@ -76,3 +76,25 @@ export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Stora
     /* navigation privée : le clavier n'est pas gardé, les morceaux ne le reconnaîtront pas */
   }
 }
+
+const CLE_GUITARE = 'doremi.guitare'
+
+/** Vrai si le parent a dit que la guitare est un jouet qui ne s'accorde pas : on ne lui demande plus de l'accorder. */
+export function lireGuitareJouet(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): boolean {
+  try {
+    return stockage?.getItem(CLE_GUITARE) === 'jouet'
+  } catch {
+    return false
+  }
+}
+
+/** Rend vrai si le choix a pu être gardé. */
+export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): boolean {
+  try {
+    if (jouet) stockage?.setItem(CLE_GUITARE, 'jouet')
+    else stockage?.removeItem(CLE_GUITARE)
+    return stockage !== undefined
+  } catch {
+    return false
+  }
+}

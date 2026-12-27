@@ -4,7 +4,7 @@ import { Signe } from './Signe'
 interface Props {
   midi: number
   taille?: number
-  /** Sans le nom écrit dedans (pour un enfant, la couleur suffit). */
+  /** Sans le nom écrit dedans : pour un enfant, la couleur et le signe (revue de Noé : la couleur seule ne suffit pas). */
   muette?: boolean
   etat?: 'attente' | 'active' | 'faite'
 }
@@ -19,7 +19,7 @@ export function Pastille({ midi, taille = 56, muette = false, etat }: Props) {
       aria-label={`${nom(midi)}, ${c.nom}`}
       role="img"
     >
-      {!muette && taille >= 40 && <Signe midi={midi} taille={taille * 0.36} />}
+      {muette ? taille >= 28 && <Signe midi={midi} taille={taille * 0.56} /> : taille >= 40 && <Signe midi={midi} taille={taille * 0.36} />}
       {muette ? '' : nom(midi)}
     </span>
   )

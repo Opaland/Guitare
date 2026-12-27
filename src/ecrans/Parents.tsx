@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
 import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance } from '../composants/Page'
 import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
-import { ecrireCouleurs } from '../core/reglages'
+import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
 import { effacerEtoiles } from '../core/progres'
-import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, SEANCES } from '../core/seances'
+import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
@@ -79,8 +79,9 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
         </p>
       </details>
       <p className="discret">
-        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Si votre
-        enfant confond des couleurs proches, dessinez le signe au feutre sur chaque gommette.
+        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Dessinez
+        le signe au feutre sur chaque gommette, même si votre enfant semble bien voir les couleurs : certains confondent le rouge et le
+        vert, ou le bleu et le violet, sans que personne le sache encore.
       </p>
       <p className="discret">
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
@@ -91,7 +92,7 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
-        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
+        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. Là aussi, dessinez sur chaque gommette le signe de sa note.
       </p>
       {depuisLaSeance && (
         <div className="boutons">
@@ -106,6 +107,7 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
 }
 
 function Seances() {
+  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet()), [])
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [derniere, setDerniere] = useState(lireDerniere)
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
@@ -127,10 +129,10 @@ function Seances() {
   // Passé minuit, la séance choisie la veille ne tient plus.
   const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
   const carte = useRef<HTMLElement>(null)
-  const ou = programme(faites, derniere, aujourdhui)
+  const ou = programme(faites, derniere, aujourdhui, SEANCES)
   const toutFait = faites.length === SEANCES.length
-  const duJour = seanceDuJour(faites)
-  const montree = ouverte !== null ? seance(ouverte)! : ou.quoi === 'a-demain' ? null : duJour
+  const duJour = seanceDuJour(faites, SEANCES)
+  const montree = ouverte !== null ? seance(ouverte, SEANCES)! : ou.quoi === 'a-demain' ? null : duJour
   const ouvrir = (numero: number) => {
     setOuverte(numero)
     carte.current?.scrollIntoView({ block: 'start' })

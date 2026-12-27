@@ -79,3 +79,32 @@ police agrandie.
 
 **Critère.** Tout marche sans réseau une fois l'application ouverte, avec
 le texte agrandi, et un refus du micro s'explique en français sans jargon.
+
+## Noé — 5 ans, confond le rouge et le vert
+
+Le cousin, qui joue avec Petit Loup le dimanche. Voit mal la différence
+entre le rouge et le vert, entre le bleu et le violet ; personne ne le lui a
+encore dit. Ne lit pas non plus.
+
+**Critère.** Partout où l'écran de l'enfant désigne une note par sa couleur,
+autre chose la désigne aussi — un signe, une place, un son — et cela suffit
+pour jouer sans se tromper, l'écran passé en gris.
+
+*Hypothèses.* Il ne dira pas qu'il ne voit pas la différence : il tapera au
+hasard, puis s'en ira. Les gommettes du vrai clavier n'ont pas de signe tant
+qu'un parent ne l'a pas dessiné.
+
+## Tonton Marc — a offert les instruments, des jouets
+
+A acheté au rayon jouets un piano à pastilles de couleur et une petite
+guitare en plastique. Ne sait pas qu'ils ne sont pas justes, ni qu'ils ne se
+règlent pas.
+
+**Critère.** Avec un instrument-jouet, faux et qui ne se règle pas, l'enfant
+joue et réussit quand même : l'application ne demande jamais de régler ce qui
+ne se règle pas, ne dit pas « faux » d'un instrument qu'elle n'a pas appris,
+et dit clairement au parent ce que ce jouet permet et ne permet pas.
+
+*Hypothèses.* Il ne lira pas une explication sur les demi-tons. Si l'écran
+dit « Stop ! » ou « Trop grave » sans issue, il rangera la guitare et
+conclura que l'application ne marche pas.

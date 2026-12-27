@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.12.0] — 2026-12-27 — Et si la guitare est un jouet ?
+
+- Accordeur : une guitare-jouet ne s'accorde pas, et l'écran le dit maintenant. Quand au moins trois cordes sonnent très loin de leur note et qu'aucune n'est juste, il propose d'arrêter au lieu de vous faire tendre et détendre sans fin. Un bouton suffit, et on peut revenir en arrière.
+- Une fois la guitare notée comme un jouet : plus rien ne demande de l'accorder. Les séances 3 et 5 deviennent des jeux d'oreille et des morceaux sur les cordes de l'écran, les séances 7 et 8 se font sans la guitare, et les morceaux de guitare se jouent à l'écran.
+- L'écho : après deux erreurs de suite, l'écran joue une suite plus courte. Téléphone couché, les jeux d'oreille tiennent à l'écran.
+- La séance 6 se termine par l'ours et l'oiseau.
+- Liste des morceaux et accueil : les ronds portent aussi le signe des notes, pour un enfant qui confond des couleurs.
+- Coin des parents : dessinez le signe sur chaque gommette dans tous les cas, guitare comprise.
+- Vérifier le piano : un lien mène droit à « Mon piano a déjà ses couleurs ».
+
 ## [0.11.0] — 2026-12-27 — Jouer sans instrument
 
 - « Jouer librement » : l'écran devient un piano de grandes touches de couleur (huit, ou sept sur un petit téléphone). Rien à réussir, votre enfant touche et ça sonne — au son du piano ou de la guitare.

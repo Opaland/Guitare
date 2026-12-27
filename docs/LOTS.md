@@ -22,10 +22,10 @@ suivant ; le reste est noté ici.
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Restent les crochets et permissions de `.claude/settings.json` (issue #41), à décider par Cédric | livré en partie |
 | 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
 | 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
-| 11 bis | **Ma guitare telle qu'elle est** : note réelle de chaque corde, guitare-jouet reconnue comme telle, jamais de « tendez » sur une corde inconnue — attend les mesures de la vraie guitare (issue #45) | à faire |
+| 11 bis | **Et si la guitare est un jouet ?** : l'accordeur propose d'arrêter après trois cordes très loin de leur note, séances, morceaux et accords suivent ; premières trouvailles de Noé et de Tonton Marc : `docs/revues/nouvelles-personas-27-12.md` | livré |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille (l'ours et l'oiseau, l'écho), accueil enfant / parent | livré |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
-| 14 | Nouvelles personas et seconde revue de l'application entière | à faire |
+| 14 | Nouvelles personas (Noé, Tonton Marc) et leur première relecture de l'application entière | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -103,9 +103,16 @@ Dettes notées au fil des lots :
   graves de l'ours (à partir de 110 Hz) ne sont pas essayées sur la petite
   enceinte d'un vrai téléphone (#43). Les animaux sont des émojis : leur dessin
   change d'un appareil à l'autre. Les étoiles des jeux ne sont pas gardées
-  d'une visite à l'autre, et aucune séance ne mène encore à ces jeux.
+  d'une visite à l'autre.
   Plusieurs notes ensemble peuvent saturer (calculé, pas écouté) ; à 320 px,
   les touches du jeu libre font 44 px.
+- Lot 11 bis : « note réelle de chaque corde » n'est pas fait — apprendre une
+  guitare corde par corde attend les mesures de la vraie (#45). Les seuils de
+  l'alerte « jouet » (trois cordes, 250 centièmes, 600 ms) sont choisis, pas
+  mesurés ; une vraie guitare aux cordes neuves la déclenche aussi, d'où une
+  proposition et jamais une décision. Une séance cochée en version « jouet »
+  le reste si l'on revient à une vraie guitare. « Tout remettre à zéro »
+  garde ce réglage, comme le clavier appris.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

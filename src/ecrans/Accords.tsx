@@ -6,7 +6,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
 import { couleur, nom, rang } from '../core/notes'
-import { lireLa } from '../core/reglages'
+import { lireGuitareJouet, lireLa } from '../core/reglages'
 
 type Instrument = 'clavier' | 'guitare'
 type Qui = 'enfant' | 'parent'
@@ -157,6 +157,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
             seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
           </p>
         </div>
+      )}
+
+      {instrument === 'guitare' && lireGuitareJouet() && (
+        <p className="discret" data-testid="guitare-jouet">
+          Votre guitare est notée comme un jouet : ces accords n'y sonneront pas comme à l'écran. Pour jouer ensemble, prenez le clavier.
+        </p>
       )}
 
       <section className="carte chef" aria-live="polite" data-testid="chef">

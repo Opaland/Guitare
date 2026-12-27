@@ -9,7 +9,7 @@ import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/
 import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
-import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier } from '../core/reglages'
+import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier, lireGuitareJouet } from '../core/reglages'
 import { lien } from '../route'
 
 /** Temps pendant lequel une note doit tenir pour être retenue. */
@@ -135,7 +135,7 @@ function Controle({ hz }: { hz: number | null }) {
     attendSilence.current = hz === null ? null : rang(noteLaPlusProche(hz).midi)
   }
 
-  const resultat = useMemo(() => (fini ? bilan(mesures) : null), [fini, mesures])
+  const resultat = useMemo(() => (fini ? bilan(mesures, undefined, lireGuitareJouet()) : null), [fini, mesures])
   const laDuClavier = resultat ? laDecale(resultat.moyenne) : LA_REFERENCE
 
   // Un nouveau contrôle remplace l'ancien : si le clavier n'est plus « décalé »,
@@ -212,9 +212,11 @@ function Controle({ hz }: { hz: number | null }) {
         <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan">
           <h2>{resultat.titre}</h2>
           {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
-          {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && <p>{resultat.explication}</p>}
+          {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && (
+            <p>{resultat.explication}</p>
+          )}
           <div className="boutons">
-            {resultat.diagnostic === 'decale' && laValide(laDuClavier) && accordeSur === null && (
+            {resultat.diagnostic === 'decale' && !lireGuitareJouet() && laValide(laDuClavier) && accordeSur === null && (
               <button
                 className="bouton"
                 onClick={() => {
@@ -334,6 +336,10 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
                 : 'L’écran vous demande les sept touches blanches, de Do à Si, puis vous dit si le clavier est juste, décalé, ou décalé d’une touche (un réglage « Transpose », ou un piano-jouet).'}
             </p>
             <p className="discret">Montez le volume du clavier à moitié et posez le téléphone devant le haut-parleur.</p>
+            <p className="discret">
+              Votre piano porte déjà des pastilles de couleur ? <a href={lien('parents/gommettes')}>Montrez-les à l'application</a>, inutile
+              de coller par-dessus.
+            </p>
           </section>
         }
       >

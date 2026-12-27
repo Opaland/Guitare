@@ -64,7 +64,7 @@ export interface Bilan {
 }
 
 /** Ce que les touches contrôlées disent du clavier. Il en faut au moins trois. */
-export function bilan(mesures: Mesure[], la?: number): Bilan | null {
+export function bilan(mesures: Mesure[], la?: number, guitareJouet = false): Bilan | null {
   if (mesures.length < 3) return null
   const lectures = mesures.map((m) => lire(m, la))
   const cents = lectures.map((l) => l.cents)
@@ -106,7 +106,7 @@ export function bilan(mesures: Mesure[], la?: number): Bilan | null {
       ...base,
       diagnostic: 'decale',
       titre: `Le clavier est un peu trop ${moyenne > 0 ? 'haut' : 'bas'} partout`,
-      explication: `Toutes les touches sont décalées d'environ ${Math.round(Math.abs(moyenne))} centièmes de demi-ton dans le même sens. Seul, le clavier sonne bien. Pour jouer avec la guitare, accordez la guitare sur le clavier.`,
+      explication: `Toutes les touches sont décalées d'environ ${Math.round(Math.abs(moyenne))} centièmes de demi-ton dans le même sens. Seul, le clavier sonne bien.${guitareJouet ? '' : ' Pour jouer avec la guitare, accordez la guitare sur le clavier.'}`,
     }
   }
   if (cents.some((c) => Math.abs(c) > TOLERANCE_JUSTE)) {
@@ -123,6 +123,6 @@ export function bilan(mesures: Mesure[], la?: number): Bilan | null {
     ...base,
     diagnostic: 'juste',
     titre: 'Votre clavier est juste',
-    explication: 'Les touches contrôlées donnent les bonnes notes. Rien à régler : c’est la guitare qu’il faudra accorder de temps en temps, pas lui.',
+    explication: `Les touches contrôlées donnent les bonnes notes. Rien à régler${guitareJouet ? '.' : ' : c’est la guitare qu’il faudra accorder de temps en temps, pas lui.'}`,
   }
 }

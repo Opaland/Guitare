@@ -1,0 +1,151 @@
+import { expect, test } from './banc'
+import { etatDuFauxMicro, fauxMicro } from './faux-micro'
+
+// Une guitare-jouet : toutes les cordes sonnent à peu près pareil, loin de leur note (revue de Tonton Marc).
+test('guitare-jouet : après trois cordes très loin de leur note, l’écran propose d’arrêter de l’accorder — et tout suit', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 55.35, debut: 0.3, duree: 60 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const issue = page.getByTestId('issue-jouet')
+  // L'issue est toujours là, discrète ; elle ne devient une alerte qu'à la troisième corde.
+  await expect(issue.getByRole('heading')).toHaveText('Une guitare-jouet ?')
+  for (const n of [6, 5]) {
+    await page.getByRole('button', { name: new RegExp(`^Corde ${n},`) }).click()
+    await expect(page.getByTestId('verdict')).toContainText(/Stop !|Une autre corde \?/)
+    // Le verdict doit tenir pour compter : un son qui traîne pendant qu'on change de corde ne suffit pas.
+    await page.waitForTimeout(900)
+  }
+  await expect(issue.getByRole('heading')).toHaveText('Une guitare-jouet ?')
+  await page.getByRole('button', { name: /^Corde 4,/ }).click()
+  await expect(issue.getByRole('heading')).toHaveText('Est-ce une guitare-jouet ?')
+  // La proposition se voit sans faire défiler, là où le parent regarde déjà (revue du lot 11 bis, Tonton Marc).
+  const proposition = page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })
+  await expect(proposition).toBeInViewport({ ratio: 1 })
+  await proposition.click()
+  await expect(issue.getByRole('button')).toBeInViewport({ ratio: 1 })
+  await expect(issue).toContainText('Ne forcez pas, une corde peut casser')
+
+  await issue.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
+  const note = page.getByTestId('guitare-jouet')
+  // Le « Stop ! » qu'on venait de lire ne se perd pas (règle 4).
+  await expect(note).toContainText('Détendez-la d\'abord, doucement')
+  await expect(note).toContainText('L\'application ne vous demandera plus de tendre ses cordes')
+  // Plus d'accordeur à l'écran, et le micro est rendu.
+  await expect(page.getByTestId('verdict')).toHaveCount(0)
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+  await expect(note.getByRole('link', { name: 'Les jeux d\'oreille' })).toHaveAttribute('href', '#/oreille')
+
+  // Un morceau de guitare ne propose plus la vraie guitare.
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  await expect(page.getByTestId('guitare-jouet')).toContainText('se joue sur les cordes de l\'écran')
+  await expect(page.getByRole('button', { name: 'Jouer sur la vraie guitare' })).toHaveCount(0)
+
+  await expect(page.getByText(/sur le vrai instrument/)).toHaveCount(0)
+  // L'accueil n'invite plus à l'accorder.
+  await page.goto('./')
+  const outil = page.getByRole('navigation', { name: /Pour les parents/ }).getByRole('link', { name: /guitare/i })
+  await expect(outil).toContainText('On ne l’accorde pas')
+
+  // Les accords à la guitare préviennent, le clavier non.
+  await page.goto('./#/accords/do/guitare')
+  await expect(page.getByTestId('guitare-jouet')).toContainText('n\'y sonneront pas comme à l\'écran')
+  await page.goto('./#/accords/do/clavier')
+  await expect(page.getByTestId('guitare-jouet')).toHaveCount(0)
+
+  // La séance 3 ne demande plus d'accorder : elle mène à l'ours et l'oiseau.
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2]'))
+  await page.goto('./#/parents')
+  const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
+  await expect(seance).toContainText('n° 3 sur 8')
+  await expect(seance).toContainText('on ne l’accorde pas')
+  await expect(seance.getByRole('link', { name: 'Accorder la guitare' })).toHaveCount(0)
+  await expect(seance.getByRole('link', { name: 'Ouvrir « L’ours et l’oiseau »' })).toHaveAttribute('href', '#/oreille')
+
+  // Et on peut revenir en arrière : c'était une vraie guitare.
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
+  await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBeNull()
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  await expect(page.getByRole('button', { name: 'Jouer sur la vraie guitare' })).toBeVisible()
+})
+
+test('une vraie guitare qu’on accorde normalement ne déclenche pas l’alerte « jouet »', async ({ page }) => {
+  // Corde 6 un peu basse, corde 5 juste : rien de « très loin ».
+  await fauxMicro(page, [{ midi: 39.7, debut: 0.3, duree: 3 }, { midi: 45, debut: 4.5, duree: 4 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Trop grave', { timeout: 6000 })
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Juste', { timeout: 8000 })
+  await expect(page.getByTestId('issue-jouet').getByRole('heading')).toHaveText('Une guitare-jouet ?')
+})
+
+test('vérifier le piano : le chemin vers « mon piano a déjà ses couleurs » est dit avant d’ouvrir le micro', async ({ page }) => {
+  await page.goto('./#/piano')
+  await expect(page.getByRole('link', { name: 'Montrez-les à l\'application' })).toHaveAttribute('href', '#/parents/gommettes')
+})
+
+test('guitare-jouet : un clavier un peu haut ne demande pas d’accorder la guitare dessus', async ({ page }) => {
+  test.setTimeout(60_000)
+  const gamme = [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi: midi + 0.3, debut: 0.3 + i * 1.6, duree: 1 }))
+  await fauxMicro(page, gamme)
+  await page.goto('./')
+  await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const bilan = page.getByTestId('bilan')
+  await expect(bilan).toContainText('un peu trop haut partout', { timeout: 20_000 })
+  await expect(bilan).toContainText('Seul, le clavier sonne bien.')
+  await expect(bilan).not.toContainText(/accordez la guitare/i)
+  await expect(bilan.getByRole('button', { name: /Accorder la guitare/ })).toHaveCount(0)
+})
+
+test('guitare-jouet en navigation privée : l’écran dit que le choix ne sera pas gardé', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 55.35, debut: 0.3, duree: 20 }])
+  await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('refusé') } })
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
+  await expect(page.getByRole('alert')).toContainText('il faudra le redire à la prochaine ouverture')
+})
+
+test('guitare-jouet : on peut le dire sans micro — avant d’écouter, et quand il est refusé (revue du lot 11 bis)', async ({ page }) => {
+  await page.addInitScript(() => {
+    MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('refusé', 'NotAllowedError'))
+  })
+  await page.goto('./#/guitare')
+  const bouton = page.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' })
+  await expect(bouton).toBeVisible()
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible()
+  await bouton.click()
+  await expect(page.getByTestId('guitare-jouet')).toBeVisible()
+})
+
+test('une corde juste suffit : trois autres très loin ne font pas parler de jouet', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 45, debut: 0.3, duree: 4 }, { midi: 55.35, debut: 5, duree: 60 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  await expect(page.locator('.corde-etat', { hasText: '✓' })).toHaveCount(1, { timeout: 5000 })
+  for (const n of [6, 4, 1]) {
+    await page.getByRole('button', { name: new RegExp(`^Corde ${n},`) }).click()
+    await expect(page.getByTestId('verdict')).toContainText(/j'entends (plutôt )?la (corde )?3/i, { timeout: 8000 })
+    await page.waitForTimeout(900)
+  }
+  await expect(page.getByTestId('issue-jouet').getByRole('heading')).toHaveText('Une guitare-jouet ?')
+})
+
+test('trois sons brefs, très loin de la note, ne suffisent pas à parler de jouet', async ({ page }) => {
+  await fauxMicro(page, [6, 5, 4].map((_, i) => ({ midi: 55.35, debut: 1 + i * 3, duree: 0.4 })))
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  for (const n of [6, 5, 4]) {
+    await page.getByRole('button', { name: new RegExp(`^Corde ${n},`) }).click()
+    // Le verdict est bien rendu, mais il ne dure pas.
+    await expect(page.getByTestId('verdict')).toContainText(/j'entends (plutôt )?la (corde )?3/i, { timeout: 5000 })
+    await page.waitForTimeout(700)
+  }
+  await expect(page.getByTestId('issue-jouet').getByRole('heading')).toHaveText('Une guitare-jouet ?')
+})

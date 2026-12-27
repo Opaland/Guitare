@@ -1,6 +1,7 @@
 import { ACCORDS } from './core/accords'
 import { morceau } from './core/morceaux'
-import { lireDerniere, lireSeancesFaites, programme } from './core/seances'
+import { lireDerniere, lireSeancesFaites, programme, seancesPour } from './core/seances'
+import { lireGuitareJouet } from './core/reglages'
 import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
@@ -27,6 +28,9 @@ const OUTILS: Tuile[] = [
   { route: 'piano', titre: 'Vérifier le piano', sousTitre: 'Est-il juste ?', dessin: 'piano', teinte: '#cfe3ff' },
 ]
 
+/** La guitare est un jouet : on ne propose plus de l'accorder, mais l'écran reste là pour changer d'avis. */
+const OUTIL_JOUET: Partial<Tuile> = { titre: 'La guitare-jouet', sousTitre: 'On ne l’accorde pas' }
+
 export function App() {
   const route = useRoute()
   const aujourdhui = useJour()
@@ -45,5 +49,7 @@ export function App() {
     return m ? <Morceau key={m.id} morceau={m} /> : <Morceaux />
   }
   if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
-  return <Accueil tuiles={TUILES} outils={OUTILS} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui)} />
+  const jouet = lireGuitareJouet()
+  const outils = jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS
+  return <Accueil tuiles={TUILES} outils={outils} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet))} />
 }

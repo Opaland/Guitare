@@ -252,7 +252,16 @@ button.onglet { font-weight: 700; }
 .page:has(> .partition) > .clavier:not(:has(button)) .touche:not(.en-avant),
 .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
 /* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
-p a:not(.bouton) { display: inline-flex; align-items: center; min-height: 48px; font-weight: 800; }
+p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13px; font-weight: 800; }
+/* Jeux d'oreille, téléphone couché : le bouton à gauche, ce qu'on touche à droite, tout à l'écran (revue du lot 12). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(.jeu-oreille) { max-width: none; gap: 8px; padding-top: 8px; }
+  .jeu-oreille { grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; }
+  .jeu-oreille .clavier-large, .jeu-oreille .animaux { grid-column: 2; grid-row: 1 / span 2; }
+  .jeu-oreille .clavier:has(button) { height: min(48vh, 190px); }
+  .jeu-oreille .animal { min-height: min(46vh, 150px); font-size: 4rem; }
+  .jeu-oreille .rang-etoiles { grid-column: 1; max-width: 120px; }
+}
 button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 /* —— Pour les curieux : les chiffres, rangés —— */
 .curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }

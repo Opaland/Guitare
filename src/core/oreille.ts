@@ -88,6 +88,11 @@ export function suiteEcho(manche: number, hasard: Hasard): number[] {
   return Array.from({ length: longueurEcho(manche) }, () => tirer(TOUCHES_ECHO, hasard))
 }
 
+/** Deux erreurs de suite sur la même suite : on enlève la dernière note, sans rien dire. Jamais moins d'une. */
+export function raccourcir(suite: readonly number[]): number[] {
+  return suite.slice(0, Math.max(1, suite.length - 1))
+}
+
 export type Toucher = 'bonne' | 'finie' | 'fausse'
 
 /** Où en est l'enfant dans la suite : `position` notes déjà rejouées. */

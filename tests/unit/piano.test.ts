@@ -73,6 +73,16 @@ describe('bilan du clavier', () => {
   })
 })
 
+describe('avec une guitare-jouet (revue du lot 11 bis)', () => {
+  it('aucun bilan ne parle d’accorder la guitare ; avec une vraie guitare, si', () => {
+    for (const decalage of [0, 0.3]) {
+      const mesures = clavier(() => decalage)
+      expect(bilan(mesures, undefined, true)!.explication, `${decalage}`).not.toMatch(/guitare/)
+      expect(bilan(mesures)!.explication, `${decalage}`).toMatch(/guitare/)
+    }
+  })
+})
+
 describe('accorder la guitare sur le clavier', () => {
   const faux = () => {
     const m = new Map<string, string>()

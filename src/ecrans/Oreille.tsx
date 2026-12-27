@@ -3,7 +3,7 @@ import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
 import { couleur, nom, rang } from '../core/notes'
-import { apresReponse, DEBUT, NIVEAUX, question, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
+import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -178,6 +178,7 @@ function Echo() {
   const [montree, setMontree] = useState<number | null>(null)
   const [aLui, setALui] = useState(false)
   const [etoiles, setEtoiles] = useState(0)
+  const erreurs = useRef(0)
   /** La suite est réussie : l'écran prépare la manche suivante, réécouter l'annulerait. */
   const [gagne, setGagne] = useState(false)
   const { dans, vider } = useMinuteurs(() => {
@@ -205,6 +206,7 @@ function Echo() {
   }
   const lancer = (numero: number) => {
     const nouvelle = suiteEcho(numero, Math.random)
+    erreurs.current = 0
     setManche(numero)
     setSuite(nouvelle)
     montrer(nouvelle, 300)
@@ -215,7 +217,15 @@ function Echo() {
     if (suite === null || !aLui) return
     const resultat = toucherEcho(suite, position, midi)
     if (resultat === 'bonne') return setPosition((p) => p + 1)
-    if (resultat === 'fausse') return montrer(suite, 900)
+    if (resultat === 'fausse') {
+      erreurs.current++
+      if (erreurs.current < 2) return montrer(suite, 900)
+      // Il cale : une suite plus courte, pour finir sur une réussite (revue du lot 12, Claire).
+      erreurs.current = 0
+      const courte = raccourcir(suite)
+      setSuite(courte)
+      return montrer(courte, 900)
+    }
     setEtoiles((n) => n + 1)
     setALui(false)
     setGagne(true)
@@ -230,7 +240,7 @@ function Echo() {
         <div className="tour" data-tour={suite === null ? 'avant' : aLui ? 'enfant' : 'ecran'}>
           <Lecture premier={suite === null} oreille={aLui} inactif={gagne} onClick={() => (suite === null ? lancer(manche) : montrer(suite))} />
           <span className={`a-toi${aLui ? ' oui' : ''}`} aria-hidden="true">
-            👉
+            👇
           </span>
         </div>
         <div className="clavier-large">
@@ -251,7 +261,7 @@ function Echo() {
         </p>
         <p className="discret">
           L'écran joue et allume une touche, puis deux, puis trois, jusqu'à quatre ; quand le doigt apparaît, c'est à lui. S'il se trompe, l'écran rejoue
-          simplement la suite. Le bouton fait réécouter autant qu'il veut.
+          simplement la suite, puis une plus courte. Le bouton fait réécouter autant qu'il veut.
         </p>
       </section>
     </>
@@ -266,7 +276,7 @@ export function Oreille({ jeu }: { jeu: 'voix' | 'echo' }) {
           <span aria-hidden="true">🐻 🐦</span> L'ours et l'oiseau
         </a>
         <a className="onglet" href={lien('oreille/echo')} aria-current={jeu === 'echo' ? 'page' : undefined}>
-          <span aria-hidden="true">👂 👉</span> L'écho
+          <span aria-hidden="true">👂 👇</span> L'écho
         </a>
       </nav>
       {jeu === 'voix' ? <GraveOuAigu /> : <Echo />}

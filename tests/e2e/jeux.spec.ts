@@ -1,6 +1,35 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 
+interface Son { hz: number; forme: string }
+
+/** Écoute les notes qui partent, et celles qu'on coupe : c'est le son qu'on veut prouver, pas l'image. */
+async function ecouterLesNotes(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sons: { hz: number; forme: string }[]; coupures: number }
+    w.sons = []
+    w.coupures = 0
+    const partir = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) {
+      w.sons.push({ hz: this.frequency.value, forme: this.type })
+      return partir.apply(this, args)
+    }
+    const couper = OscillatorNode.prototype.stop
+    OscillatorNode.prototype.stop = function (...args) {
+      if (args.length === 0) w.coupures++
+      return couper.apply(this, args)
+    }
+  })
+  const sons = () => page.evaluate(() => (window as unknown as { sons: Son[] }).sons)
+  return {
+    departs: async () => (await sons()).length,
+    /** Une note = trois partiels ; le premier est sa hauteur. */
+    notes: async () => (await sons()).filter((_, i) => i % 3 === 0),
+    coupures: () => page.evaluate(() => (window as unknown as { coupures: number }).coupures),
+  }
+}
+const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440))
+
 test('accueil : quatre jeux pour l’enfant, deux outils pour le parent, tout à portée sur un petit téléphone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./')
@@ -153,20 +182,6 @@ test('l’écho : l’écran joue une note, l’enfant la rejoue ; la suite s’
   await expect(page.getByTestId('etoiles')).toHaveAccessibleName('2 étoiles')
 })
 
-/** Compte les notes qui partent : c'est le son qu'on veut prouver, pas l'image. */
-async function compterLesNotes(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { departs: number }
-    w.departs = 0
-    const vrai = OscillatorNode.prototype.start
-    OscillatorNode.prototype.start = function (...args) {
-      w.departs++
-      return vrai.apply(this, args)
-    }
-  })
-  return () => page.evaluate(() => (window as unknown as { departs: number }).departs)
-}
-
 /** L'application passe derrière une autre, ou revient. */
 const cacher = (page: Page, cachee: boolean) =>
   page.evaluate((c) => {
@@ -175,7 +190,7 @@ const cacher = (page: Page, cachee: boolean) =>
   }, cachee)
 
 test('quitter l’écho pendant qu’il joue : plus aucune note ne part', async ({ page }) => {
-  const departs = await compterLesNotes(page)
+  const { departs } = await ecouterLesNotes(page)
   await page.goto('./#/oreille/echo')
   await page.getByRole('button', { name: 'Commencer : écouter' }).click()
   // La première note part 300 ms plus tard : on est déjà revenu à l'accueil.
@@ -187,7 +202,7 @@ test('quitter l’écho pendant qu’il joue : plus aucune note ne part', async 
 })
 
 test('l’application passe derrière une autre : les jeux d’oreille se taisent, et l’enfant peut repartir (relecture adverse du lot 12)', async ({ page }) => {
-  const departs = await compterLesNotes(page)
+  const { departs } = await ecouterLesNotes(page)
   // L'écho, au milieu de ce qu'il joue.
   await page.goto('./#/oreille/echo')
   await page.getByRole('button', { name: 'Commencer : écouter' }).click()
@@ -232,7 +247,7 @@ test('l’écho : réécouter juste après avoir réussi n’annule pas la manch
 })
 
 test('l’ours et l’oiseau : des touchers rapides ne font pas sonner la question par-dessus la fanfare (relecture adverse du lot 12)', async ({ page }) => {
-  const departs = await compterLesNotes(page)
+  const { departs } = await ecouterLesNotes(page)
   await page.goto('./#/oreille')
   await page.getByRole('button', { name: 'Commencer : écouter' }).click()
   const reponse = page.getByTestId('reponse')
@@ -249,4 +264,82 @@ test('l’ours et l’oiseau : des touchers rapides ne font pas sonner la questi
   await page.waitForTimeout(900)
   // La fanfare seule : trois notes de trois partiels, aucune question rejouée.
   expect((await departs()) - avant).toBe(9)
+})
+
+test('l’écho : deux erreurs de suite, et la suite raccourcit (revue du lot 12, Claire)', async ({ page }) => {
+  await page.goto('./#/oreille/echo')
+  const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+  const reponse = page.getByTestId('reponse')
+  await page.getByRole('button', { name: 'Commencer : écouter' }).click()
+  await expect(reponse).toContainText('À lui de rejouer', { timeout: 4000 })
+  const note = /(Do|Mi|Sol) \(/.exec(await reponse.innerText())![1]!
+  await clavier.getByRole('button', { name: new RegExp(`^${note},`) }).click()
+  await expect(reponse).toContainText(/À lui de rejouer : .*, .*\./, { timeout: 6000 })
+  // Le Ré n'est jamais dans la suite. Une erreur : la même suite ; deux : une note de moins.
+  await clavier.getByRole('button', { name: /^Ré,/ }).click()
+  await expect(reponse).toContainText('Écoutez')
+  await expect(reponse).toContainText(/À lui de rejouer : .*, .*\./, { timeout: 6000 })
+  await clavier.getByRole('button', { name: /^Ré,/ }).click()
+  await expect(reponse).toContainText('Écoutez')
+  await expect(reponse).toContainText(/À lui de rejouer : [^,]*\./, { timeout: 6000 })
+})
+
+for (const route of ['oreille', 'oreille/echo']) {
+  test(`téléphone couché (640 × 360), ${route} : tout ce qu’on touche se voit en entier (revue du lot 12, Petit Loup)`, async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.goto(`./#/${route}`)
+    for (const b of await page.locator('.jeu-oreille button').all()) await expect(b).toBeInViewport({ ratio: 1 })
+    for (const g of await page.locator('.jeu-oreille .gommette').all()) await expect(g).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640)
+  })
+}
+
+test('jouer librement : chaque touche fait SA note, au son choisi, et tout se tait quand l’application est cachée', async ({ page }) => {
+  const { notes, coupures } = await ecouterLesNotes(page)
+  await page.goto('./#/jouer')
+  const touches = page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button')
+  await touches.nth(0).click()
+  await touches.nth(4).click()
+  await page.getByRole('button', { name: 'Son de guitare' }).click()
+  await touches.nth(2).click()
+  expect((await notes()).map((n) => [midi(n.hz), n.forme])).toEqual([[60, 'sine'], [67, 'sine'], [64, 'triangle']])
+  const avant = await coupures()
+  await cacher(page, true)
+  expect(await coupures()).toBeGreaterThan(avant)
+})
+
+test('l’ours chante grave, l’oiseau chante aigu, et la question est la voix de la bonne réponse', async ({ page }) => {
+  const { notes, coupures } = await ecouterLesNotes(page)
+  await page.goto('./#/oreille')
+  await page.getByRole('button', { name: /^l’ours/ }).click()
+  await page.getByRole('button', { name: /^l’oiseau/ }).click()
+  const [ours, oiseau] = (await notes()).map((n) => midi(n.hz))
+  expect(oiseau! - ours!).toBeGreaterThanOrEqual(12)
+  await page.getByRole('button', { name: 'Commencer : écouter' }).click()
+  const reponse = page.getByTestId('reponse')
+  const milieu = (ours! + oiseau!) / 2
+  for (let i = 0; i < 3; i++) {
+    await expect(reponse).toContainText('La bonne réponse', { timeout: 4000 })
+    const grave = (await reponse.innerText()).includes('l’ours')
+    expect(midi((await notes()).at(-1)!.hz) < milieu, await reponse.innerText()).toBe(grave)
+    if (i < 2) await page.getByRole('button', { name: grave ? /^l’ours/ : /^l’oiseau/ }).click()
+    if (i < 2) await expect(reponse).toContainText('Oui : c’était')
+  }
+  // La question sonne encore : passer à une autre application la coupe.
+  const avant = await coupures()
+  await cacher(page, true)
+  expect(await coupures()).toBeGreaterThan(avant)
+})
+
+test('l’écho joue vraiment la suite qu’il montre', async ({ page }) => {
+  const { notes } = await ecouterLesNotes(page)
+  await page.goto('./#/oreille/echo')
+  await page.getByRole('button', { name: 'Commencer : écouter' }).click()
+  const reponse = page.getByTestId('reponse')
+  await expect(page.locator('.jeu-oreille .en-avant')).toHaveCount(1)
+  const allumee = await page.locator('.jeu-oreille .en-avant').getAttribute('aria-label')
+  await expect(reponse).toContainText('À lui de rejouer', { timeout: 4000 })
+  const nom = /(Do|Mi|Sol) \(/.exec(await reponse.innerText())![1]!
+  expect(allumee).toContain(nom)
+  expect((await notes()).map((n) => midi(n.hz))).toEqual([{ Do: 60, Mi: 64, Sol: 67 }[nom]])
 })

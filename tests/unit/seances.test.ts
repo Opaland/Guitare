@@ -3,9 +3,9 @@ import { morceau, notesDe } from '../../src/core/morceaux'
 import { CORDES } from '../../src/core/guitare'
 import { couleur, direCouleurs } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
-import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES } from '../../src/core/seances'
+import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour } from '../../src/core/seances'
 
-const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare']
+const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare', 'oreille', 'oreille/echo']
 
 describe('les séances de cinq minutes', () => {
   it('le matériel annonce toute gommette de guitare que l’écran montre, à la séance où elle sert (revue globale, Cl2)', () => {
@@ -43,8 +43,40 @@ describe('les séances de cinq minutes', () => {
     }
   })
 
+  it('guitare-jouet : aucune séance ne demande d’accorder ni de jouer sur la vraie guitare, et deux mènent aux jeux d’oreille (revue de Tonton Marc)', () => {
+    const liste = seancesPour(true)
+    expect(liste.map((s) => s.numero)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    for (const s of liste) {
+      expect(s.etapes.length, s.titre).toBeGreaterThanOrEqual(2)
+      expect(s.etapes.length, s.titre).toBeLessThanOrEqual(3)
+      expect(s.materiel.replace('on ne l’accorde pas', ''), s.titre).not.toMatch(/accord/)
+      // La seule guitare dont on parle est le jouet.
+      for (const t of [s.materiel, ...s.etapes.map((e) => e.texte)]) expect(t.replace(/guitare-jouet|n’importe quelle guitare/gi, ''), s.titre).not.toMatch(/guitare|[Tt]endez/)
+      for (const e of s.etapes) {
+        expect(e.route, s.titre).not.toBe('guitare')
+        expect(e.route ?? '', s.titre).not.toMatch(/\/guitare$/)
+        expect(e.texte, s.titre).not.toMatch(/[Aa]ccordez|vraie guitare|chevalet/)
+      }
+    }
+    // La séance 6 finit par l'ours et l'oiseau, avec ou sans vraie guitare.
+    for (const l of [liste, SEANCES]) expect(l[5]!.etapes.at(-1)!.route).toBe('oreille')
+    expect(liste[2]!.etapes.map((e) => e.route)).toContain('oreille')
+    expect(liste[4]!.etapes.map((e) => e.route)).toContain('oreille/echo')
+    // Avec une vraie guitare, rien ne change — et les séances 3, 5, 7 et 8 la demandent bien accordée.
+    expect(seancesPour(false)).toBe(SEANCES)
+    expect(SEANCES.filter((s) => /accordée/.test(s.materiel)).map((s) => s.numero)).toEqual([3, 5, 7, 8])
+    // Le programme suit la liste de la famille : séance 3 à faire, c'est la version sans accordage.
+    const p = programme([1, 2], null, '2026-12-27', liste)
+    expect(p).toMatchObject({ quoi: 'a-faire', seance: { numero: 3 } })
+    expect(p.quoi === 'a-faire' && p.seance.materiel).toMatch(/on ne l’accorde pas/)
+  })
+
+  it('une séance au moins mène aux jeux d’oreille, même avec une vraie guitare', () => {
+    expect(SEANCES.flatMap((s) => s.etapes.map((e) => e.route))).toContain('oreille')
+  })
+
   it('chaque lien mène à un écran ou à un morceau qui existe', () => {
-    for (const s of SEANCES) {
+    for (const s of [...SEANCES, ...seancesPour(true)]) {
       for (const e of s.etapes) {
         if (!e.route) continue
         expect(e.bouton, `${s.titre} : un lien a un bouton`).toBeTruthy()
