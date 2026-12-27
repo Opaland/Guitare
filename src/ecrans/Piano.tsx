@@ -43,8 +43,12 @@ function QuelleNote({ hz }: { hz: number | null }) {
       <>
         <section className="carte note-entendue" aria-live="polite" data-testid="note" style={{ opacity: hz === null ? 0.6 : 1 }}>
           {touche !== null && <Pastille midi={60 + touche} taille={132} />}
-          <p className="note-mot juste">{touche !== null ? `La touche ${NOMS[touche]} de votre clavier` : 'Aucune touche de votre clavier'}</p>
-          <p className="detail">{affichee.toFixed(1).replace('.', ',')} Hz</p>
+          <p className={`note-mot ${touche !== null ? 'juste' : 'decale'}`}>{touche !== null ? `La touche ${NOMS[touche]} de votre clavier` : 'Aucune touche de votre clavier'}</p>
+          {touche === null && <p>Appuyez sur une touche blanche, une seule, et tenez-la. Si rien n'est reconnu, refaites le contrôle.</p>}
+          <details className="curieux">
+            <summary>Pour les curieux</summary>
+            <p>{affichee.toFixed(1).replace('.', ',')} Hz</p>
+          </details>
           <p className="discret">
             Ce clavier a été appris tel qu'il est : je reconnais ses touches, je ne juge plus sa justesse.{' '}
             <a href={lien('piano/controle')}>Refaire le contrôle</a>

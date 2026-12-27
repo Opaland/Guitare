@@ -251,6 +251,8 @@ button.onglet { font-weight: 700; }
 /* Au micro, l'instrument dessiné est une image, pas un instrument : seul ce qui est à jouer reste vif. */
 .page:has(> .partition) > .clavier:not(:has(button)) .touche:not(.en-avant),
 .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
+/* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
+p a:not(.bouton) { display: inline-flex; align-items: center; min-height: 48px; font-weight: 800; }
 button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 /* —— Pour les curieux : les chiffres, rangés —— */
 .curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }
@@ -309,3 +311,40 @@ body { overflow-wrap: anywhere; }
 .bravo .bouton.grand { overflow-wrap: normal; }
 .onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .onglet { min-width: 0; }
+
+/* —— Lot 12 : jouer sans instrument juste —— */
+.outils { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.outil { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 4px 0 rgb(43 33 64 / 0.12); }
+.outil svg { flex: none; width: 34px; height: 34px; }
+.outil span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.outil strong { font-size: 1rem; line-height: 1.15; }
+.outil small { font-size: 0.82rem; line-height: 1.2; opacity: 0.8; }
+
+.jeu-libre .clavier:has(button) { height: min(46vh, 320px); }
+/* Plusieurs doigts à la fois : ils jouent, ils n'agrandissent pas la page. */
+.jeu-libre .clavier { touch-action: none; }
+.deux-sons { display: flex; justify-content: center; gap: 16px; }
+.choix-son { width: 84px; height: 72px; display: grid; place-items: center; border-radius: 20px; border: 3px solid var(--trait); background: var(--carte); color: var(--encre); }
+.choix-son[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
+
+.jeu-oreille { display: grid; gap: 14px; justify-items: center; }
+.jeu-oreille .clavier-large { justify-self: stretch; }
+.bouton.rond { width: 88px; min-height: 88px; padding: 0; border-radius: 50%; }
+.bouton.rond.appelle { animation: onde 1.4s ease-out infinite; }
+.animaux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; justify-self: stretch; }
+.animal { min-height: 150px; border-radius: 28px; border: 3px solid var(--trait); background: var(--carte); font-size: min(5rem, 30vw); line-height: 1; display: grid; place-items: center; box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
+.animal:active { transform: translateY(3px); }
+.animal.bravo { border-color: var(--juste); background: var(--juste-fond); }
+.animal.bravo span { animation: saut 0.5s ease-out; display: block; }
+.animal.montre { border-color: var(--encre); }
+.animal.montre span { animation: gigote 0.5s ease-in-out infinite; display: block; }
+@keyframes gigote { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+.rang-etoiles { min-height: 34px; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
+.tour { display: flex; align-items: center; gap: 18px; min-height: 92px; }
+.a-toi { font-size: 3rem; opacity: 0.15; }
+.a-toi.oui { opacity: 1; animation: appel 1s ease-in-out infinite; }
+.oreille-dessin { font-size: 2.4rem; }
+.onglet span { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .animal span, .a-toi.oui, .bouton.rond.appelle { animation: none; }
+}

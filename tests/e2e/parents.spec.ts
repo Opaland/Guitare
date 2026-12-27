@@ -239,7 +239,10 @@ test('changer une couleur change tout de suite les phrases de la séance, sur la
   const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
   await expect(seance).toContainText('bleu')
   await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await expect(page.getByTestId('recoller')).toHaveCount(0)
   await page.getByRole('button', { name: 'Sol en marron' }).click()
+  // La guitare suit : des gommettes déjà collées ne correspondraient plus (revue du lot 11, Petit Loup).
+  await expect(page.getByTestId('recoller')).toContainText('marron pour le Sol, rose pour le Si, jaune pour les deux Mi')
   await expect(seance).toContainText('marron')
   await expect(seance).not.toContainText('bleu')
 })

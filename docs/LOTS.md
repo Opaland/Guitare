@@ -23,7 +23,7 @@ suivant ; le reste est noté ici.
 | 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
 | 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
 | 11 bis | **Ma guitare telle qu'elle est** : note réelle de chaque corde, guitare-jouet reconnue comme telle, jamais de « tendez » sur une corde inconnue — attend les mesures de la vraie guitare (issue #45) | à faire |
-| 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
+| 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille (l'ours et l'oiseau, l'écho), accueil enfant / parent | livré |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
 | 14 | Nouvelles personas et seconde revue de l'application entière | à faire |
 
@@ -98,6 +98,14 @@ Dettes notées au fil des lots :
   sont des réglages de l'instrument, pas des progrès) ; les accords de
   genre (« une gommette gris ») ne sont pas faits ; les couleurs choisies sur
   l'écran des accords et le manche n'ont pas de parcours.
+- Lot 12 : les jeux d'oreille tirent au hasard dans l'écran (`Math.random`) ;
+  les parcours lisent la réponse dans la ligne « Pour le parent ». Les notes
+  graves de l'ours (à partir de 110 Hz) ne sont pas essayées sur la petite
+  enceinte d'un vrai téléphone (#43). Les animaux sont des émojis : leur dessin
+  change d'un appareil à l'autre. Les étoiles des jeux ne sont pas gardées
+  d'une visite à l'autre, et aucune séance ne mène encore à ces jeux.
+  Plusieurs notes ensemble peuvent saturer (calculé, pas écouté) ; à 320 px,
+  les touches du jeu libre font 44 px.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

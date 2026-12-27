@@ -4,16 +4,25 @@ import { lireDerniere, lireSeancesFaites, programme } from './core/seances'
 import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
+import { Jouer } from './ecrans/Jouer'
 import { Morceau } from './ecrans/Morceau'
 import { Morceaux } from './ecrans/Morceaux'
+import { Oreille } from './ecrans/Oreille'
 import { Parents } from './ecrans/Parents'
 import { Piano } from './ecrans/Piano'
 import { useJour } from './jour'
 import { useRoute } from './route'
 
+/** Pour l'enfant : on joue. */
 const TUILES: Tuile[] = [
   { route: 'morceaux', titre: 'Jouer un morceau', sousTitre: 'En suivant les couleurs', dessin: 'morceaux', teinte: '#c9f0d2' },
+  { route: 'jouer', titre: 'Jouer librement', sousTitre: 'L’écran est un piano', dessin: 'libre', teinte: '#ffe9a8' },
+  { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’oiseau, l’écho', dessin: 'oreille', teinte: '#ffd6e4' },
   { route: 'accords', titre: 'Accords magiques', sousTitre: 'Pour accompagner les chansons', dessin: 'accords', teinte: '#e6d4fb' },
+]
+
+/** Pour le parent : on prépare les instruments. */
+const OUTILS: Tuile[] = [
   { route: 'guitare', titre: 'Accorder la guitare', sousTitre: 'Sans avoir l’oreille', dessin: 'guitare', teinte: '#ffd9a8' },
   { route: 'piano', titre: 'Vérifier le piano', sousTitre: 'Est-il juste ?', dessin: 'piano', teinte: '#cfe3ff' },
 ]
@@ -28,11 +37,13 @@ export function App() {
     const depart = ACCORDS.find((a) => a.id === id)?.id
     return <Accords key={route} depart={depart} instrumentDeDepart={instrument === 'guitare' ? 'guitare' : undefined} />
   }
+  if (route === 'jouer') return <Jouer />
+  if (route === 'oreille' || route === 'oreille/echo') return <Oreille key={route} jeu={route === 'oreille' ? 'voix' : 'echo'} />
   if (route === 'morceaux') return <Morceaux />
   if (route.startsWith('morceaux/')) {
     const m = morceau(route.slice('morceaux/'.length))
     return m ? <Morceau key={m.id} morceau={m} /> : <Morceaux />
   }
   if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
-  return <Accueil tuiles={TUILES} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui)} />
+  return <Accueil tuiles={TUILES} outils={OUTILS} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui)} />
 }

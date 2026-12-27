@@ -63,6 +63,12 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
           </fieldset>
         ))}
         {!estParDefaut(couleurs) && (
+          <p data-testid="recoller">
+            Les cordes de la guitare suivent les mêmes couleurs. Si des gommettes y sont déjà collées, changez-les : {direCouleurs('{Sol}')} pour
+            le Sol, {direCouleurs('{Si}')} pour le Si, {direCouleurs('{Mi}')} pour les deux Mi.
+          </p>
+        )}
+        {!estParDefaut(couleurs) && (
           <button type="button" className="bouton secondaire" onClick={() => choisir(ATTRIBUTION_PAR_DEFAUT)}>
             Revenir aux couleurs de l'application
           </button>
@@ -85,7 +91,7 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
-        grosse corde est un Mi aussi : une gommette {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
+        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
       </p>
       {depuisLaSeance && (
         <div className="boutons">
