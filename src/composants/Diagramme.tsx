@@ -4,8 +4,8 @@ import { couleur, nom } from '../core/notes'
 
 /**
  * Le manche vu de face, comme on le dessine dans les méthodes : la grosse
- * corde à gauche, la tête de la guitare en haut. Un rond = un doigt, de la
- * couleur de la note qu'il fait sonner.
+ * corde à gauche, la tête de la guitare en haut. Un rond plein = un doigt, de la
+ * couleur de la note qu'il fait sonner ; un petit cercle creux = corde à vide.
  */
 export function Diagramme({ doigte, titre }: { doigte: Doigte; titre: string }) {
   const L = 200
@@ -44,10 +44,11 @@ export function Diagramme({ doigte, titre }: { doigte: Doigte; titre: string }) 
             {c < 0 && (
               <path d={`M${x - 6} 14l12 12M${x + 6} 14l-12 12`} stroke="#2b2140" strokeWidth="3" strokeLinecap="round" />
             )}
-            {c === 0 && <circle cx={x} cy="20" r="8" fill={teinte.fond} stroke="#2b2140" strokeWidth="2" />}
+            {/* À vide : un petit cercle creux, pour ne pas le prendre pour un doigt (revue globale, C5). */}
+            {c === 0 && <circle className="a-vide" cx={x} cy="20" r="7" fill="none" stroke="#2b2140" strokeWidth="3" />}
             {c > 0 && (
               <>
-                <circle cx={x} cy={haut + (c - 0.5) * pasCase} r="13" fill={teinte.fond} stroke="#2b2140" strokeWidth="2" />
+                <circle className="doigt" cx={x} cy={haut + (c - 0.5) * pasCase} r="13" fill={teinte.fond} stroke="#2b2140" strokeWidth="2" />
                 <text x={x} y={haut + (c - 0.5) * pasCase + 4} textAnchor="middle" fontSize="10" fontWeight="800" fill={teinte.texte}>
                   {nom(midi)}
                 </text>

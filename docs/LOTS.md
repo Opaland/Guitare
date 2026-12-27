@@ -18,7 +18,7 @@ suivant ; le reste est noté ici.
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
 | 9a | Détails de texte — issues #24, #25, #29, #31, #32, #35, #37, #38, #39 ; revue : `docs/revues/lot-9a.md` | livré |
 | 9b | Écrans des morceaux — issues #27, #28, #47 à #52, #58 ; revue : `docs/revues/lot-9b.md` | livré |
-| 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 | à faire |
+| 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36. Couleur des ronds d'accord : tranchée, le rond plein prend la couleur de la note qu'il fait sonner (pas celle de la gommette de la corde) | livré |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
 | 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |

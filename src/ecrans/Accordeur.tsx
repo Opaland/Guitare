@@ -46,6 +46,7 @@ export function Accordeur() {
   const [dernier, setDernier] = useState<Verdict | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
+  const enDanger = useRef(false)
   const [la, setLa] = useState(lireLa)
 
   const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
@@ -58,6 +59,10 @@ export function Accordeur() {
       return
     }
     setDernier(verdict)
+    // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
+    // Une seule salve à l'entrée dans le danger. L'iPhone ne vibre pas depuis le web.
+    if (verdict.etat === 'danger' && !enDanger.current) navigator.vibrate?.([200, 100, 200, 100, 200])
+    enDanger.current = verdict.etat === 'danger'
     const maintenant = performance.now()
     if (verdict.etat === 'juste') {
       fauxDepuis.current = null
@@ -83,6 +88,7 @@ export function Accordeur() {
     setDernier(null)
     justeDepuis.current = null
     fauxDepuis.current = null
+    enDanger.current = false
   }
   const suivante = CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length

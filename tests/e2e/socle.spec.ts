@@ -28,7 +28,8 @@ test('rien ne dépasse en largeur sur l’écran', async ({ page }) => {
   for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare', '#/accords']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    // Comparé à la largeur demandée : sur un téléphone, `innerWidth` s'élargit avec ce qui dépasse.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(page.viewportSize()!.width)
   }
 })
 
@@ -52,4 +53,32 @@ test('une fois ouverte, elle marche sans réseau', async ({ page, context }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
   await page.getByRole('link', { name: /Coin des parents/ }).click()
   await expect(page.getByRole('heading', { name: 'Les gommettes' })).toBeVisible()
+})
+
+// Texte agrandi à 200 % (revue globale, M1).
+const ROUTES_GRAND_TEXTE = ['', '#/parents', '#/parents/gommettes', '#/morceaux', '#/morceaux/coucou', '#/morceaux/petit-train', '#/piano', '#/piano/controle', '#/guitare', '#/accords', '#/accords/fa/guitare', '#/accords/sol/guitare']
+
+test('texte agrandi à 200 % (360 px) : aucune page ne dépasse en largeur, aucun texte ne sort de sa gommette', async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 360, height: 740 })
+  const fautes: string[] = []
+  for (const route of ROUTES_GRAND_TEXTE) {
+    await page.goto(`./${route}`)
+    await page.locator('h1').waitFor()
+    await page.addStyleTag({ content: 'html { font-size: 32px; }' })
+    fautes.push(
+      ...(await page.evaluate((r) => {
+        const out: string[] = []
+        if (document.documentElement.scrollWidth > 360) {
+          const large = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 361).slice(0, 4)
+          out.push(`${r} : ${document.documentElement.scrollWidth} px (${large.map((e) => `${e.tagName}.${e.className}`).join(', ')})`)
+        }
+        for (const g of document.querySelectorAll('.gommette, .pastille, .ronde')) {
+          if (g.scrollWidth > g.clientWidth + 1 || g.scrollHeight > g.clientHeight + 1) out.push(`${r} : texte hors de ${g.className} ${g.textContent}`)
+        }
+        return out
+      }, route)),
+    )
+  }
+  expect(fautes).toEqual([])
 })

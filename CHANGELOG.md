@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.9.3] — 2026-12-27 — Des écrans plus sûrs d'eux
+
+- « Stop ! » se sent : le téléphone vibre (pas l'iPhone) et l'alerte clignote.
+- Accords : le choix « au clavier / à la guitare » et « enfant / parent » est au-dessus du dessin ; une corde à vide se dessine en petit cercle vide, un doigt en rond plein.
+- Contrôle du clavier : on peut enchaîner deux touches sans attendre le silence.
+- Texte agrandi : plus rien ne dépasse de l'écran.
+
 ## [0.9.2] — 2026-12-27 — Les morceaux répondent au doigt
 
 - Pendant « Écouter », un doigt posé sur une touche arrête l'exemple et joue : l'enfant n'a jamais l'impression que rien ne marche.
