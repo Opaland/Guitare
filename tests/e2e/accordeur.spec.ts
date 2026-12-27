@@ -273,7 +273,7 @@ test('deux notes justes très brèves séparées d’un silence ne cochent pas l
 
 test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un bouton choisit la corde entendue (revue globale, C1)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
-  await fauxMicro(page, [{ midi: 45 }])
+  await fauxMicro(page, [{ midi: 45, duree: 5 }, { midi: 45, debut: 8, duree: 4 }])
   await page.goto('./#/guitare')
   // La consigne d'entrée dit de toucher la corde à l'écran avant de la pincer.
   await expect(page.getByText(/Touchez à l'écran la corde que vous allez pincer/)).toBeVisible()
@@ -289,7 +289,59 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(verdict).toContainText('Juste !')
+  // Le son qui traîne ne valide rien : on repince, en regardant laquelle (lot 19).
+  await expect(verdict).toContainText('Pincez la corde 5')
+  await expect(verdict.locator('.verdict-geste')).toContainText('la 2e en partant de la grosse')
+  await page.waitForTimeout(1000)
+  await expect(verdict).not.toContainText('Juste')
+  await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+  await expect(verdict).toContainText('Juste !', { timeout: 10_000 })
+  // Et l'autre corde reste à vérifier, tout de suite.
+  await expect(verdict.locator('.verdict-geste')).toContainText('vérifiez maintenant la corde 6')
+  await expect(page.getByRole('button', { name: /^Corde suivante : 6/ })).toBeVisible()
+})
+
+test('corde 6 vraiment tendue jusqu’au La : le bouton ne la fait pas passer pour la 5, et la 5 est à revérifier (lot 19)', async ({ page }) => {
+  await ouvrir(page, [
+    { midi: 45, duree: 3 }, // la 6, montée au La
+    { midi: 45, debut: 5, duree: 3 }, // encore elle, sous le nom de la 5
+    { midi: 45, debut: 10, duree: 3 }, // choisie comme 6
+    { midi: 40, debut: 14, duree: 3 }, // détendue
+  ])
+  const verdict = page.getByTestId('verdict')
+  const corde = (n: number) => page.getByRole('button', { name: new RegExp(`^Corde ${n},.*accordée$`) })
+  await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
+  await page.getByRole('button', { name: /^Corde suivante : 6/ }).click({ timeout: 10_000 })
+  // La vraie corde 5 sonne peut-être encore : on attend un nouveau pincement avant de crier au danger.
+  await expect(verdict).toContainText('Pincez la corde 6')
+  await expect(verdict.locator('.verdict-geste')).toContainText('Si c\'est bien la corde 6, la plus grosse, elle est beaucoup trop tendue', { timeout: 10_000 })
+  await expect(verdict).toContainText('Stop !')
+  await expect(verdict.locator('.verdict-geste')).toContainText('détendez-la tout de suite')
+  // Jamais « est-ce le même son ? » : le parent n'a pas l'oreille (règle 3).
+  await expect(verdict.locator('.verdict-geste')).not.toContainText('même son')
+  await expect(verdict.getByRole('button', { name: /que je pince/ })).toHaveCount(0)
+  await expect(corde(5)).toHaveCount(0)
+  await expect(corde(6)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: /^Corde suivante : 5/ })).toBeVisible()
+})
+
+test('« C’est la corde 5 que je pince » touché une fois le son éteint : le pincement suivant compte (revue du lot 19)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45, duree: 1.5 }, { midi: 45, debut: 6, duree: 3 }])
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Stop !')
+  await expect(page.locator('.cadran.fige')).toBeVisible()
+  await page.waitForTimeout(600)
+  await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
+  // Rien ne sonne plus : pas de consigne d'attendre.
+  await expect(verdict.locator('.verdict-geste')).not.toContainText('Attendez')
+  await expect(verdict).toContainText('Juste !', { timeout: 8000 })
+})
+
+test('corde 2 tendue jusqu’au Mi : la corde suivante est la 2, pas la plus grosse (lot 19)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 64, debut: 2, duree: 4 }, { midi: 64, debut: 8, duree: 3 }])
+  await page.getByRole('button', { name: /^Corde 2,/ }).click()
+  await page.getByRole('button', { name: 'C\'est la corde 1 que je pince' }).click({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: /^Corde suivante : 2/ })).toBeVisible({ timeout: 12_000 })
 })
 
 test('petit téléphone, corde trop haute de 45 centièmes : tout le geste se lit sans faire défiler, « si elle ne bouge pas » compris (revue globale, C3)', async ({ page }) => {
@@ -370,3 +422,33 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
     await expect(geste).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('dans le doute, une note un peu basse : vérifier l’autre corde avant de tendre (relecture du lot 19)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 44.4, duree: 2 }, { midi: 44.4, debut: 5, duree: 3 }, { midi: 44.4, debut: 10, duree: 3 }])
+  const verdict = page.getByTestId('verdict')
+  await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
+  await expect(verdict).toContainText('Trop grave', { timeout: 8000 })
+  await expect(verdict.locator('.verdict-geste')).toContainText('Ne tendez rien pour l\'instant')
+  await page.getByRole('button', { name: 'Vérifier la corde 6' }).click()
+  await expect(verdict).toContainText('Stop !', { timeout: 8000 })
+})
+
+test('dans le doute, « Écouter la note juste » ne fait pas passer le son en cours pour un nouveau pincement (relecture du lot 19)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45, duree: 9 }])
+  await page.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
+  await page.getByRole('button', { name: 'Écouter la note juste' }).click()
+  await page.waitForTimeout(3800)
+  await expect(page.getByTestId('verdict')).not.toContainText('Juste')
+  await expect(page.getByRole('button', { name: /accordée$/ })).toHaveCount(0)
+})
+
+test('doute sur une corde déjà cochée : elle est décochée ; une corde choisie à la main lève le doute (relecture du lot 19)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45, debut: 1.5, duree: 2.5 }, { midi: 50, debut: 6, duree: 2 }, { midi: 50, debut: 10, duree: 3 }, { midi: 55, debut: 15, duree: 4 }])
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  await expect(page.getByRole('button', { name: /^Corde 5,.*accordée$/ })).toBeVisible({ timeout: 6000 })
+  await page.getByRole('button', { name: 'C\'est la corde 4 que je pince' }).click({ timeout: 8000 })
+  await expect(page.getByRole('button', { name: /^Corde 5,.*accordée$/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Corde suivante : 5/ })).toBeVisible({ timeout: 8000 })
+  await page.getByRole('button', { name: /^Corde 3,/ }).click()
+  await expect(page.locator('.verdict-geste')).toHaveText('Ne touchez plus à cette corde.', { timeout: 10_000 })
+})

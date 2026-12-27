@@ -1,4 +1,5 @@
 import { Pastille } from '../composants/Pastille'
+import { RienGarde } from '../composants/RienGarde'
 import type { Programme } from '../core/seances'
 import { lien } from '../route'
 
@@ -117,6 +118,8 @@ export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils
           </a>
         ))}
       </nav>
+
+      <RienGarde />
 
       <a className="lien-parents" href={lien('parents')}>
         Coin des parents

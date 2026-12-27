@@ -6,7 +6,7 @@ import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
+import { CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
@@ -14,6 +14,10 @@ import { lien } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
 const TENUE = 600
+/** Silence (ms) après lequel une note est un nouveau pincement : le détecteur hésite parfois une trame ou deux. */
+const SILENCE = 300
+/** Le temps d'écouter la note juste, micro sourd (ms). */
+const SOURDINE = 2200
 /** Temps sans danger (ms) avant qu'une nouvelle salve de vibrations ait un sens. */
 const REPIT_VIBRATION = 3000
 
@@ -59,9 +63,28 @@ export function Accordeur() {
   const fauxDepuis = useRef<number | null>(null)
   const dernierDanger = useRef(-Infinity)
   const [la, setLa] = useState(lireLa)
+  // « C'est la corde N que je pince » : la corde d'avant reste à vérifier, et le son en cours ne valide rien (lot 19).
+  const [doute, setDoute] = useState<Corde | null>(null)
+  const [aRepincer, setARepincer] = useState(false)
+  // Corde quittée → corde désignée par ce bouton : si la première sonne encore comme la seconde, celle-ci a été cochée à sa place.
+  const [designees, setDesignees] = useState<ReadonlyMap<number, number>>(new Map())
+  const silenceDepuis = useRef<number | null>(null)
   useSilenceEnPartant()
 
-  const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
+  const verdict = useMemo(() => {
+    if (ecoute.hz === null || aRepincer) return null
+    const designee = designees.get(corde.numero)
+    return jugerCorde(ecoute.hz, corde, la, designee === undefined ? accordees : new Set([...accordees, designee]))
+  }, [ecoute.hz, corde, la, accordees, designees, aRepincer])
+
+  useEffect(() => {
+    if (ecoute.hz !== null) {
+      silenceDepuis.current = null
+      return
+    }
+    silenceDepuis.current ??= performance.now()
+    if (performance.now() - silenceDepuis.current >= SILENCE) setARepincer(false)
+  }, [ecoute.hz, ecoute.trame])
 
   useEffect(() => {
     if (!verdict) {
@@ -84,6 +107,11 @@ export function Accordeur() {
       if (maintenant - loinDepuis.current >= TENUE) setLoin(suiteLoin)
     } else loinDepuis.current = null
     if (verdict.etat === 'danger') {
+      // Cochée à la place de celle-ci : elle est à revérifier (revue du lot 19, Gaspard).
+      const { entendue } = verdict
+      if (entendue && designees.get(corde.numero) === entendue.numero && accordees.has(entendue.numero)) {
+        setAccordees(new Set([...accordees].filter((n) => n !== entendue.numero)))
+      }
       if (maintenant - dernierDanger.current > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
       dernierDanger.current = maintenant
     }
@@ -104,17 +132,28 @@ export function Accordeur() {
     if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
       setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))
     }
-  }, [verdict, corde, accordees, loin])
+  }, [verdict, corde, accordees, loin, designees])
 
-  const choisir = (c: Corde) => {
+  /** `depuis` : la corde qu'on avait choisie, quand le parent dit en pincer une autre. */
+  const choisir = (c: Corde, depuis: Corde | null = null) => {
     setCorde(c)
+    // Seule une corde plus grave a pu monter jusqu'à celle-ci. Un doute déjà ouvert le reste.
+    const aVerifier = depuis === null ? null : doute && doute.numero !== c.numero ? doute : depuis.midi < c.midi ? depuis : null
+    setDoute(aVerifier)
+    if (aVerifier) {
+      setDesignees(new Map([...designees, [aVerifier.numero, c.numero]]))
+      setAccordees(new Set([...accordees].filter((n) => n !== aVerifier.numero)))
+    }
+    // Vers la corde désignée comme au retour, le son qui traîne ne dit rien de la nouvelle.
+    const muet = silenceDepuis.current !== null && performance.now() - silenceDepuis.current >= SILENCE
+    setARepincer((depuis !== null || c === doute) && !muet)
     setDernier(null)
     justeDepuis.current = null
     fauxDepuis.current = null
     loinDepuis.current = null
     dernierDanger.current = -Infinity
   }
-  const suivante = CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
+  const suivante = doute ?? CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
 
@@ -177,6 +216,8 @@ export function Accordeur() {
                 ecrireLa(LA_REFERENCE)
                 setLa(LA_REFERENCE)
                 setAccordees(new Set())
+                setDesignees(new Map())
+                choisir(corde)
               }}
             >
               Revenir à l'accord normal
@@ -235,19 +276,19 @@ export function Accordeur() {
                     Est-ce une guitare-jouet ?
                   </button>
                 </div>
-              ) : affiche.entendue && (
+              ) : affiche.entendue && !accordees.has(affiche.entendue.numero) && designees.get(corde.numero) !== affiche.entendue.numero && (
                 <div className="boutons centre">
-                  <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!)}>
+                  <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!, corde)}>
                     C'est la corde {affiche.entendue.numero} que je pince
                   </button>
                 </div>
               )}
-              <p className="verdict-geste">{affiche.geste}</p>
+              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : affiche.geste}</p>
             </>
           ) : (
             <>
               <p className="verdict-titre attente">Pincez la corde {corde.numero}</p>
-              <p className="verdict-geste">Une seule corde, et laissez-la sonner. Pour une autre corde, touchez-la d'abord ci-dessus.</p>
+              <p className="verdict-geste">{aRepincer ? "Attendez que le son s'arrête, puis pincez " : doute ? 'Pincez ' : null}{(aRepincer || doute) && `${corde.repere}. `}Une seule corde, et laissez-la sonner. Pour une autre corde, touchez-la d'abord ci-dessus.</p>
             </>
           )}
         </section>
@@ -259,15 +300,17 @@ export function Accordeur() {
           </section>
         ) : (
           <div className="boutons">
-            {accordees.has(corde.numero) && suivante && (
+            {(doute || accordees.has(corde.numero)) && suivante && (
               <button className="bouton" onClick={() => choisir(suivante)}>
-                Corde suivante : {suivante.numero} ({nom(suivante.midi)})
+                {accordees.has(corde.numero) ? `Corde suivante : ${suivante.numero} (${nom(suivante.midi)})` : `Vérifier la corde ${suivante.numero}`}
               </button>
             )}
             <button
               className="bouton secondaire"
               onClick={() => {
-                ecoute.sourdine(2200)
+                ecoute.sourdine(SOURDINE)
+                // Le micro se tait, pas la corde : ce silence-là ne compte pas (relecture du lot 19).
+                silenceDepuis.current = performance.now() + SOURDINE
                 jouerNote(corde.midi, 2, 'corde', 0, la)
               }}
             >

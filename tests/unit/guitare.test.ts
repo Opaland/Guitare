@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cordeLaPlusProche, CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
+import { cordeLaPlusProche, CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
 import { frequence, nom } from '../../src/core/notes'
 
 const corde = (n: number) => CORDES.find((c) => c.numero === n)!
@@ -234,5 +234,30 @@ describe('« Stop ! » avec une autre corde entendue tient sur un petit téléph
       }
     }
     expect(vus).toBeGreaterThan(0)
+  })
+})
+
+describe('le doute entre deux cordes (lot 19, règle 4)', () => {
+  const geste = (midi: number) => gesteDansLeDoute(jugerCorde(frequence(midi), corde(5)), corde(5), corde(6))
+  it('jamais « tendez » ni « remontez » tant que la corde quittée n’est pas vérifiée', () => {
+    // La 6 montée presque au La, prise pour la 5 : trop grave, presque, un peu trop haut.
+    for (const midi of [40, 43, 44.4, 44.8, 45.2, 45.6]) {
+      expect(geste(midi), String(midi)).toMatch(/^Ne tendez rien pour l'instant\. Vérifiez d'abord la corde 6, la plus grosse/)
+      expect(geste(midi), String(midi)).not.toMatch(/quart de tour|remontez|Tendez/)
+    }
+  })
+  it('juste : on n’y touche plus, et l’autre se vérifie sans tendre', () => {
+    expect(geste(45)).toMatch(/n'y touchez plus.*vérifiez maintenant la corde 6, sans rien tendre/)
+  })
+  it('danger : « détendez » reste tel quel', () => {
+    const v = jugerCorde(frequence(46.6), corde(5))
+    expect(v.etat).toBe('danger')
+    expect(gesteDansLeDoute(v, corde(5), corde(6))).toBe(v.geste)
+  })
+  it('elle sonne comme une corde déjà vérifiée : détendre seulement si c’est bien elle', () => {
+    const g = jugerCorde(frequence(45), corde(6), 440, new Set([5])).geste
+    expect(g).toMatch(/Si c'est bien la corde 6, la plus grosse, elle est beaucoup trop tendue : détendez-la tout de suite/)
+    expect(g).toMatch(/Sinon, ne tournez rien/)
+    expect(jugerCorde(frequence(45), corde(6)).geste).toMatch(/^Vérifiez d'abord/)
   })
 })

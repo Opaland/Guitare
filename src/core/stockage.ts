@@ -31,3 +31,14 @@ export const STOCKAGE: Stockage = {
     globalThis.localStorage?.removeItem(cle)
   },
 }
+
+/** Ce navigateur garde-t-il quelque chose ? Un essai, aussitôt retiré : mieux vaut le dire avant qu'une étoile se perde. */
+export function appareilGarde(): boolean {
+  try {
+    globalThis.localStorage.setItem('doremi.sonde', '1')
+    globalThis.localStorage.removeItem('doremi.sonde')
+    return true
+  } catch {
+    return false
+  }
+}
