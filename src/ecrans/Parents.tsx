@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import journalBrut from '../../CHANGELOG.md?raw'
-import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance } from '../composants/Page'
+import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai } from '../composants/Page'
 import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
@@ -13,7 +13,7 @@ import { lien } from '../route'
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 const JOURNAL = lireJournal(journalBrut)
 
-export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance?: boolean; onChange?: () => void }) {
+export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'essai' | null; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const choisir = (a: typeof couleurs) => {
     ecrireCouleurs(a)
@@ -94,7 +94,14 @@ export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
         grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. Là aussi, dessinez sur chaque gommette le signe de sa note.
       </p>
-      {depuisLaSeance && (
+      {retour === 'essai' && (
+        <div className="boutons">
+          <a className="bouton secondaire" href={lien('parents/essai')}>
+            Revenir à l'essai
+          </a>
+        </div>
+      )}
+      {retour === 'seance' && (
         <div className="boutons">
           {/* La séance est plus haut sur cette même page : on y remonte d'un geste (revue du lot 9a). */}
           <a className="bouton secondaire" href={lien('parents')} onClick={() => window.scrollTo({ top: 0 })}>
@@ -318,7 +325,12 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
   const [, setTeinte] = useState(0)
-  useEffect(finDeSeance, [])
+  // Lu avant que la page n'oublie d'où l'on vient.
+  const [depuisLEssai] = useState(venuDeLEssai)
+  useEffect(() => {
+    // Venu de l'essai pour les couleurs : le chemin du retour survit à un rechargement.
+    if (!(depuisLEssai && ancre?.startsWith('gommettes'))) finDeSeance()
+  }, [depuisLEssai, ancre])
   useEffect(() => {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
   }, [ancre])
@@ -326,7 +338,19 @@ export function Parents({ ancre }: { ancre?: string }) {
     <Page titre="Coin des parents" retourSeance={false}>
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
-      <Gommettes depuisLaSeance={ancre?.startsWith('gommettes') ?? false} onChange={() => setTeinte((t) => t + 1)} />
+      <Gommettes retour={ancre?.startsWith('gommettes') ? (depuisLEssai ? 'essai' : 'seance') : null} onChange={() => setTeinte((t) => t + 1)} />
+      <section className="carte" aria-labelledby="t-essai">
+        <h2 id="t-essai">L'essai en famille</h2>
+        <p>
+          L'application n'a encore jamais entendu vos vrais instruments. En dix minutes, elle mesure la guitare telle qu'elle est et reprend les
+          mesures du piano ; vous répondez à cinq questions, et elle rend un compte rendu à copier.
+        </p>
+        <div className="boutons">
+          <a className="bouton secondaire" href={lien('parents/essai')}>
+            Faire l'essai
+          </a>
+        </div>
+      </section>
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>

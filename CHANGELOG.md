@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.16.0] — 2026-12-27 — L'essai en famille
+
+- L'application n'a encore jamais entendu vos vrais instruments. Dans le coin des parents, « Faire l'essai » mesure les six cordes de la guitare telles qu'elles sont, sans rien tendre.
+- Le contrôle du piano se retrouve tout seul dans le même compte rendu, avec vos réponses à cinq questions. Vous le copiez ; rien n'est envoyé.
+- Vous pouvez vous arrêter et revenir : l'essai est gardé sur l'appareil, et l'écran le dit si le navigateur refuse.
+- La séance 4 passe par le tambour, pour la ligne qui va plus vite.
+
 ## [0.15.0] — 2026-12-27 — Le tambour
 
 - Un troisième jeu d'oreille : le tambour joue un rythme, votre enfant le retape. Un rond allongé, on attend ; deux petits ronds, ça va vite.

@@ -5,7 +5,7 @@ import { couleur, direCouleurs } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour } from '../../src/core/seances'
 
-const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare', 'oreille', 'oreille/echo']
+const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare', 'oreille', 'oreille/echo', 'oreille/tambour']
 
 describe('les séances de cinq minutes', () => {
   it('le matériel annonce toute gommette de guitare que l’écran montre, à la séance où elle sert (revue globale, Cl2)', () => {
@@ -73,6 +73,8 @@ describe('les séances de cinq minutes', () => {
 
   it('une séance au moins mène aux jeux d’oreille, même avec une vraie guitare', () => {
     expect(SEANCES.flatMap((s) => s.etapes.map((e) => e.route))).toContain('oreille')
+    // Le tambour prépare la ligne rapide de la séance 4.
+    expect(SEANCES[3]!.etapes.find((e) => /plus vite/.test(e.texte))!.route).toBe('oreille/tambour')
   })
 
   it('chaque lien mène à un écran ou à un morceau qui existe', () => {

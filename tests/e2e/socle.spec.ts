@@ -15,7 +15,7 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
   // Un clavier appris : les morceaux portent alors des liens dans leurs phrases.
   await page.goto('./')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
-  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour', '#/morceaux/coucou']) {
+  for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour', '#/morceaux/coucou']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     const cibles = page.locator('a, button')
@@ -28,7 +28,7 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
 })
 
 test('rien ne dépasse en largeur sur l’écran', async ({ page }) => {
-  for (const route of ['', '#/parents', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']) {
+  for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     // Comparé à la largeur demandée : sur un téléphone, `innerWidth` s'élargit avec ce qui dépasse.
@@ -59,7 +59,7 @@ test('une fois ouverte, elle marche sans réseau', async ({ page, context }) => 
 })
 
 // Texte agrandi à 200 % (revue globale, M1).
-const ROUTES_GRAND_TEXTE = ['', '#/parents', '#/parents/gommettes', '#/morceaux', '#/morceaux/coucou', '#/morceaux/petit-train', '#/piano', '#/piano/controle', '#/guitare', '#/accords', '#/accords/fa/guitare', '#/accords/sol/guitare', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']
+const ROUTES_GRAND_TEXTE = ['', '#/parents', '#/parents/essai', '#/parents/gommettes', '#/morceaux', '#/morceaux/coucou', '#/morceaux/petit-train', '#/piano', '#/piano/controle', '#/guitare', '#/accords', '#/accords/fa/guitare', '#/accords/sol/guitare', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']
 
 test('texte agrandi à 200 % (320 px) : aucune page ne dépasse en largeur, aucun texte ne sort de sa gommette', async ({ page }) => {
   test.slow()

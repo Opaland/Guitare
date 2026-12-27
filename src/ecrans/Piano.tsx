@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { useEcoute } from '../audio/micro'
 import { Clavier } from '../composants/Clavier'
+import { ecrireControle } from '../core/essai'
 import { Micro } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
@@ -147,8 +148,11 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
   // Un nouveau contrôle remplace l'ancien : la guitare ne reste pas accordée sur une vieille
   // mesure (revue du lot 2), même si le clavier est encore « décalé » — le bouton écrit la nouvelle.
   useEffect(() => {
-    if (resultat) ecrireLa(LA_REFERENCE)
-  }, [resultat])
+    if (!resultat) return
+    ecrireLa(LA_REFERENCE)
+    // Gardé pour le compte rendu de l'essai en famille.
+    ecrireControle(mesures)
+  }, [resultat, mesures])
 
   // Un clavier qui ne se règle pas (transposé, inégal) peut être appris tel qu'il est.
   const aApprendre = resultat !== null && (resultat.diagnostic === 'transpose' || resultat.diagnostic === 'inegal')

@@ -6,7 +6,7 @@ import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, type Corde, type Verdict } from '../core/guitare'
+import { CORDES, CORDES_NEUVES, jugerCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
@@ -45,7 +45,7 @@ function Cadran({ verdict, fige }: { verdict: Verdict | null; fige: boolean }) {
 }
 
 export function Accordeur() {
-  const ecoute = useEcoute({ hzMin: 55, hzMax: 700 })
+  const ecoute = useEcoute(PLAGE_GUITARE)
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
   const [dernier, setDernier] = useState<Verdict | null>(null)
