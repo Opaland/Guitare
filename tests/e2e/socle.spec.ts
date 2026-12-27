@@ -5,6 +5,8 @@ test('l’accueil mène au coin des parents, et le retour ramène à l’accueil
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
   await page.getByRole('link', { name: /Coin des parents/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coin des parents' })).toBeVisible()
+  // Les gommettes sont pliées (lot 23) : un geste les ouvre.
+  await page.locator('#t-gommettes').click()
   await expect(page.getByRole('img', { name: 'Do, rouge' }).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Quoi de neuf ?' })).toBeVisible()
   await page.getByRole('link', { name: 'Retour' }).click()
@@ -18,7 +20,8 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
   for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour', '#/morceaux/coucou']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
-    const cibles = page.locator('a, button')
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
+    const cibles = page.locator('a, button, summary')
     for (let i = 0; i < (await cibles.count()); i++) {
       const boite = await cibles.nth(i).boundingBox()
       if (!boite) continue
@@ -31,6 +34,7 @@ test('rien ne dépasse en largeur sur l’écran', async ({ page }) => {
   for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
     // Comparé à la largeur demandée : sur un téléphone, `innerWidth` s'élargit avec ce qui dépasse.
     expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBeLessThanOrEqual(page.viewportSize()!.width)
   }
@@ -69,6 +73,8 @@ test('texte agrandi à 200 % (320 px) : aucune page ne dépasse en largeur, aucu
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     await page.addStyleTag({ content: 'html { font-size: 32px; }' })
+    // Tout déplié : une carte fermée cacherait ses propres débordements (lot 23).
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
     fautes.push(
       ...(await page.evaluate((r) => {
         const out: string[] = []

@@ -1,9 +1,9 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
+import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
-import { surAppareilApple } from '../composants/Micro'
+import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
@@ -180,14 +180,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   useEffect(() => {
     if (auMicro) window.scrollTo({ top: 0 })
   }, [auMicro])
-
-  // Une panne du micro : on montre l'alerte une fois, quand elle arrive. Ensuite la page
-  // ne bouge plus toute seule : l'enfant continue à l'écran, la note sous les yeux.
-  const alerte = useRef<HTMLElement>(null)
-  const enPanne = estPanne(ecoute.etat)
-  useEffect(() => {
-    if (enPanne) alerte.current?.scrollIntoView({ block: 'nearest' })
-  }, [enPanne])
 
   const toucher = (midi: number) => {
     // Un doigt posé pendant « Écouter » : la démonstration s'arrête et c'est lui qui joue,
@@ -385,17 +377,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </section>
           )}
 
-          {estPanne(ecoute.etat) && (
-            <section className="carte alerte" role="alert" ref={alerte}>
-              <h2>{MESSAGES_MICRO[ecoute.etat].titre}</h2>
-              <p>{MESSAGES_MICRO[ecoute.etat].aide}</p>
-              <div className="boutons">
-                <button className="bouton" onClick={() => void ecoute.demarrer()}>
-                  Réessayer
-                </button>
-              </div>
-            </section>
-          )}
+          {estPanne(ecoute.etat) && <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />}
 
           <div className="boutons centre">
             <button className="bouton grand" onClick={lecture === null ? ecouter : arreterLecture}>

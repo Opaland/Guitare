@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
-import { estPanne, MESSAGES_MICRO, type Ecoute } from '../audio/micro'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { estPanne, MESSAGES_MICRO, type Ecoute, type Panne } from '../audio/micro'
+import { estInstallee } from '../installee'
+import { insecable } from '../core/typographie'
 import { AIDE_ECOUTE, estAppareilApple } from '../core/aide'
 
 /** Vrai sur iPhone et iPad : l'aide propre à ces appareils ne s'affiche que là. */
@@ -15,22 +17,43 @@ interface Props {
   children: ReactNode
 }
 
+/** Le micro n'arrive pas : ce qui se passe, et les gestes un par un. Un refus se lève ailleurs selon que l'application est installée ou non. */
+export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }) {
+  const { titre, aide, gestes } = MESSAGES_MICRO[panne]
+  // On montre l'alerte une fois, quand elle arrive ; ensuite la page ne bouge plus toute seule :
+  // l'enfant continue à l'écran, la note sous les yeux. Plus haute que l'écran, elle se lit par son début.
+  const alerte = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const a = alerte.current
+    a?.scrollIntoView({ block: a.offsetHeight > window.innerHeight ? 'start' : 'nearest' })
+  }, [])
+  const installee = estInstallee()
+  return (
+    <section className="carte alerte" role="alert" ref={alerte}>
+      <h2>{titre}</h2>
+      <p>{insecable(aide)}</p>
+      {gestes && (
+        <ol>
+          {gestes[installee ? 'installee' : 'navigateur'].map((g) => (
+            <li key={g}>{insecable(g)}</li>
+          ))}
+        </ol>
+      )}
+      {gestes && !installee && <p className="discret">{insecable(gestes.sinon)}</p>}
+      <div className="boutons">
+        <button className="bouton" onClick={() => void ecoute.demarrer()}>
+          Réessayer
+        </button>
+      </div>
+    </section>
+  )
+}
+
 /** Porte d'entrée du micro : demande, refus expliqué en français, puis l'écran d'écoute. */
 export function Micro({ ecoute, inviter, avant, children }: Props) {
   if (ecoute.etat === 'ecoute') return <>{children}</>
   if (estPanne(ecoute.etat)) {
-    const m = MESSAGES_MICRO[ecoute.etat]
-    return (
-      <section className="carte alerte" role="alert">
-        <h2>{m.titre}</h2>
-        <p>{m.aide}</p>
-        <div className="boutons">
-          <button className="bouton" onClick={() => void ecoute.demarrer()}>
-            Réessayer
-          </button>
-        </div>
-      </section>
-    )
+    return <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />
   }
   return (
     <>

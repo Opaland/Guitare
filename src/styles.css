@@ -280,6 +280,14 @@ p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13
   .jeu-oreille .rang-etoiles { grid-column: 1; max-width: 120px; }
 }
 button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+/* —— Une carte pliée : le titre, ce qu'on y trouve, et une flèche (lot 23) —— */
+.repli > summary { min-height: 48px; display: grid; grid-template-columns: 1fr 24px; align-items: center; column-gap: 10px; cursor: pointer; list-style: none; }
+.repli > summary::-webkit-details-marker { display: none; }
+.repli > summary small { grid-column: 1; color: var(--encre-douce); font-size: 0.95rem; line-height: 1.4; }
+.repli > summary::after { content: ''; grid-column: 2; grid-row: 1 / span 2; justify-self: center; width: 10px; height: 10px; border: solid var(--accent); border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+.repli[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+.repli .dedans { display: grid; gap: 12px; margin-top: 12px; }
+
 /* —— Pour les curieux : les chiffres, rangés —— */
 .curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }
 .curieux summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: underline; }

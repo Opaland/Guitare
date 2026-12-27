@@ -244,11 +244,11 @@ test('sur un petit téléphone (360 px), les six cordes font encore 48 px de lar
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
-test('micro refusé : l’aide vaut aussi pour l’application installée (sans barre d’adresse)', async ({ page }) => {
+test('micro refusé : le chemin des réglages de l’appareil est donné en secours', async ({ page }) => {
   await microRefuse(page)
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
-  await expect(page.getByRole('alert')).toContainText('Réglages du téléphone')
+  await expect(page.getByRole('alert')).toContainText('Réglages de l’appareil')
 })
 
 test('pincer la corde voisine ne décoche pas la corde qui était juste', async ({ page }) => {

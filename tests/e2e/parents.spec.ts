@@ -239,6 +239,7 @@ test('changer une couleur change tout de suite les phrases de la séance, sur la
   await page.goto('./#/parents')
   const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
   await expect(seance).toContainText('bleu')
+  await page.locator('#t-gommettes').click()
   await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
   await expect(page.getByTestId('recoller')).toHaveCount(0)
   await page.getByRole('button', { name: 'Sol en marron' }).click()
@@ -262,6 +263,7 @@ for (const largeur of [320, 360]) {
 
 test('conseils : chanter d’abord, et retirer les gommettes peu à peu (étude, E4 à E12)', async ({ page }) => {
   await page.goto('./#/parents')
+  await page.getByRole('heading', { name: 'À 4 ans, ce qui marche' }).click()
   await expect(page.getByText(/Chantez le morceau avec lui avant de le jouer/)).toBeVisible()
   await expect(page.getByText(/Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux/)).toBeVisible()
 })
