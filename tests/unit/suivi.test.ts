@@ -88,6 +88,13 @@ describe('suivre l’enfant qui joue', () => {
     expect(s.position).toBe(2)
   })
 
+  it('clavier appris : le son faiblit en sortant de sa touche, puis la même touche est rejouée : elle compte', () => {
+    const reconnaitre = (f: number) => (Math.abs(69 + 12 * Math.log2(f / 440) - 60) <= 0.4 ? 0 : null)
+    const s = new Suivi([60, 60, 60], 440, false, reconnaitre)
+    jouer(s, [60, 0.4, 1], [60.45, 0.1, 1], [60, 0.4, 3])
+    expect(s.position).toBe(2)
+  })
+
   it('toucher l’écran avance aussi, et on peut recommencer', () => {
     const s = new Suivi([60, 62])
     s.avancer()

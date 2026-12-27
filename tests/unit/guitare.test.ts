@@ -121,7 +121,7 @@ describe('verdict sur une corde', () => {
         expect(v.etat, cas).toBe('danger')
         expect(v.titre, cas).toBe('Stop !')
         expect(v.geste, cas).toMatch(/^Ne tendez plus\. Touchez la corde \d : si elle est bien plus dure que celle d'à côté, détendez-la tout de suite/)
-        expect(v.geste, cas).toMatch(/micro.*une octave trop haut.*Si l'écran le redit, ne tournez plus rien\.$/)
+        expect(v.geste, cas).toMatch(/Si elle est souple comme les autres, c'est le micro.*une octave trop haut.*Si l'écran le redit, ne tournez plus rien\.$/)
         // Court : il tient sur un petit écran (revue du lot 8, C2).
         expect(v.geste.length, cas).toBeLessThanOrEqual(330)
       }

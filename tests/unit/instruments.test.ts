@@ -72,6 +72,17 @@ describe('apprendre un clavier tel qu’il est (lot 11)', () => {
     expect(apprendreClavier(mesures([59.8, 62, 64, 65, 67, 69, 71.2]))).toHaveProperty('profil')
   })
 
+  it('refuse des mesures rangées sous les mauvaises touches, ou une fréquence impossible', () => {
+    const decalees = mesures(JOUET).map((m, i, t) => ({ ...m, demandee: t[(i + 1) % 7]!.demandee }))
+    expect(apprendreClavier(decalees)).toEqual({ refus: 'incomplet' })
+    expect(profilValide({ hz: [262, 294, 330, 349, 392, 440, 494] })).toBe(true)
+    for (const faux of [-5, 0]) expect(profilValide({ hz: [262, 294, 330, faux, 392, 440, 494] }), `${faux}`).toBe(false)
+  })
+
+  it('un Mi joué 35 centièmes trop haut reste un Mi, même à un demi-ton du Fa', () => {
+    expect(reconnaitreTouche(profil([60, 62, 64, 65, 67, 69, 71]), frequence(64.35))).toBe(MI)
+  })
+
   it('refuse d’apprendre ce qui ne ressemble pas à un clavier, et dit pourquoi sans accuser le parent', () => {
     // Pas les sept touches.
     expect(apprendreClavier(mesures(JOUET).slice(0, 6))).toEqual({ refus: 'incomplet' })

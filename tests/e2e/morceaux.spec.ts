@@ -543,3 +543,12 @@ test('à la guitare, pendant « Écouter », un doigt sur une corde fine arrête
   await page.locator('.fil.en-avant').click()
   await expect(page.locator('[data-rappel]')).toHaveCount(0)
 })
+
+test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérification des tests du lot 11)', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/petit-train')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  const opacites = await page.locator('.manche .fil').evaluateAll((fs) => fs.map((f) => [f.classList.contains('en-avant'), getComputedStyle(f).opacity]))
+  expect(opacites.filter(([vif]) => vif)).toEqual([[true, '1']])
+  expect(opacites.filter(([vif]) => !vif).map(([, o]) => o)).toEqual(['0.45', '0.45', '0.45', '0.45', '0.45'])
+})

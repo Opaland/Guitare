@@ -56,6 +56,10 @@ L'ordre joué : 7, 8, 11, 12, puis 9, 10, 13, 14 selon le temps.
 
 Dettes notées au fil des lots :
 
+- Lot 11, vérification des tests : aucun test ne regarde que la partition
+  elle-même prend les couleurs choisies (les touches et les phrases, oui), ni
+  que la fiche de mesures ne part pas sur le réseau ; `PART_DU_CHEMIN` et
+  `PAS_MAX` ne sont pas tenus à leur valeur exacte.
 - Lot 7 : le bouton « C'est la corde N que je pince » peut faire valider une
   corde réellement montée jusqu'à la note de sa voisine (relecture adverse) ;
   le titre « Stop ! » et « Vérifiez d'abord » restent devant. À revoir avec

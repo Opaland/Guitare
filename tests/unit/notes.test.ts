@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ATTRIBUTION_PAR_DEFAUT, attribuer, attributionValide, COULEURS, couleur, direCouleurs, ecartEnCents, echanger, estParDefaut, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave, PALETTE, signe, SIGNES } from '../../src/core/notes'
-import { MORCEAUX } from '../../src/core/morceaux'
+import { MORCEAUX, notesDe } from '../../src/core/morceaux'
 import { ecrireCouleurs, lireCouleurs } from '../../src/core/reglages'
 import { SEANCES } from '../../src/core/seances'
+import { CORDES } from '../../src/core/guitare'
+import { accord, RONDE } from '../../src/core/accords'
 
 describe('couleurs abîmées dans le stockage (relecture adverse du lot 11)', () => {
   it('un nom de couleur hérité (« constructor ») ou une clé en trop ne passent pas', async () => {
@@ -153,6 +155,29 @@ describe('les couleurs du piano de la famille (lot 11)', () => {
     expect(boite.size).toBe(0)
     boite.set('doremi.couleurs', '{"Do":"rouge"')
     expect(lireCouleurs(stockage)).toEqual(ATTRIBUTION_PAR_DEFAUT)
+  })
+
+  it('les couleurs dites au parent sont celles des notes qu’il va voir, dans l’ordre (vérification des tests du lot 11)', () => {
+    const dites = (t: string) => [...t.matchAll(/\{(\p{L}+)\}/gu)].map((m) => m[1])
+    const dansLOrdre = (id: string) => [...new Set(notesDe(MORCEAUX.find((m) => m.id === id)!).map((n) => nom(n.midi)))]
+    const pour = (id: string) => MORCEAUX.find((m) => m.id === id)!.pourLeParent
+    for (const id of ['coucou', 'mi-re-do']) expect(dites(pour(id)), id).toEqual(dansLOrdre(id))
+    // Les trois cordes, de la plus grosse à la plus fine.
+    expect(dites(pour('escalier-trois-cordes'))).toEqual(CORDES.filter((c) => c.numero <= 3).sort((a, b) => b.numero - a.numero).map((c) => nom(c.midi)))
+    const saut = MORCEAUX.find((m) => /grand saut/.test(m.pourLeParent))!
+    expect(dites(saut.pourLeParent)).toEqual(dansLOrdre(saut.id).slice(0, 2))
+    const etapes = SEANCES.flatMap((s) => s.etapes)
+    for (const id of ['coucou', 'mi-re-do']) {
+      const avec = etapes.filter((e) => e.route === `morceaux/${id}` && dites(e.texte).length > 0)
+      expect(avec.length, id).toBeGreaterThan(0)
+      for (const e of avec) expect(dites(e.texte), e.texte).toEqual(dansLOrdre(id))
+    }
+    // La ronde : ses quatre accords, dans l'ordre où elle tourne.
+    expect(dites(etapes.find((e) => e.texte.startsWith('Écoutez la ronde'))!.texte)).toEqual(RONDE.map((id) => nom(accord(id).fondamentale)))
+    // Ce qu'on colle est ce que le matériel annonce.
+    const s5 = SEANCES.find((s) => s.numero === 5)!
+    expect(dites(s5.etapes[0]!.texte)).toEqual(['Sol', 'Si'])
+    expect(dites(s5.materiel).slice(0, 2)).toEqual(['Sol', 'Si'])
   })
 
   it('aucun texte de morceau ni de séance ne nomme une couleur en dur', () => {

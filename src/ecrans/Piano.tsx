@@ -207,7 +207,8 @@ function Controle({ hz }: { hz: number | null }) {
       {resultat && (
         <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan">
           <h2>{resultat.titre}</h2>
-          <p>{resultat.explication}</p>
+          {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
+          {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && <p>{resultat.explication}</p>}
           <div className="boutons">
             {resultat.diagnostic === 'decale' && laValide(laDuClavier) && accordeSur === null && (
               <button

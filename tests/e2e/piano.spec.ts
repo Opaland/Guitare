@@ -146,6 +146,8 @@ test('contrôle : la même note sept fois ne s’apprend pas, et l’écran dit 
     await confirmer.click()
   }
   await expect(page.getByTestId('refus-clavier')).toContainText('deux de ses touches sonnent presque pareil')
+  // Recommencer n'y changerait rien : l'écran ne le demande pas.
+  await expect(page.getByTestId('bilan').locator('p').filter({ hasText: /recommencez/i })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Apprendre ce clavier/ })).toHaveCount(0)
   // Un seul verdict : pas de « C'est noté » à côté du refus ; l'ancien clavier est dit, et on peut l'oublier.
   await expect(page.getByTestId('clavier-appris')).toHaveCount(0)

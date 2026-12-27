@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LA_REFERENCE } from '../../src/core/notes'
-import { ecrireLa, LA_MAX, LA_MIN, laValide, lireLa } from '../../src/core/reglages'
+import { ATTRIBUTION_PAR_DEFAUT, echanger, LA_REFERENCE, PALETTE, type NoteBlanche } from '../../src/core/notes'
+import { ecrireClavier, ecrireCouleurs, ecrireLa, lireClavier, lireCouleurs, LA_MAX, LA_MIN, laValide, lireLa } from '../../src/core/reglages'
 
 /** Un stockage de navigateur, en mémoire. */
 function memoire(depart: Record<string, string> = {}) {
@@ -38,5 +38,24 @@ describe('le diapason gardé sur l’appareil', () => {
   it('une valeur abîmée ne désaccorde pas la guitare', () => {
     for (const v of ['abc', '1000', '']) expect(lireLa(memoire({ 'doremi.la': v })), v).toBe(LA_REFERENCE)
     expect(lireLa(undefined)).toBe(LA_REFERENCE)
+  })
+})
+
+describe('couleurs et clavier appris gardés sur l’appareil (lot 11)', () => {
+  const hz = [262, 294, 330, 349, 392, 440, 494]
+  const autres = echanger(ATTRIBUTION_PAR_DEFAUT, 'Sol' as NoteBlanche, Object.keys(PALETTE).find((c) => !Object.values(ATTRIBUTION_PAR_DEFAUT).includes(c as never)) as never)
+
+  it('chacun a sa place : l’un n’efface pas l’autre', () => {
+    const s = memoire()
+    ecrireClavier({ hz }, s)
+    ecrireCouleurs(autres, s)
+    expect([...s.contenu.keys()].sort()).toEqual(['doremi.clavier', 'doremi.couleurs'])
+    expect(lireClavier(s)).toEqual({ hz })
+    expect(lireCouleurs(s)).toEqual(autres)
+  })
+
+  it('un navigateur qui refuse de garder ne fait pas tomber l’écran', () => {
+    const refus = { ...memoire(), setItem: () => { throw new Error('refusé') }, removeItem: () => { throw new Error('refusé') } }
+    expect(() => { ecrireClavier({ hz }, refus); ecrireClavier(null, refus); ecrireCouleurs(autres, refus) }).not.toThrow()
   })
 })
