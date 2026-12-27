@@ -314,3 +314,73 @@ test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue
   await expect(page.getByRole('heading', { name: 'Sur la guitare' })).toBeInViewport({ ratio: 0.9 })
   await expect(page.getByText(/dessinez deux oreilles — c'est « l'ours »/)).toBeInViewport()
 })
+
+test('le coin des parents tient en six écrans de téléphone : seule la dernière version est dépliée (lot 20)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./#/parents')
+  const neuf = page.locator('section', { has: page.getByRole('heading', { name: 'Quoi de neuf ?' }) })
+  await expect(neuf.locator('.version:visible')).toHaveCount(1)
+  // Le journal s'allonge à chaque version : la page, elle, ne doit plus grandir avec lui.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(6 * 844)
+  // Rien n'est perdu : un geste montre les autres, jusqu'à la première.
+  const anciennes = neuf.getByText('Les versions précédentes')
+  expect((await anciennes.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  await anciennes.click()
+  expect(await neuf.locator('.version:visible').count()).toBeGreaterThan(10)
+  await expect(neuf.locator('.version').last()).toBeVisible()
+})
+
+test('séances et journal : aucun guillemet laissé seul en bout de ligne (lot 20)', async ({ page }) => {
+  await page.goto('./#/parents')
+  for (const ou of ['.seance-du-jour', 'section:has(#t-neuf)']) {
+    // textContent, sans la mise en ordre des espaces de Playwright : c'est l'espace insécable qu'on cherche.
+    const texte = await page.locator(ou).evaluate((e) => e.textContent!)
+    expect(texte, ou).toContain('«')
+    expect(texte.match(/.{0,12}(« | [»!?:;]).{0,12}/g) ?? [], ou).toEqual([])
+  }
+})
+
+test('morceau fini pendant une séance : le retour à la séance est à l’écran, à la place du « suivant » (revue du lot 20, Samia)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents')
+  await page.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  const bravo = page.getByTestId('bravo')
+  for (let pas = 0; pas < 20 && !(await bravo.isVisible()); pas++) await page.locator('.touche.blanche.en-avant').click()
+  // « À l'étoile, on s'arrête là » : l'écran ne propose pas autre chose.
+  await expect(bravo.getByRole('link', { name: 'Le suivant' })).toHaveCount(0)
+  await expect(bravo.getByRole('button', { name: 'Encore !' })).toBeVisible()
+  // Un seul retour, et visible sans faire défiler.
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(1)
+  await expect(bravo.getByRole('link', { name: 'Revenir à la séance' })).toBeInViewport({ ratio: 1 })
+  await bravo.getByRole('link', { name: 'Revenir à la séance' }).click()
+  await expect(page.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' })).toBeVisible()
+})
+
+test('texte agrandi à 200 % : aucun guillemet seul sur sa ligne dans les séances (revue du lot 20, Mamie Odile)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents')
+  await page.addStyleTag({ content: 'html { font-size: 32px; }' })
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    await page.getByRole('button', { name: new RegExp(`^Ouvrir la séance ${n},`) }).click()
+    // Le rendu, pas le texte : chaque guillemet est sur la même ligne que le caractère qu'il touche.
+    const seuls = await page.getByTestId('seance-du-jour').evaluate((carte) => {
+      const fautes: string[] = []
+      const marche = document.createTreeWalker(carte, NodeFilter.SHOW_TEXT)
+      const haut = (t: Node, i: number) => {
+        const r = document.createRange()
+        r.setStart(t, i)
+        r.setEnd(t, i + 1)
+        return r.getBoundingClientRect().top
+      }
+      for (let t = marche.nextNode(); t; t = marche.nextNode()) {
+        const s = t.textContent!
+        for (let i = 0; i < s.length; i++) {
+          const voisin = s[i] === '«' ? i + 2 : s[i] === '»' ? i - 2 : -1
+          if (voisin >= 0 && voisin < s.length && Math.abs(haut(t, i) - haut(t, voisin)) > 4) fautes.push(s.slice(Math.max(0, i - 15), i + 15))
+        }
+      }
+      return fautes
+    })
+    expect(seuls, `séance ${n}`).toEqual([])
+  }
+})

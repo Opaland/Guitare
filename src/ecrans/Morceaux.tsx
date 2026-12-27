@@ -19,6 +19,7 @@ export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine
 }
 
 function Carte({ m, etoiles }: { m: Morceau; etoiles: number }) {
+  // Cinq : à quatre, deux chansons ont le même début.
   const apercu = notesDe(m).slice(0, 5)
   return (
     <a className="carte-morceau" href={lien(`morceaux/${m.id}`)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>

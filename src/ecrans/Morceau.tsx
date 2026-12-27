@@ -5,7 +5,7 @@ import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
-import { Page } from '../composants/Page'
+import { Page, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
@@ -16,6 +16,7 @@ import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
 import { estCouche, grossissement, lignesVisibles, placePourUneLigne } from '../core/partition'
+import { insecable } from '../core/typographie'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -248,7 +249,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   }
 
   return (
-    <Page titre={morceau.titre} retour="morceaux">
+    <Page titre={morceau.titre} retour="morceaux" retourSeance={!(fini && venuDUneSeance())}>
       <section className={`carte partition${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
@@ -291,7 +292,12 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               </svg>
               Encore{'\u00a0'}!
             </button>
-            {prochain && (
+            {/* « À l'étoile, on s'arrête là », dit la séance : l'écran ne propose pas un autre morceau (revue du lot 20, Samia). */}
+            {venuDUneSeance() ? (
+              <a className="bouton grand secondaire" href={lien('parents')}>
+                Revenir à la séance
+              </a>
+            ) : prochain && (
               <a className="bouton grand secondaire" href={lien(`morceaux/${prochain.id}`)}>
                 Le suivant
                 <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -364,7 +370,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
-        <p>{direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent)}</p>
+        <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
           <p className="discret" data-testid="vers-controle">
             Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}

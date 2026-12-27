@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.18.0] — 2026-12-27 — Un coin des parents plus court
+
+- Le coin des parents est près de quatre fois plus court. « Quoi de neuf ? » ne montre que la dernière version ; les autres se déplient d'un geste.
+- Dans les séances et les conseils des morceaux, un guillemet ne reste plus seul en bout de ligne.
+- Séance : à la fin du morceau, l'écran ramène à la séance au lieu de proposer le suivant.
+- Piano : « Trop haut » ou « Trop bas » est suivi de ce qu'il faut faire.
+
 ## [0.17.0] — 2026-12-27 — Rien ne se perd, rien ne casse
 
 - Accordeur : après « C'est la corde 5 que je pince », il faut repincer la corde avant que l'écran dise « juste », et il demande de vérifier l'autre ensuite.

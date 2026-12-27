@@ -9,6 +9,7 @@ import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, A
 import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
 import { effacerEtoiles } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
+import { insecable } from '../core/typographie'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
@@ -211,20 +212,20 @@ function Seances() {
                 ? 'Toutes les séances sont faites — à rejouer :'
                 : `Séance du jour · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`}
           </small>
-          {montree.titre}
+          {insecable(montree.titre)}
         </h2>
         <p>
-          <strong>Il vous faut :</strong> {direCouleurs(montree.materiel)}
+          <strong>Il vous faut&nbsp;:</strong> {insecable(direCouleurs(montree.materiel))}
         </p>
         <ol className="etapes-seance">
           {montree.etapes.map((e) => (
             // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
             // pas de lien « Revenir à la séance » vers la page où l'on est déjà (revue globale, S4).
             <li key={e.texte}>
-              <span>{direCouleurs(e.texte)}</span>
+              <span>{insecable(direCouleurs(e.texte))}</span>
               {e.route && (
                 <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => document.getElementById(`t-${e.route!.split('/')[1]}`)?.scrollIntoView() : partirEnSeance}>
-                  {e.bouton}
+                  {e.bouton && insecable(e.bouton)}
                 </a>
               )}
             </li>
@@ -323,6 +324,19 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
   )
 }
 
+const direVersion = (v: (typeof JOURNAL)[number]) => (
+  <article key={v.version} className="version">
+    <h3>
+      {insecable(v.titre)} <small>{dateEnFrancais(v.date)}</small>
+    </h3>
+    <ul>
+      {v.lignes.map((l) => (
+        <li key={l}>{insecable(l)}</li>
+      ))}
+    </ul>
+  </article>
+)
+
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
   const [, setTeinte] = useState(0)
@@ -355,19 +369,13 @@ export function Parents({ ancre }: { ancre?: string }) {
       </section>
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
-        <h2 id="t-neuf">Quoi de neuf ?</h2>
-        {JOURNAL.map((v) => (
-          <article key={v.version} className="version">
-            <h3>
-              {v.titre} <small>{dateEnFrancais(v.date)}</small>
-            </h3>
-            <ul>
-              {v.lignes.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </article>
-        ))}
+        <h2 id="t-neuf">Quoi de neuf&nbsp;?</h2>
+        {JOURNAL.slice(0, 1).map(direVersion)}
+        {/* Repliées : déroulé en entier, le journal faisait les trois quarts de la page (lot 20). */}
+        <details className="anciennes">
+          <summary>Les versions précédentes</summary>
+          {JOURNAL.slice(1).map(direVersion)}
+        </details>
       </section>
     </Page>
   )

@@ -251,3 +251,15 @@ test('la corde à jouer et la touche noire montrées ne prennent jamais la coule
   expect(notes).not.toContain(noire)
   expect(noire).toBe('rgb(43, 33, 64)')
 })
+
+test('« Quelle note je joue ? » : une touche fausse est suivie de quoi faire, une touche juste non (revue du lot 20, Cédric et Tonton Marc)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 60.4, duree: 2 }, { midi: 69, debut: 4, duree: 4 }])
+  await page.goto('./#/piano')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const note = page.getByTestId('note')
+  await expect(note).toContainText('trop haut', { ignoreCase: true })
+  await expect(note).toContainText('Rien à tourner sur un clavier')
+  await expect(note.getByRole('link', { name: 'Contrôler le clavier' })).toHaveAttribute('href', '#/piano/controle')
+  await expect(note).toContainText('Juste', { timeout: 10_000 })
+  await expect(note).not.toContainText('Rien à tourner')
+})

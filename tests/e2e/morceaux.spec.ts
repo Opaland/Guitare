@@ -553,6 +553,10 @@ test('liste des morceaux : chaque aperçu porte les signes des notes et tient da
   // « Au clair de la lune » commence par Do Do Do Ré Mi : rond, rond, rond, triangle, carré.
   const lune = cartes.filter({ hasText: 'Au clair de la lune' })
   expect(await lune.locator('.apercu svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'rond', 'rond', 'triangle', 'carré'])
+  // Un enfant qui ne lit pas reconnaît son morceau à ses ronds, à leur signe et à leur taille : pas deux aperçus pareils. À quatre
+  // ronds, « Frère Jacques » et « J'ai du bon tabac » se confondraient (revue du lot 20).
+  const apercus = await cartes.evaluateAll((cs) => cs.map((c) => [...c.querySelectorAll('.apercu .pastille')].map((x) => `${x.querySelector('.signe')!.getAttribute('data-signe')} ${(x as HTMLElement).offsetWidth}`).join(' ')))
+  expect(new Set(apercus).size).toBe(apercus.length)
   for (const carte of await cartes.all()) {
     const boite = (await carte.boundingBox())!
     for (const pastille of await carte.locator('.apercu .pastille').all()) {

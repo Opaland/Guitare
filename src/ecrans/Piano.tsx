@@ -7,7 +7,7 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
-import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
+import { bilan, justesse, lire, GESTE_TOUCHE_FAUSSE, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier, lireGuitareJouet } from '../core/reglages'
@@ -67,6 +67,14 @@ function QuelleNote({ hz }: { hz: number | null }) {
         <Pastille midi={note.midi} taille={132} />
         <p className={`note-mot ${j === 'juste' ? 'juste' : 'decale'}`}>{MOT_JUSTESSE[j]}</p>
         <p className="detail">{nomComplet(note.midi)}</p>
+        {j !== 'juste' && (
+          <>
+            <p>{GESTE_TOUCHE_FAUSSE}</p>
+            <a className="bouton secondaire" href={lien('piano/controle')}>
+              Contrôler le clavier
+            </a>
+          </>
+        )}
         <details className="curieux">
           <summary>Pour les curieux</summary>
           <p>
@@ -339,7 +347,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
     <Page titre="Vérifier le piano">
       <nav className="onglets" aria-label="Deux façons de vérifier">
         <a className="onglet" href={lien('piano')} aria-current={mode === 'note' ? 'page' : undefined}>
-          Quelle note je joue ?
+          Quelle note je joue&nbsp;?
         </a>
         <a className="onglet" href={lien('piano/controle')} aria-current={mode === 'controle' ? 'page' : undefined}>
           Contrôler le clavier
