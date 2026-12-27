@@ -18,7 +18,6 @@ test('essai en famille : six cordes mesurées sans rien tendre, micro rendu, com
   await expect(page.getByTestId('corde-demandee')).toContainText('corde 6')
   await expect(page.getByTestId('etat-mesure')).toContainText('laissez-la sonner')
   await expect(mesurees(page)).toHaveCount(1, { timeout: 8000 })
-  await expect(page.getByTestId('etat-mesure')).toContainText('faire taire')
   await expect(mesurees(page)).toHaveCount(6, { timeout: 25_000 })
   await expect(rendu(page)).toContainText('Do 1, 4 demi-tons plus bas que sa note')
   await expect(rendu(page)).toContainText(/Corde 5 .*La 1, à sa note .*son très bref/)
@@ -146,4 +145,16 @@ test('essai en famille : navigateur qui refuse de garder, c’est écrit ; micro
   await page.getByRole('button', { name: 'Réessayer' }).click()
   await expect(page.getByTestId('corde-demandee')).toBeVisible()
   await expect(rendu(page)).not.toContainText('Le micro est refusé')
+})
+
+test('essai en famille : mesurée, la corde sonne encore : l’écran demande de la faire taire avant la suivante', async ({ page }) => {
+  // Un son long : guetté pendant la fin d'une corde ordinaire (0,4 s), cet état échappait à une machine lente.
+  await fauxMicro(page, [{ midi: 40, debut: 0.4, duree: 15 }])
+  await page.goto('./#/parents/essai')
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await expect(mesurees(page)).toHaveCount(1, { timeout: 12_000 })
+  await expect(page.getByTestId('etat-mesure')).toContainText('faire taire')
+  // Et la corde suivante n'est pas notée avec ce son-là.
+  await page.waitForTimeout(1500)
+  await expect(mesurees(page)).toHaveCount(1)
 })
