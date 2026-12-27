@@ -7,7 +7,8 @@ import { RienGarde } from '../composants/RienGarde'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
 import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
-import { effacerEtoiles } from '../core/progres'
+import { ENSUITE, seanceEnsuite } from '../core/ensuite'
+import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
@@ -138,9 +139,9 @@ function Seances() {
   // Passé minuit, la séance choisie la veille ne tient plus.
   const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
   const carte = useRef<HTMLElement>(null)
-  const ou = programme(faites, derniere, aujourdhui, SEANCES)
   const toutFait = faites.length === SEANCES.length
-  const duJour = seanceDuJour(faites, SEANCES)
+  const duJour = toutFait ? seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()) : seanceDuJour(faites, SEANCES)
+  const ou = programme(faites, derniere, aujourdhui, SEANCES, () => duJour)
   const montree = ouverte !== null ? seance(ouverte, SEANCES)! : ou.quoi === 'a-demain' ? null : duJour
   const ouvrir = (numero: number) => {
     setOuverte(numero)
@@ -183,16 +184,28 @@ function Seances() {
     return (
       <>
         <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour" ref={carte}>
-          <h2>C'est noté, à demain !</h2>
-          <p>{prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Les huit séances sont faites. Le concert se rejoue autant qu’il veut.'}</p>
-          <p className="discret">Une séance par jour suffit : il reviendra plus volontiers demain.</p>
-          {prochaine && (
-            <div className="boutons">
+          <h2>C'est noté, à demain&nbsp;!</h2>
+          <p>{insecable(prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Demain, un autre jeu, et peut-être un autre air. Les huit séances se rejouent autant qu’il veut.')}</p>
+          <p className="discret">{insecable('Une séance par jour suffit : il reviendra plus volontiers demain.')}</p>
+          <div className="boutons">
+            {prochaine && (
               <button className="bouton secondaire" onClick={() => ouvrir(prochaine.numero)}>
                 Voir la prochaine séance
               </button>
-            </div>
-          )}
+            )}
+            {/* La séance d'après les huit n'est pas dans la liste : elle ne peut pas s'y décocher (revue du lot 21). */}
+            {derniere && (
+              <button
+                className="bouton secondaire"
+                onClick={() => {
+                  setFaites(marquerSeance(derniere.numero, false))
+                  setDerniere(null)
+                }}
+              >
+                Touché trop tôt&nbsp;? Annuler
+              </button>
+            )}
+          </div>
         </section>
         {liste}
       </>
@@ -208,8 +221,8 @@ function Seances() {
           <small>
             {aLaDemande
               ? `Séance à la demande · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`
-              : toutFait
-                ? 'Toutes les séances sont faites — à rejouer :'
+              : montree.numero === ENSUITE
+                ? 'Séance du jour · 5 minutes'
                 : `Séance du jour · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`}
           </small>
           {insecable(montree.titre)}
@@ -249,7 +262,7 @@ function Seances() {
           )}
           {aLaDemande && ou.quoi !== 'a-demain' && (
             <button className="bouton secondaire" onClick={() => setOuverte(null)}>
-              Revenir à la séance du jour (n° {duJour.numero})
+              Revenir à la séance du jour{toutFait ? '' : ` (n° ${duJour.numero})`}
             </button>
           )}
         </div>

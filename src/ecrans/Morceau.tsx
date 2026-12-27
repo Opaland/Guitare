@@ -10,7 +10,7 @@ import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
-import { ajouterEtoile } from '../core/progres'
+import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
@@ -116,7 +116,9 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
   )
 }
 
-export function Morceau({ morceau }: { morceau: TypeMorceau }) {
+/** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
+export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
+  const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
   // Un clavier appris tel qu'il est : on reconnaît ses touches, pas les notes justes.
@@ -151,11 +153,13 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
     const p = suivi.current.position
     setPosition(p)
     if (p >= notes.length) {
-      setEtoiles(ajouterEtoile(morceau.id))
+      // Une ligne n'est pas le morceau : on retient où il en est, l'étoile attend le morceau entier.
+      if (ligne) retenirLigne(entier, ligne)
+      else setEtoiles(ajouterEtoile(entier.id))
       sourdine(1600)
       ;[0, 4, 7, 12].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.5, 'clavier', 0.25 + i * 0.12, la))
     }
-  }, [notes.length, morceau.id, sourdine, la])
+  }, [notes.length, entier, ligne, sourdine, la])
 
   // Le vrai instrument : chaque trame du micro fait peut-être avancer.
   useEffect(() => {
@@ -249,7 +253,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   }
 
   return (
-    <Page titre={morceau.titre} retour="morceaux" retourSeance={!(fini && venuDUneSeance())}>
+    <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || venuDUneSeance()))}>
       <section className={`carte partition${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
@@ -280,11 +284,13 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             <Etoile taille={72} />
           </div>
           <h2>Bravo !</h2>
-          <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
-            {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
-              <Etoile key={i} taille={32} />
-            ))}
-          </p>
+          {!ligne && (
+            <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
+              {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
+                <Etoile key={i} taille={32} />
+              ))}
+            </p>
+          )}
           <div className="boutons centre">
             <button className="bouton grand" onClick={recommencer}>
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -293,7 +299,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               Encore{'\u00a0'}!
             </button>
             {/* « À l'étoile, on s'arrête là », dit la séance : l'écran ne propose pas un autre morceau (revue du lot 20, Samia). */}
-            {venuDUneSeance() ? (
+            {ligne || venuDUneSeance() ? (
               <a className="bouton grand secondaire" href={lien('parents')}>
                 Revenir à la séance
               </a>
@@ -370,7 +376,13 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
-        <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
+        {ligne ? (
+          <p>
+            Aujourd'hui, seulement <strong>la ligne {ligne} sur {entier.lignes.length}</strong>. « Écouter » ne joue qu'elle.
+          </p>
+        ) : (
+          <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
+        )}
         {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
           <p className="discret" data-testid="vers-controle">
             Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}

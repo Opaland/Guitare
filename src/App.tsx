@@ -1,5 +1,7 @@
 import { ACCORDS } from './core/accords'
 import { morceau } from './core/morceaux'
+import { seanceEnsuite } from './core/ensuite'
+import { lireEtoiles, lireLignes } from './core/progres'
 import { lireDerniere, lireSeancesFaites, programme, seancesPour } from './core/seances'
 import { lireGuitareJouet } from './core/reglages'
 import { Accordeur } from './ecrans/Accordeur'
@@ -48,12 +50,15 @@ export function App() {
   }
   if (route === 'morceaux') return <Morceaux />
   if (route.startsWith('morceaux/')) {
-    const m = morceau(route.slice('morceaux/'.length))
-    return m ? <Morceau key={m.id} morceau={m} /> : <Morceaux />
+    const [, id, mot, n] = route.split('/')
+    const m = morceau(id ?? '')
+    // « Une seule ligne » de la séance du jour ; une ligne qui n'existe pas ouvre le morceau entier.
+    const ligne = mot === 'ligne' && m?.lignes[Number(n) - 1] ? Number(n) : undefined
+    return m ? <Morceau key={route} morceau={m} ligne={ligne} /> : <Morceaux />
   }
   if (route === 'parents/essai') return <Essai />
   if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
   const jouet = lireGuitareJouet()
   const outils = jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS
-  return <Accueil tuiles={TUILES} outils={outils} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet))} />
+  return <Accueil tuiles={TUILES} outils={outils} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet), () => seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()))} />
 }

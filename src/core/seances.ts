@@ -1,3 +1,4 @@
+import { effacerEnsuite, ENSUITE } from './ensuite'
 import { STOCKAGE, type Stockage } from './stockage'
 
 /**
@@ -196,7 +197,7 @@ export function lireDerniere(stockage: Stockage | undefined = STOCKAGE): Dernier
     const brut: unknown = JSON.parse(stockage?.getItem(CLE_JOUR) ?? 'null')
     if (typeof brut !== 'object' || brut === null) return null
     const { numero, jour: j } = brut as Record<string, unknown>
-    return typeof numero === 'number' && SEANCES.some((s) => s.numero === numero) && typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) ? { numero, jour: j } : null
+    return typeof numero === 'number' && (numero === ENSUITE || SEANCES.some((s) => s.numero === numero)) && typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) ? { numero, jour: j } : null
   } catch {
     return null
   }
@@ -204,7 +205,8 @@ export function lireDerniere(stockage: Stockage | undefined = STOCKAGE): Dernier
 
 /** « C'est fait pour aujourd'hui » : la séance est cochée, et le jour est retenu. */
 export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage: Stockage | undefined = STOCKAGE): number[] {
-  const faites = marquerSeance(numero, true, stockage)
+  // Celle d'après les huit ne se coche pas : elle revient chaque jour (lot 21).
+  const faites = numero === ENSUITE ? lireSeancesFaites(stockage) : marquerSeance(numero, true, stockage)
   try {
     stockage?.setItem(CLE_JOUR, JSON.stringify({ numero, jour: aujourdhui }))
   } catch {
@@ -214,6 +216,7 @@ export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage
 }
 
 export function effacerSeances(stockage: Stockage | undefined = STOCKAGE): void {
+  effacerEnsuite(stockage)
   try {
     stockage?.removeItem(CLE)
   } catch {
@@ -226,7 +229,7 @@ export function effacerSeances(stockage: Stockage | undefined = STOCKAGE): void 
   }
 }
 
-/** La séance du jour : la première pas encore faite ; quand tout est fait, la dernière (le concert se rejoue). */
+/** La première séance pas encore faite ; quand tout est fait, la dernière. */
 export function seanceDuJour(faites: readonly number[], liste: readonly Seance[] = SEANCES): Seance {
   return liste.find((s) => !faites.includes(s.numero)) ?? liste[liste.length - 1]!
 }
@@ -234,18 +237,19 @@ export function seanceDuJour(faites: readonly number[], liste: readonly Seance[]
 /**
  * Où en est la famille aujourd'hui. Une séance par jour : après « C'est fait
  * pour aujourd'hui », on dit « à demain » jusqu'au lendemain — la suivante
- * reste ouvrable à la demande, mais on ne la pousse pas.
+ * reste ouvrable à la demande, mais on ne la pousse pas. Les huit faites, `ensuite`
+ * est la séance composée pour ce jour (`ensuite.ts`).
  */
 export type Programme =
   | { quoi: 'a-faire'; seance: Seance }
   | { quoi: 'a-demain'; prochaine: Seance | null }
   | { quoi: 'tout-fait'; seance: Seance }
 
-export function programme(faites: readonly number[], derniere: Derniere | null, aujourdhui: string, liste: readonly Seance[] = SEANCES): Programme {
+export function programme(faites: readonly number[], derniere: Derniere | null, aujourdhui: string, liste: readonly Seance[] = SEANCES, ensuite?: () => Seance): Programme {
   const toutFait = liste.every((s) => faites.includes(s.numero))
   const prochaine = seanceDuJour(faites, liste)
-  if (derniere && derniere.jour === aujourdhui && faites.includes(derniere.numero)) return { quoi: 'a-demain', prochaine: toutFait ? null : prochaine }
-  return toutFait ? { quoi: 'tout-fait', seance: prochaine } : { quoi: 'a-faire', seance: prochaine }
+  if (derniere && derniere.jour === aujourdhui && (derniere.numero === ENSUITE || faites.includes(derniere.numero))) return { quoi: 'a-demain', prochaine: toutFait ? null : prochaine }
+  return toutFait ? { quoi: 'tout-fait', seance: ensuite?.() ?? prochaine } : { quoi: 'a-faire', seance: prochaine }
 }
 
 export function seance(numero: number, liste: readonly Seance[] = SEANCES): Seance | undefined {

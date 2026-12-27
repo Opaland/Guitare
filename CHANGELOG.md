@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.19.0] — 2026-12-27 — Et après les huit séances ?
+
+- Le programme ne s'arrête plus à la huitième séance. Ensuite, chaque jour, cinq minutes : un air que votre enfant connaît, une seule ligne du morceau suivant, et un jeu qui change.
+- L'écran retient la ligne où il en est : à la séance d'après, c'est la suivante. Quand toutes ses lignes sont vues, on passe au morceau suivant ; les plus courts rejoignent les airs connus.
+- « C'est fait pour aujourd'hui » touché trop tôt ? Un bouton l'annule.
+- Rien à préparer, et pas besoin de guitare. Les huit séances se rejouent toujours depuis la liste.
+
 ## [0.18.0] — 2026-12-27 — Un coin des parents plus court
 
 - Le coin des parents est près de quatre fois plus court. « Quoi de neuf ? » ne montre que la dernière version ; les autres se déplient d'un geste.

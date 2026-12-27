@@ -252,14 +252,22 @@ test('la corde à jouer et la touche noire montrées ne prennent jamais la coule
   expect(noire).toBe('rgb(43, 33, 64)')
 })
 
-test('« Quelle note je joue ? » : une touche fausse est suivie de quoi faire, une touche juste non (revue du lot 20, Cédric et Tonton Marc)', async ({ page }) => {
-  await fauxMicro(page, [{ midi: 60.4, duree: 2 }, { midi: 69, debut: 4, duree: 4 }])
-  await page.goto('./#/piano')
-  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  const note = page.getByTestId('note')
-  await expect(note).toContainText('trop haut', { ignoreCase: true })
-  await expect(note).toContainText('Rien à tourner sur un clavier')
-  await expect(note.getByRole('link', { name: 'Contrôler le clavier' })).toHaveAttribute('href', '#/piano/controle')
-  await expect(note).toContainText('Juste', { timeout: 10_000 })
-  await expect(note).not.toContainText('Rien à tourner')
-})
+for (const [sens, midi] of [['Trop haut', 60.4], ['Trop bas', 59.6]] as const) {
+  test(`« Quelle note je joue ? » : « ${sens} » est suivi de quoi faire, une touche juste non, et la touche reste à l’écran (revue du lot 20)`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await fauxMicro(page, [{ midi, duree: 2 }, { midi: 69, debut: 4, duree: 4 }])
+    await page.goto('./#/piano')
+    await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    await expect(page.getByTestId('note')).toContainText(sens)
+    const geste = page.getByTestId('geste')
+    await expect(geste).toContainText('Rien à tourner sur un clavier')
+    await expect(geste.getByRole('link', { name: 'Contrôler le clavier' })).toHaveAttribute('href', '#/piano/controle')
+    const touche = page.locator('.touche.en-avant').first()
+    const avant = (await touche.boundingBox())!.y
+    await expect(touche).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('note')).toContainText('Juste', { timeout: 10_000 })
+    await expect(geste).toHaveCount(0)
+    // Le clavier ne saute pas entre une touche fausse et une juste.
+    expect(Math.abs((await touche.boundingBox())!.y - avant)).toBeLessThan(4)
+  })
+}
