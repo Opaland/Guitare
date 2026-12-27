@@ -11,6 +11,8 @@ import { ecrireLa, lireLa } from '../core/reglages'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
 const TENUE = 600
+/** Temps sans danger (ms) avant qu'une nouvelle salve de vibrations ait un sens. */
+const REPIT_VIBRATION = 3000
 
 const CLASSE: Record<Verdict['etat'], string> = {
   juste: 'juste',
@@ -46,7 +48,7 @@ export function Accordeur() {
   const [dernier, setDernier] = useState<Verdict | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
-  const enDanger = useRef(false)
+  const dernierDanger = useRef(-Infinity)
   const [la, setLa] = useState(lireLa)
 
   const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
@@ -60,10 +62,13 @@ export function Accordeur() {
     }
     setDernier(verdict)
     // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
-    // Une seule salve à l'entrée dans le danger. L'iPhone ne vibre pas depuis le web.
-    if (verdict.etat === 'danger' && !enDanger.current) navigator.vibrate?.([200, 100, 200, 100, 200])
-    enDanger.current = verdict.etat === 'danger'
+    // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
+    // ne la relance pas. L'iPhone ne vibre pas depuis le web.
     const maintenant = performance.now()
+    if (verdict.etat === 'danger') {
+      if (maintenant - dernierDanger.current > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
+      dernierDanger.current = maintenant
+    }
     if (verdict.etat === 'juste') {
       fauxDepuis.current = null
       justeDepuis.current ??= maintenant
@@ -88,7 +93,7 @@ export function Accordeur() {
     setDernier(null)
     justeDepuis.current = null
     fauxDepuis.current = null
-    enDanger.current = false
+    dernierDanger.current = -Infinity
   }
   const suivante = CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
