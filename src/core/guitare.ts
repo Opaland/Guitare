@@ -29,6 +29,16 @@ export const SEUIL_DANGER = 120
 /** Au-delà de cet écart, on pince peut-être une autre corde que celle choisie. */
 const SEUIL_AUTRE_CORDE = 250
 
+/** Près de la note aussi : une aiguille qui ne suit pas la main, c'est la mécanique d'une autre corde (revue globale, C3). */
+const SI_RIEN_NE_BOUGE = 'Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.'
+const SI_L_AIGUILLE_NE_BOUGE_PAS = 'Si l’aiguille ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.'
+
+/**
+ * Des cordes neuves mettent une à deux semaines à se stabiliser (étude du 26/12, E25 :
+ * « Full stability typically requires one to two weeks »), pas « plusieurs jours ».
+ */
+export const CORDES_NEUVES = 'Des cordes neuves se détendent pendant une à deux semaines : refaites un tour avant chaque séance.'
+
 export type Etat = 'juste' | 'presque-grave' | 'presque-aigu' | 'trop-grave' | 'trop-aigu' | 'danger' | 'autre-corde'
 
 export interface Verdict {
@@ -94,7 +104,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       // Peut-être une autre corde que celle choisie : la vérification passe avant le geste,
       // sinon on détend une corde qui était juste (revue globale, C1).
       geste: entendue
-        ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero}, ${corde.repere} : j'entends plutôt la corde ${entendue.numero}. Si c'est bien la corde ${corde.numero}, elle est beaucoup trop tendue (${distance(cents)} trop haut) et peut casser : détendez-la tout de suite, doucement.`
+        ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero} : j'entends la ${entendue.numero}. Si c'est bien la ${corde.numero}, détendez-la tout de suite, doucement : elle peut casser.`
         : `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.`,
     }
   }
@@ -110,7 +120,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
   }
 
   if (cents < 0) {
-    if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-grave', cents, titre: 'Presque', geste: 'Tendez encore un tout petit peu, très doucement.' }
+    if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-grave', cents, titre: 'Presque', geste: `Tendez encore un tout petit peu, très doucement, et pincez à nouveau. ${SI_L_AIGUILLE_NE_BOUGE_PAS}` }
     return {
       etat: 'trop-grave',
       cents,
@@ -118,10 +128,10 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       geste:
         abs > ETENDUE_AIGUILLE
           ? `Encore loin : ${distance(cents)} trop bas. Tendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. S'il ne bouge pas, arrêtez : ce n'est pas la bonne mécanique.`
-          : 'Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens.',
+          : `Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens. ${SI_RIEN_NE_BOUGE}`,
     }
   }
-  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: 'Détendez un tout petit peu, jusqu’à passer juste sous la note, puis remontez très doucement vers le vert.' }
+  if (abs <= TOLERANCE_PRESQUE) return { etat: 'presque-aigu', cents, titre: 'Presque', geste: `Détendez un tout petit peu, jusqu’à passer juste sous la note, puis remontez très doucement vers le vert. ${SI_L_AIGUILLE_NE_BOUGE_PAS}` }
   return {
     etat: 'trop-aigu',
     cents,
@@ -129,7 +139,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
     geste:
       abs > ETENDUE_AIGUILLE
         ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. Par petits mouvements, jusqu'à passer un peu sous la note.`
-        : 'Détendez la corde d’un quart de tour, jusqu’à passer un peu sous la note, puis remontez doucement vers le vert, par petits mouvements. Si l’aiguille s’éloigne du vert, tournez dans l’autre sens.',
+        : `Détendez d’un quart de tour, un peu sous la note, puis remontez doucement vers le vert. Si l’aiguille s’éloigne, tournez dans l’autre sens. ${SI_RIEN_NE_BOUGE}`,
   }
 }
 

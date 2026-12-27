@@ -19,7 +19,7 @@ test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis
 
   await page.getByRole('button', { name: 'Version enfant' }).click()
   await expect(page.getByRole('img', { name: /version enfant — corde 6 : ne pas gratter.*corde 1 : case 3$/ })).toBeVisible()
-  await expect(chef).toContainText('avec un doigt de l’autre main')
+  await expect(chef).toContainText('Le doigt de l’autre main : il essaie, sinon vous le posez pour lui.')
 
   await page.getByRole('button', { name: 'Mi mineur, jaune' }).click()
   await expect(chef).toContainText('sans l’autre main')
@@ -49,7 +49,7 @@ test('accords : tout tient et tout se touche sur un téléphone de 360 px', asyn
     expect(b.width).toBeGreaterThanOrEqual(48)
     expect(b.height).toBeGreaterThanOrEqual(64)
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 // —— Revue de personas du lot 4 ——
@@ -68,12 +68,14 @@ test('sur un petit téléphone (360 × 640), les touches de l’accord sont à l
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   const derniere = (await touches.nth(6).boundingBox())!
   expect(derniere.y + derniere.height).toBeLessThanOrEqual(640)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('le Fa est dessiné avec son barré : un seul doigt couché sur deux cordes', async ({ page }) => {
   await page.goto('./#/accords/fa/guitare')
-  await expect(page.getByTestId('chef')).toContainText('avec deux doigts de l’autre main')
+  // Deux doigts dont un couché : c'est la main du parent (revue globale, Cl1).
+  await expect(page.getByTestId('chef')).toContainText('Les doigts de l’autre main, c’est vous qui les posez.')
+  await expect(page.getByText(/c’est vous qui les posez ; sinon, gardez-le pour plus tard/)).toBeVisible()
   await expect(page.getByRole('img', { name: /^Fa majeur, version enfant — .*un seul doigt couché sur les deux cordes de la case 1$/ })).toBeVisible()
   await expect(page.getByText(/reliés par une barre sombre/)).toBeVisible()
 })

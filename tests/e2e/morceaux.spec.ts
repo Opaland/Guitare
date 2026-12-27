@@ -95,7 +95,7 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
       expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(48)
       expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   }
 })
 
@@ -126,7 +126,8 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
 
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
-for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
+// Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
+for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) {
   test(`petit téléphone (${largeur} × ${hauteur}) : sur les huit morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
@@ -135,6 +136,10 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
       await page.locator('h1').waitFor()
       const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
       const bravo = page.getByTestId('bravo')
+      // « Écouter » est entier à l'écran, et rien ne défile de côté.
+      // (À 320 × 568, l'écran est trop court pour le promettre : seul le jeu est tenu.)
+      if (hauteur >= 640 || largeur > hauteur) await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${id} : rien ne dépasse en largeur`).toBeLessThanOrEqual(largeur)
       let pas = 0
       for (; pas < 100 && !(await bravo.isVisible()); pas++) {
         const ou = `${id}, note ${pas + 1}`
@@ -143,7 +148,8 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
         await expect(cible, `${ou} : la cible`).toBeInViewport({ ratio: 1 })
         expect(await page.evaluate(() => window.scrollY), ou).toBe(0)
         const b = (await cible.boundingBox())!
-        expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(48)
+        // WebKit arrondit au 1/64 de pixel : à 320 px de large, six touches de 48 px mesurent 47,98.
+        expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(47.9)
         expect(Math.max(b.width, b.height), ou).toBeGreaterThanOrEqual(64)
         const avant = await active(page).evaluate((e) => e.parentElement!.innerHTML)
         await cible.click()
@@ -152,6 +158,13 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664]] as const) {
       }
       expect(pas, `${id} : joué jusqu’au bout`).toBeGreaterThan(3)
       await expect(bravo, id).toBeVisible()
+      // « Encore ! » et « Le suivant » se voient sans faire défiler (revue globale, P4).
+      if (hauteur >= 640 || largeur > hauteur) {
+        await expect(bravo.getByRole('button', { name: 'Encore !' }), id).toBeInViewport({ ratio: 1 })
+        const suivant = bravo.getByRole('link', { name: 'Le suivant' })
+        if (await suivant.count()) await expect(suivant, id).toBeInViewport({ ratio: 1 })
+      }
+      for (const b of await bravo.locator('.bouton').all()) expect((await b.boundingBox())!.height, id).toBeGreaterThanOrEqual(60)
     }
   })
 }
@@ -284,7 +297,7 @@ test('Frère Jacques sur un petit téléphone : la note à jouer et sa touche ti
   // La cinquième ligne a six notes : elle tient sur une seule rangée.
   const rangee = (await page.getByTestId('partition').locator('.ligne').first().boundingBox())!
   expect(rangee.height).toBeLessThan(90)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('une petite étoile s’allume à chaque ligne terminée', async ({ page }) => {
@@ -413,4 +426,120 @@ test('sans clavier appris, les sons du piano-jouet ne font pas avancer « Coucou
   expect(opacites.filter(([vif]) => !vif).every(([, o]) => o === '0.45')).toBe(true)
   await page.getByRole('button', { name: 'Revenir à l\'instrument à l\'écran' }).click()
   expect(await page.locator('.clavier .touche.blanche').first().evaluate((t) => getComputedStyle(t).opacity)).toBe('1')
+})
+
+// —— Lot 9b ——
+
+test('un doigt posé pendant « Écouter » arrête la démonstration et joue : jamais un toucher sans réponse (revue globale, P5)', async ({ page }) => {
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button', { name: 'Sol, bleu' }).dispatchEvent('pointerdown')
+  // La démonstration s'est arrêtée, et sa touche a compté : on en est à la deuxième note.
+  await expect(page.getByRole('button', { name: 'Écouter' })).toBeVisible()
+  await expect(active(page)).toHaveAccessibleName(/^Mi, jaune/)
+  await expect(page.locator('.touche.blanche.en-avant')).toHaveAccessibleName('Mi, jaune')
+  await expect(page.locator('.ronde-faite')).toHaveCount(1)
+})
+
+test('Coucou ! : une ligne finie glisse et s’efface, la partition ne redessine pas la même image (revue du lot 6)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/coucou')
+  const partition = page.getByTestId('partition')
+  await expect(partition.locator('.lignes')).toHaveAttribute('data-premiere', '0')
+  await expect(partition.locator('.ligne.partie')).toHaveCount(0)
+  expect(await partition.locator('.lignes').evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+  // On joue la première ligne, note après note.
+  const premiereLigne = await partition.locator('.ligne').first().locator('.ronde').count()
+  for (let i = 0; i < premiereLigne; i++) await page.locator('.touche.blanche.en-avant').click()
+  await expect(partition.locator('.lignes')).toHaveAttribute('data-premiere', '1')
+  // La ligne faite est encore là, en train de partir vers le haut, hors de la lecture d'écran.
+  await expect(partition.locator('.ligne.partie')).toHaveCount(1)
+  await expect(partition.locator('.ligne.partie')).toHaveAttribute('aria-hidden', 'true')
+  expect(await partition.locator('.lignes').evaluate((e) => getComputedStyle(e).animationName)).toBe('glisse')
+  // Toujours deux lignes à jouer, et une seule note active.
+  await expect(partition.locator('.ligne:not(.partie)')).toHaveCount(2)
+  await expect(active(page)).toHaveCount(1)
+})
+
+test('à chaque ligne finie, la partition glisse de nouveau : un vrai mouvement vers le haut (relecture du lot 9b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/frere-jacques')
+  const lignes = page.getByTestId('partition').locator('.lignes')
+  const finirLaLigne = async (numero: number) => {
+    for (let i = 0; i < 12 && (await lignes.getAttribute('data-premiere')) !== `${numero}`; i++) await page.locator('.touche.blanche.en-avant').click()
+  }
+  await finirLaLigne(1)
+  await lignes.evaluate((e) => e.setAttribute('data-vu', 'oui'))
+  await finirLaLigne(2)
+  await expect(lignes).toHaveAttribute('data-premiere', '2')
+  // Un élément neuf, sinon l'animation ne se rejouerait pas.
+  await expect(lignes).not.toHaveAttribute('data-vu', 'oui')
+  const depart = await lignes.evaluate((e) => getComputedStyle(e).animationName && [...document.styleSheets].flatMap((f) => [...f.cssRules]).filter((r): r is CSSKeyframesRule => r instanceof CSSKeyframesRule && r.name === 'glisse').map((r) => r.cssText).join(''))
+  expect(depart).toContain('translateY')
+})
+
+test('à la guitare : un doigt sur une corde que le morceau n’utilise pas fait répondre la corde à jouer, sans avancer (revue du lot 6)', async ({ page }) => {
+  await page.goto('./#/morceaux/petit-train')
+  const cible = page.locator('.fil.en-avant')
+  await expect(cible).toHaveCount(1)
+  await expect(cible).not.toHaveAttribute('data-rappel', /./)
+  const avant = await active(page).getAttribute('aria-label')
+  const muette = (await page.locator('.fil.muet').first().boundingBox())!
+  await page.mouse.click(muette.x + muette.width / 2, muette.y + muette.height / 2)
+  await expect(cible).toHaveAttribute('data-rappel', '1')
+  expect(await cible.evaluate((e) => getComputedStyle(e).animationName)).toMatch(/^rappel, appel-fil$/)
+  // Le second toucher rejoue l'animation : il faut un élément neuf.
+  await cible.evaluate((e) => e.setAttribute('data-vu', 'oui'))
+  await page.mouse.click(muette.x + muette.width / 2, muette.y + muette.height / 2)
+  await expect(cible).toHaveAttribute('data-rappel', '2')
+  await expect(cible).not.toHaveAttribute('data-vu', 'oui')
+  expect(await active(page).getAttribute('aria-label')).toBe(avant)
+  await expect(page.locator('.ronde-faite')).toHaveCount(0)
+  // La bonne corde, elle, fait avancer et ne garde pas le rappel.
+  await cible.click()
+  await expect(page.locator('.ronde-faite')).toHaveCount(1)
+  await expect(page.locator('[data-rappel]')).toHaveCount(0)
+})
+
+test('tablette tenue droite (800 × 1280) : Frère Jacques montre plus de deux lignes, la note et sa touche à l’écran (revue du lot 6)', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 1280 })
+  await page.goto('./#/morceaux/frere-jacques')
+  const lignes = page.getByTestId('partition').locator('.ligne:not(.partie)')
+  await expect(lignes).toHaveCount(4)
+  const cible = page.locator('.touche.blanche.en-avant')
+  for (let pas = 0; pas < 12; pas++) {
+    await expect(active(page)).toBeInViewport({ ratio: 1 })
+    await expect(cible).toBeInViewport({ ratio: 1 })
+    await cible.click()
+  }
+  await expect(lignes).toHaveCount(4)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  // Sur un téléphone, toujours deux.
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(lignes).toHaveCount(2)
+})
+
+test('texte agrandi : après « Bravo ! », rien ne dépasse de l’écran (revue du lot 9b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const taille of [24, 32]) {
+    await page.goto(`./#/morceaux/coucou`)
+    await page.reload()
+    await page.addStyleTag({ content: `html { font-size: ${taille}px; }` })
+    const bravo = page.getByTestId('bravo')
+    for (let pas = 0; pas < 20 && !(await bravo.isVisible()); pas++) await page.locator('.touche.blanche.en-avant').click()
+    await expect(bravo).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${taille} px`).toBeLessThanOrEqual(360)
+  }
+})
+
+test('à la guitare, pendant « Écouter », un doigt sur une corde fine arrête l’exemple et montre la bonne corde', async ({ page }) => {
+  await page.goto('./#/morceaux/petit-train')
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await page.locator('.fil.muet').first().dispatchEvent('pointerdown')
+  await expect(page.getByRole('button', { name: 'Écouter' })).toBeVisible()
+  await expect(page.locator('.fil.en-avant')).toHaveAttribute('data-rappel', '1')
+  await page.locator('.fil.en-avant').click()
+  await expect(page.locator('[data-rappel]')).toHaveCount(0)
 })

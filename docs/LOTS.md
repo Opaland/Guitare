@@ -16,8 +16,11 @@ suivant ; le reste est noté ici.
 | 6 bis | Régression du lot 6 trouvée par sa revue : l'alerte de micro faisait sauter la page sur un morceau — issue #46 ; revue : `docs/revues/lot-6.md` | livré |
 | 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | livré |
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
-| 9 | Détails d'écran et de texte — issues #24 à #39, #47 à #52 | à faire |
-| 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
+| 9a | Détails de texte — issues #24, #25, #29, #31, #32, #35, #37, #38, #39 ; revue : `docs/revues/lot-9a.md` | livré |
+| 9b | Écrans des morceaux — issues #27, #28, #47 à #52, #58 ; revue : `docs/revues/lot-9b.md` | livré |
+| 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 ; revue : `docs/revues/lot-9c.md`. Couleur des ronds d'accord : tranchée, le rond plein prend la couleur de la note qu'il fait sonner (pas celle de la gommette de la corde) | livré |
+| 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Restent les crochets et permissions de `.claude/settings.json` (issue #41), à décider par Cédric | livré en partie |
+| 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
 | 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
 | 11 bis | **Ma guitare telle qu'elle est** : note réelle de chaque corde, guitare-jouet reconnue comme telle, jamais de « tendez » sur une corde inconnue — attend les mesures de la vraie guitare (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
@@ -106,6 +109,11 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
+- Revue du lot 9c : au clavier des accords, la consigne est sous l’écran à 360 × 640.
+
+- Revue du lot 9b : à 320 × 568, 568 × 320, 640 × 501 et 1024 × 600, « Écouter » et « Le suivant » sont en partie sous l’écran ; sur tablette, les ronds gardent la taille du téléphone ; téléphone couché avec micro, la note entendue est sous l’écran ; « Au début » apparaît sous l’écran.
+
 Tout ce qui était noté ici est devenu une issue :
 
 - « Hz » et « centièmes » au piano → #35 ; deux touches sans silence → #36.
@@ -120,8 +128,8 @@ Tout ce qui était noté ici est devenu une issue :
   l'impose).
 - Dettes du lot 6 (vérification des tests, 26/12/2026) : la pose du faux micro
   sur le prototype n'est prouvée que par le job WebKit de la CI ; l'alerte
-  « rien n'arrive » n'a pas de parcours sur l'écran du piano ; un refus du
-  micro arrivé après qu'on a quitté l'écran n'a pas de test ; rien de tout
+  « rien n'arrive » sur l'écran du piano et le refus du micro arrivé après
+  qu'on a quitté l'écran ont leur parcours depuis le 27/12 ; rien de tout
   cela n'a été vu sur un vrai iPhone → #43.
 - PR Dependabot #1 et #2 : fusionnées le 26/12/2026.
 

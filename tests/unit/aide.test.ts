@@ -30,6 +30,6 @@ describe('l’aide à l’écoute (issue 20)', () => {
   })
 
   it('les messages de panne du micro restent sans « permission » ni « AudioContext »', () => {
-    for (const m of Object.values(MESSAGES_MICRO)) expect(m.titre + m.aide).not.toMatch(/permission|AudioContext/i)
+    for (const m of Object.values(MESSAGES_MICRO)) expect(m.titre + m.aide).not.toMatch(/permission|AudioContext|https|\bHz\b|centième/i)
   })
 })

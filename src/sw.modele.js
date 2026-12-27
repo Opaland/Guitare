@@ -1,5 +1,5 @@
 /* Service worker de Do Ré Mi Couleurs — généré au build (vite.config.ts). */
-/* global self, caches, fetch, Response, URL */
+/* global self, caches, fetch, Request, Response, URL */
 const CACHE = 'doremi-__VERSION__'
 const FICHIERS = '__FICHIERS__'
 
@@ -7,7 +7,9 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(FICHIERS))
+      // Sans le cache HTTP : GitHub Pages garde index.html 10 minutes, et l'ancien
+      // demanderait des fichiers qui n'existent plus (page blanche après une mise à jour).
+      .then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )
 })

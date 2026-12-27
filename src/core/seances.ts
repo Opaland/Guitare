@@ -25,7 +25,7 @@ export const SEANCES: readonly Seance[] = [
     materiel: 'Le téléphone ou la tablette, rien d’autre.',
     etapes: [
       { texte: 'Montrez-lui les ronds de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
-      { texte: 'À lui : il touche la touche qui brille sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
+      { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
       { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.' },
     ],
   },
@@ -42,10 +42,10 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 3,
     titre: 'La grosse voix et la petite voix',
-    materiel: 'La guitare, accordée par vous avant la séance.',
+    materiel: 'La guitare, accordée par vous avant la séance, et deux gommettes de couleur {Mi} : sur l’une, dessinez deux oreilles (c’est l’ours).',
     etapes: [
       { texte: 'Avant de l’appeler : accordez la guitare, corde par corde (trois minutes).', route: 'guitare', bouton: 'Accorder la guitare' },
-      { texte: 'Guitare à plat sur ses genoux. Il pince la plus grosse corde avec le pouce (l’ours), puis la plus fine (la souris).' },
+      { texte: 'Collez les deux gommettes sur le chevalet : l’ours en face de la plus grosse corde, l’autre en face de la plus fine (la souris). Puis, guitare à plat sur ses genoux, il pince l’ours avec le pouce, puis la souris.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
       { texte: 'Jouez le morceau à l’écran, puis sur la vraie guitare.', route: 'morceaux/grosse-voix-petite-voix', bouton: 'Ouvrir le morceau' },
     ],
   },
@@ -62,9 +62,9 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 5,
     titre: 'Trois cordes et un premier accord',
-    materiel: 'La guitare accordée et trois gommettes : {Sol}, {Si}, {Mi}.',
+    materiel: 'La guitare, accordée juste avant, et deux gommettes de plus : {Sol} et {Si} (celle de la souris, {Mi}, se colle à la séance 3).',
     etapes: [
-      { texte: 'Collez les trois gommettes sur le chevalet, en face des trois cordes fines.', route: 'parents/gommettes', bouton: 'Voir où coller' },
+      { texte: 'Collez les gommettes de couleur {Sol} et {Si} sur le chevalet, à côté de celle du Mi : une gommette en face de chacune des trois cordes fines.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
       { texte: 'Jouez « L’escalier des trois cordes ».', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
       { texte: 'Il gratte les trois cordes fines d’un seul geste du pouce : c’est déjà un accord, le Mi mineur.', route: 'accords/mim/guitare', bouton: 'Voir le Mi mineur' },
     ],
@@ -81,7 +81,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 7,
     titre: 'La ronde magique',
-    materiel: 'Le clavier. La guitare aussi si vous voulez essayer les accords.',
+    materiel: 'Le clavier. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
@@ -91,7 +91,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 8,
     titre: 'Le concert',
-    materiel: 'Le clavier, la guitare accordée, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+    materiel: 'Le clavier, la guitare accordée juste avant, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },

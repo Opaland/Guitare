@@ -4,7 +4,7 @@ import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { accord, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
+import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
 import { couleur, nom, rang } from '../core/notes'
 import { lireLa } from '../core/reglages'
 
@@ -39,7 +39,17 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     couperLeSon()
     setRonde(false)
   }, [])
-  useEffect(() => arreter, [arreter])
+  // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
+  useEffect(() => {
+    const cacher = () => {
+      if (document.hidden) arreter()
+    }
+    document.addEventListener('visibilitychange', cacher)
+    return () => {
+      document.removeEventListener('visibilitychange', cacher)
+      arreter()
+    }
+  }, [arreter])
 
   const sonner = (id: Accord['id']) => {
     const x = accord(id)
@@ -113,6 +123,28 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         )}
       </section>
 
+      {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5). */}
+      <div className="choix">
+        <div className="onglets" role="group" aria-label="Instrument">
+          {(['clavier', 'guitare'] as const).map((i) => (
+            <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => {
+              // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
+              if (i !== instrument) arreter()
+              setInstrument(i)
+            }}>
+              {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
+            </button>
+          ))}
+        </div>
+        <div className="onglets" role="group" aria-label="Qui joue">
+          {(['enfant', 'parent'] as const).map((q) => (
+            <button key={q} className="onglet" aria-pressed={qui === q} onClick={() => setQui(q)}>
+              {q === 'enfant' ? 'Version enfant' : 'Version parent'}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {instrument === 'clavier' ? (
         <div className="clavier-large">
         <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
@@ -121,7 +153,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         <div className="carte centre-diagramme">
           <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
           <p className="discret">
-            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette. Deux ronds reliés par une barre sombre = un
+            La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
             seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
           </p>
         </div>
@@ -137,26 +169,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
                 ? `L'enfant appuie sur la touche ${teinte.nom} : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
-                ? `Il gratte seulement les trois cordes fines, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`
+                ? consigneEnfant(a)
                 : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
           </p>
         </div>
       </section>
-
-      <div className="onglets" role="group" aria-label="Instrument">
-        {(['clavier', 'guitare'] as const).map((i) => (
-          <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => setInstrument(i)}>
-            {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
-          </button>
-        ))}
-      </div>
-      <div className="onglets" role="group" aria-label="Qui joue">
-        {(['enfant', 'parent'] as const).map((q) => (
-          <button key={q} className="onglet" aria-pressed={qui === q} onClick={() => setQui(q)}>
-            {q === 'enfant' ? 'Version enfant' : 'Version parent'}
-          </button>
-        ))}
-      </div>
 
       <section className="carte" aria-labelledby="t-conseil">
         <h2 id="t-conseil">Pour le parent</h2>

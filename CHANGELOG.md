@@ -15,6 +15,45 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Texte agrandi : le nom des notes reste dans les gommettes.
 - Après le contrôle, « Les sept mesures, à copier » : la fréquence de chaque touche, à montrer à quelqu'un qui s'y connaît. Rien n'est envoyé.
 
+## [0.9.5] — 2026-12-27 — Les mises à jour sans page blanche
+
+- Après une mise à jour, l’application ne peut plus s’ouvrir sur une page blanche.
+- La ronde des accords se tait quand on passe à une autre application, et quand on change d’instrument.
+- Les touches du clavier jouent aussi avec un clavier d’ordinateur ou un lecteur d’écran.
+- iPhone : le son revient après un appel.
+
+## [0.9.4] — 2026-12-27 — Un « Stop ! » qui ne s’emballe pas
+
+- Le téléphone ne vibre plus en rafale quand le micro hésite pendant l’alerte « Stop ! » : une salve, puis le silence tant que le danger dure.
+
+## [0.9.3] — 2026-12-27 — Des écrans plus sûrs d'eux
+
+- « Stop ! » se sent : le téléphone vibre (pas l'iPhone) et l'alerte clignote.
+- Accords : le choix « au clavier / à la guitare » et « enfant / parent » est au-dessus du dessin ; une corde à vide se dessine en petit cercle vide, un doigt en rond plein.
+- Contrôle du clavier : on peut enchaîner deux touches sans attendre le silence.
+- Texte agrandi : plus rien ne dépasse de l'écran.
+
+## [0.9.2] — 2026-12-27 — Les morceaux répondent au doigt
+
+- Pendant « Écouter », un doigt posé sur une touche arrête l'exemple et joue : l'enfant n'a jamais l'impression que rien ne marche.
+- « Coucou ! » : une ligne finie monte et s'efface, on voit que le morceau avance.
+- Guitare : un doigt sur une corde qui ne sert pas fait répondre la bonne corde.
+- Téléphone couché : la partition à gauche, l'instrument à droite.
+- Tablette tenue droite : plus de lignes de la partition à la fois.
+- « Encore ! », « Le suivant » et « Écouter » se voient sans faire défiler sur un téléphone courant.
+- Accordeur : quand l'écran entend une autre corde que la vôtre, tout le message « Stop ! » tient à l'écran.
+
+## [0.9.1] — 2026-12-27 — Des mots plus clairs
+
+- Accordeur : près de la note aussi, l'écran dit quoi faire si l'aiguille ne bouge pas — arrêtez, ce n'est pas la bonne mécanique.
+- Accordeur : des cordes neuves se détendent pendant une à deux semaines ; les séances avec la guitare rappellent de l'accorder juste avant.
+- Accords à la guitare : pour le Fa et le La mineur, c'est vous qui posez les doigts. Un seul doigt, il peut essayer.
+- Séances : la gommette de l'ours (jaune, avec deux oreilles) est annoncée à la séance 3, là où elle sert.
+- La touche ou la corde à jouer est « entourée » d'un bord sombre qui bat, sans emprunter le jaune du Mi ; au contrôle du clavier, elle se voit en même temps que la consigne.
+- Séances : « Voir où coller » mène droit aux gommettes de la guitare quand c'est d'elle qu'il s'agit, et un bouton ramène à la séance.
+- Les chiffres (Hz, centièmes) sont rangés sous « Pour les curieux » ; plus de mots techniques dans les messages du micro.
+- Coin des parents : chanter le morceau avant de le jouer, retirer les gommettes peu à peu, et installer l'application avant de commencer pour qu'elle garde les étoiles.
+
 ## [0.9.0] — 2026-12-27 — Un signe par note, et un accordeur plus prudent
 
 - Chaque note a maintenant un signe en plus de sa couleur (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes : utile si votre enfant confond des couleurs. Vous pouvez le dessiner au feutre sur les gommettes.

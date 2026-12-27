@@ -8,6 +8,7 @@ import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
 import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, reconnaitreTouche } from '../core/instruments'
+import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier } from '../core/reglages'
 import { lien } from '../route'
 
@@ -60,9 +61,13 @@ function QuelleNote({ hz }: { hz: number | null }) {
       <section className="carte note-entendue" aria-live="polite" data-testid="note" style={{ opacity: hz === null ? 0.6 : 1 }}>
         <Pastille midi={note.midi} taille={132} />
         <p className={`note-mot ${j === 'juste' ? 'juste' : 'decale'}`}>{MOT_JUSTESSE[j]}</p>
-        <p className="detail">
-          {nomComplet(note.midi)} · {affichee.toFixed(1).replace('.', ',')} Hz · {arrondi(note.cents)} centièmes
-        </p>
+        <p className="detail">{nomComplet(note.midi)}</p>
+        <details className="curieux">
+          <summary>Pour les curieux</summary>
+          <p>
+            {affichee.toFixed(1).replace('.', ',')} Hz · {arrondi(note.cents)} centièmes de demi-ton
+          </p>
+        </details>
       </section>
       <Clavier enAvant={new Set([rang(note.midi)])} etiquette="La touche entendue" />
     </>
@@ -78,8 +83,9 @@ function Controle({ hz }: { hz: number | null }) {
   const [ancien, setAncien] = useState(() => lireClavier() !== null)
   const [echec, setEchec] = useState(false)
   const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
-  const depuis = useRef<number | null>(null)
-  const attendSilence = useRef(false)
+  const tenue = useRef<Tenue | null>(null)
+  // La touche qu'on vient de compter : on attend qu'elle se taise, ou qu'une autre sonne.
+  const attendSilence = useRef<number | null>(null)
 
   const etape = mesures.length
   const fini = etape >= TOUCHES_BLANCHES.length
@@ -88,18 +94,19 @@ function Controle({ hz }: { hz: number | null }) {
   useEffect(() => {
     if (demandee === null) return
     if (hz === null) {
-      attendSilence.current = false
-      depuis.current = null
+      attendSilence.current = null
+      tenue.current = null
       return
     }
-    if (attendSilence.current) return
-    depuis.current ??= performance.now()
-    if (performance.now() - depuis.current < TENUE) return
+    attendSilence.current = toucheEncoreTenue(attendSilence.current, hz)
+    if (attendSilence.current !== null) return
+    tenue.current = tenir(tenue.current, hz, performance.now())
+    if (performance.now() - tenue.current.depuis < TENUE) return
     if (lire({ demandee, hz }).demiTons === 0) {
       setMesures((m) => [...m, { demandee, hz }])
       setDoute(null)
-      attendSilence.current = true
-      depuis.current = null
+      attendSilence.current = rang(noteLaPlusProche(hz).midi)
+      tenue.current = null
       navigator.vibrate?.(60)
     } else {
       setDoute(hz)
@@ -110,8 +117,8 @@ function Controle({ hz }: { hz: number | null }) {
     if (doute === null || demandee === null) return
     setMesures((m) => [...m, { demandee, hz: doute }])
     setDoute(null)
-    attendSilence.current = true
-    depuis.current = null
+    attendSilence.current = rang(noteLaPlusProche(doute).midi)
+    tenue.current = null
   }
   const recommencer = () => {
     setMesures([])
@@ -120,7 +127,8 @@ function Controle({ hz }: { hz: number | null }) {
     setCopie(null)
     setAppris(false)
     setAncien(lireClavier() !== null)
-    attendSilence.current = true
+    setEchec(false)
+    attendSilence.current = hz === null ? null : rang(noteLaPlusProche(hz).midi)
   }
 
   const resultat = useMemo(() => (fini ? bilan(mesures) : null), [fini, mesures])
@@ -172,6 +180,8 @@ function Controle({ hz }: { hz: number | null }) {
 
       {!fini && demandee !== null && (
         <>
+          {/* Le clavier d'abord : « la touche entourée » doit se voir avec la consigne (revue du lot 9a). */}
+          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
           <section className="carte" aria-live="polite" data-testid="consigne">
             <p className="consigne">
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
@@ -179,7 +189,7 @@ function Controle({ hz }: { hz: number | null }) {
             {doute !== null && (
               <>
                 <p>
-                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée, dites-le :
+                  J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée à l'écran, dites-le :
                   c'est peut-être le clavier qui est décalé.
                 </p>
                 <div className="boutons">
@@ -190,7 +200,6 @@ function Controle({ hz }: { hz: number | null }) {
               </>
             )}
           </section>
-          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
         </>
       )}

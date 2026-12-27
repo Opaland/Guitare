@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { morceau } from '../../src/core/morceaux'
+import { morceau, notesDe } from '../../src/core/morceaux'
+import { CORDES } from '../../src/core/guitare'
+import { couleur, direCouleurs } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES } from '../../src/core/seances'
 
-const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes']
+const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare']
 
 describe('les séances de cinq minutes', () => {
+  it('le matériel annonce toute gommette de guitare que l’écran montre, à la séance où elle sert (revue globale, Cl2)', () => {
+    let annonce = ''
+    for (const s of SEANCES) {
+      // Seul le matériel des séances de guitare compte : les gommettes du clavier ne sont pas sur le chevalet.
+      if (/guitare/i.test(s.materiel)) annonce += ` ${direCouleurs(s.materiel)}`
+      for (const e of s.etapes) {
+        const m = e.route?.startsWith('morceaux/') ? morceau(e.route.slice('morceaux/'.length)) : undefined
+        if (m?.instrument !== 'guitare') continue
+        for (const n of notesDe(m)) {
+          expect(annonce, `séance ${s.numero}, ${m.titre} : gommette ${couleur(n.midi).nom}`).toContain(couleur(n.midi).nom)
+          // La plus grosse corde se joue avec l'ours : sa gommette à oreilles doit être annoncée.
+          if (n.midi === CORDES[0]!.midi) expect(annonce, `séance ${s.numero} : l’ours`).toMatch(/deux oreilles/)
+        }
+      }
+    }
+    // Et l'on colle avant de jouer : la séance qui annonce des gommettes a une étape « Voir où coller ».
+    for (const s of SEANCES.filter((x) => /gommettes? (de couleur|de plus)|sept (gommettes|couleurs)/.test(x.materiel))) {
+      expect(s.etapes.some((e) => e.route === (/guitare/i.test(s.materiel) ? 'parents/gommettes-guitare' : 'parents/gommettes')), `séance ${s.numero}`).toBe(true)
+    }
+  })
+
+  it('toute séance avec la guitare rappelle de l’accorder avant (étude, E19)', () => {
+    const avecGuitare = SEANCES.filter((s) => /guitare/i.test(s.materiel))
+    expect(avecGuitare.map((s) => s.numero)).toEqual([3, 5, 7, 8])
+    for (const s of avecGuitare) expect(s.materiel, `séance ${s.numero}`).toMatch(/accordée (par vous avant|juste avant)/)
+  })
+
   it('huit séances numérotées de 1 à 8, deux à trois étapes chacune', () => {
     expect(SEANCES.map((s) => s.numero)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     for (const s of SEANCES) {
@@ -128,5 +157,13 @@ describe('séance du jour', () => {
     // 13 h à Greenwich le 27, c'est déjà le 28 à Auckland (fuseau des tests, vite.config.ts).
     expect(new Date().getTimezoneOffset()).not.toBe(0)
     expect(jour(new Date('2026-12-27T13:00:00Z'))).toBe('2026-12-28')
+  })
+})
+
+describe('les mots des séances suivent l’écran', () => {
+  it('la touche à jouer est « entourée » : aucune étape ne parle d’une touche qui brille', () => {
+    const textes = SEANCES.flatMap((s) => s.etapes.map((e) => e.texte)).join(' ')
+    expect(textes).not.toMatch(/qui brille/)
+    expect(textes).toMatch(/la touche entourée/)
   })
 })

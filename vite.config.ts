@@ -45,6 +45,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), serviceWorker()],
   test: {
+    // Le détecteur essaie des centaines de sons : sous instrumentation (tests de mutation), il lui faut plus de 5 s.
+    testTimeout: 30_000,
     include: ['tests/unit/**/*.test.ts'],
     // Un fuseau loin de Greenwich : « le jour de l'appareil » doit se voir dans les tests.
     env: { TZ: 'Pacific/Auckland' },

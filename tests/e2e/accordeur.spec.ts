@@ -241,7 +241,7 @@ test('sur un petit téléphone (360 px), les six cordes font encore 48 px de lar
   await ouvrir(page, [])
   const cordes = page.getByRole('group', { name: /six cordes/ }).getByRole('button')
   for (let i = 0; i < 6; i++) expect((await cordes.nth(i).boundingBox())!.width).toBeGreaterThanOrEqual(48)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('micro refusé : l’aide vaut aussi pour l’application installée (sans barre d’adresse)', async ({ page }) => {
@@ -255,7 +255,7 @@ test('pincer la corde voisine ne décoche pas la corde qui était juste', async 
   // Mi grave juste 2 s, puis on pince la corde de La sans l'avoir choisie.
   await ouvrir(page, [{ midi: 40, duree: 2 }, { midi: 45, debut: 2.6 }])
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
-  await expect(page.getByTestId('verdict')).toContainText('j\'entends plutôt la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('j\'entends la 5.')
   await page.waitForTimeout(1500)
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
 })
@@ -284,8 +284,72 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   // Le bouton est à l'écran sans défiler, avec « Stop ! » : une main tient la guitare (revue du lot 7, C1).
   await expect(verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' })).toBeInViewport({ ratio: 1 })
   await expect(verdict.getByText('Stop !')).toBeInViewport({ ratio: 1 })
+  // Tout le geste qui protège la corde se voit, pas seulement son début (issue 58).
+  await expect(verdict.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(verdict).toContainText('Juste !')
+})
+
+test('petit téléphone, corde trop haute de 45 centièmes : tout le geste se lit sans faire défiler, « si elle ne bouge pas » compris (revue globale, C3)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 40.45 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const geste = page.getByTestId('verdict').locator('.verdict-geste')
+  await expect(geste).toContainText('Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.')
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('les six cordes justes : l’écran rappelle que des cordes neuves se détendent une à deux semaines', async ({ page }) => {
+  test.slow()
+  const midis = [40, 45, 50, 55, 59, 64]
+  await ouvrir(page, midis.map((midi, i) => ({ midi, debut: i * 3, duree: 2.8 })))
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole('button', { name: new RegExp(`^Corde ${6 - i},`) }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`^Corde ${6 - i},.*accordée$`) })).toBeVisible({ timeout: 10_000 })
+  }
+  await expect(page.getByText(/La guitare est accordée/)).toBeVisible()
+  await expect(page.getByText(/Des cordes neuves se détendent pendant une à deux semaines/)).toBeVisible()
+})
+
+test('clavier qui sonne plus bas : l’accordeur le dit dans ce sens', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doremi.la', '432'))
+  await page.goto('./#/guitare')
+  await expect(page.getByText(/qui sonne un peu plus bas que la normale/)).toBeVisible()
+  await page.addInitScript(() => localStorage.setItem('doremi.la', '448'))
+  await page.reload()
+  await expect(page.getByText(/qui sonne un peu plus haut que la normale/)).toBeVisible()
+})
+
+test('piano : le contexte audio qui n’avance pas est dit là aussi, et le micro rendu (dette du lot 6)', async ({ page }) => {
+  await horlogeGelable(page, true)
+  await fauxMicro(page, [{ midi: 60 }])
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByRole('alert')).toContainText('Le micro est ouvert, mais rien n’arrive', { timeout: 8000 })
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+})
+
+test('micro refusé après qu’on a quitté l’écran : le contexte audio est remis en pause (règle 5, dette du lot 6)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { pauses: number; refuse: boolean }
+    w.pauses = 0
+    w.refuse = false
+    const suspendre = AudioContext.prototype.suspend
+    AudioContext.prototype.suspend = function (this: AudioContext) {
+      w.pauses++
+      return suspendre.call(this)
+    }
+    MediaDevices.prototype.getUserMedia = () =>
+      new Promise((_, refuser) => setTimeout(() => ((w.refuse = true), refuser(new DOMException('refus', 'NotAllowedError'))), 1500))
+  })
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.waitForFunction(() => (window as unknown as { refuse: boolean }).refuse)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { pauses: number }).pauses)).toBeGreaterThan(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })

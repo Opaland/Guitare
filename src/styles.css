@@ -106,6 +106,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .verdict.juste { background: var(--juste-fond); border-color: var(--juste); }
 .verdict.presque, .verdict.loin { background: var(--attention-fond); border-color: #e9b872; }
 .verdict.danger { background: var(--danger-fond); border-color: var(--danger); }
+/* « Stop ! » : le geste entier doit tenir à 360 × 640, le cadran se serre (issue 58). */
+.verdict.danger .cadran { padding: 6px 0 0; }
 .verdict-titre { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 900; line-height: 1.1; }
 .verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
 .verdict.juste .verdict-titre { color: var(--juste); }
@@ -129,11 +131,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.blanche { height: 100%; background: #fff; border-radius: 0 0 10px 10px; padding-bottom: 8px; }
 .touche.blanche + .touche.blanche, .touche.noire + .touche.blanche { margin-left: 0; }
 .touche.noire { height: 58%; background: var(--encre); border-radius: 0 0 6px 6px; z-index: 1; }
-.touche.blanche.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 4px var(--encre); }
-.touche.noire.en-avant { background: #8a6d00; }
+/* Ni jaune ni aucune couleur de note : la touche montrée est entourée d'un bord sombre qui bat (revue globale, C4). */
+.touche.blanche.en-avant { background: #fff; box-shadow: inset 0 0 0 5px var(--encre); animation: appel-bord 1s ease-in-out infinite; }
+@keyframes appel-bord { 50% { box-shadow: inset 0 0 0 11px var(--encre); } }
+.touche.noire.en-avant { background: var(--encre); box-shadow: inset 0 0 0 3px #fff; }
 button.touche:active { filter: brightness(0.9); }
 .touche.traversee { pointer-events: none; }
-.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: min(0.66rem, 13px); line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: min(0.66rem, 3.4vw); line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
 /* —— Piano —— */
 .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -170,14 +174,14 @@ button.touche:active { filter: brightness(0.9); }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
 .fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }
 .fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
-.fil.muet { height: 18px; }
+/* Fines : elles laissent la place au bouton « Écouter » sur un petit téléphone (revue du lot 6). */
+.fil.muet { height: 8px; }
 .fil.muet .fil-trait { opacity: 0.4; }
-.fil.en-avant { background: #fff3b0; box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; }
+.fil.en-avant { background: rgb(255 255 255 / 0.75); box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; animation: appel-fil 1s ease-in-out infinite; }
+@keyframes appel-fil { 50% { box-shadow: inset 0 0 0 7px var(--encre); } }
 .fil:active .fil-trait { background: var(--encre); }
 
 .oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
-.clavier:not(:has(button)) .touche.blanche.en-avant, span.fil.en-avant { animation: appel-doux 1s ease-in-out infinite; }
-@keyframes appel-doux { 50% { background: #ffe066; } }
 .onde { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
 @keyframes onde { 0% { box-shadow: 0 0 0 0 rgb(91 63 214 / 0.5); } 100% { box-shadow: 0 0 0 22px rgb(91 63 214 / 0); } }
 
@@ -197,7 +201,7 @@ button.touche:active { filter: brightness(0.9); }
 .oreille .entendu { grid-column: 1 / -1; }
 
 /* —— Accords —— */
-.ronde-magique { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ronde-magique { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 6px; }
 .accord { min-height: 76px; border-radius: 18px; border: 3px solid transparent; font-weight: 900; font-size: 1.15rem; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.14); padding: 0 2px; }
 .accord.choisi { border-color: var(--encre); transform: translateY(-4px); box-shadow: 0 4px 0 var(--encre), inset 0 -5px 0 rgb(0 0 0 / 0.14); }
 .accord.bonus { border-style: dashed; border-color: rgb(43 33 64 / 0.5); }
@@ -229,7 +233,7 @@ button.onglet { font-weight: 700; }
 .partition { row-gap: 20px; }
 /* Au micro, le manche ne se touche pas : plus bas, pour que la note, la corde et « j'écoute » tiennent ensemble. */
 .manche:not(:has(button)) .fil { height: 40px; }
-.manche:not(:has(button)) .fil.muet { height: 10px; }
+.manche:not(:has(button)) .fil.muet { height: 8px; }
 .manche:not(:has(button)) .fil .gommette { width: 36px; font-size: 0.6rem; }
 .clavier:not(:has(button)) { height: 132px; }
 
@@ -245,6 +249,63 @@ button.onglet { font-weight: 700; }
 .fiche-mesures pre { white-space: pre-wrap; font-size: 0.9rem; background: rgba(43, 33, 64, 0.06); padding: 10px; border-radius: 10px; user-select: all; }
 
 /* Au micro, l'instrument dessiné est une image, pas un instrument : seul ce qui est à jouer reste vif. */
-.instrument-image .touche:not(.en-avant) { opacity: 0.45; }
-.instrument-image .fil:not(.en-avant) { opacity: 0.45; }
+.page:has(> .partition) > .clavier:not(:has(button)) .touche:not(.en-avant),
+.page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
 button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+/* —— Pour les curieux : les chiffres, rangés —— */
+.curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }
+.curieux summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: underline; }
+.curieux p { margin: 0 0 8px; }
+
+/* —— Lot 9b : la partition avance, le manche répond —— */
+.partition { overflow: hidden; }
+.lignes { position: relative; display: grid; row-gap: 20px; }
+.lignes:not([data-premiere='0']) { animation: glisse 0.45s ease-out; }
+.ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }
+@keyframes glisse { from { transform: translateY(86px); } }
+@keyframes part { from { opacity: 0.6; } to { opacity: 0; } }
+.fil.en-avant[data-rappel] { outline: 4px solid var(--accent); outline-offset: 1px; }
+.fil.en-avant[data-rappel] { animation: rappel 0.6s ease-out, appel-fil 1s ease-in-out 0.6s infinite; }
+@keyframes rappel { 30% { transform: scale(1.05); box-shadow: inset 0 0 0 7px var(--encre); } }
+/* « Encore ! » et « Le suivant » côte à côte : les deux se voient sans faire défiler (revue globale, P4). */
+.bravo .boutons { width: 100%; }
+/* Texte agrandi : les deux boutons s'empilent au lieu de pousser la page de côté (revue du lot 9b). */
+/* Icône au-dessus du mot : les deux tiennent côte à côte même avec une police large. */
+.bravo .bouton.grand { flex: 1 1 7rem; flex-direction: column; gap: 2px; min-width: min-content; padding: 10px 8px; font-size: 1.15rem; line-height: 1.2; }
+@media (prefers-reduced-motion: reduce) {
+  .lignes:not([data-premiere='0']), .ligne.partie, .fil.en-avant[data-rappel] { animation: none; }
+}
+
+/* Téléphone couché : la partition à gauche, l'instrument et « Écouter » à droite, tout à l'écran
+   (revue du lot 6 ; seuil : HAUTEUR_COUCHE dans src/core/partition.ts). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(> .partition) { max-width: none; grid-template-columns: 1fr 1fr; align-items: start; gap: 8px 12px; padding-top: 8px; }
+  .page:has(> .partition) > * { grid-column: 1 / -1; }
+  .page:has(> .partition) > .partition { grid-column: 1; grid-row: 2 / span 2; }
+  .page:has(> .partition) > .clavier, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
+  .page:has(> .partition) > .boutons.centre { grid-column: 2; grid-row: 3; }
+  .page:has(> .partition) > .bravo { grid-row: 2 / span 2; padding: 10px; gap: 6px; }
+  .page:has(> .partition) > .bravo h2 { font-size: 1.6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 60px; padding-block: 8px; } }
+/* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
+:where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
+.liste-morceaux > * { min-width: 0; overflow-wrap: anywhere; }
+.entete h1 { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.apercu { flex-wrap: wrap; }
+.liste-morceaux { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+/* « Stop ! » clignote trois fois en entrant (revue globale, G1). */
+.verdict.danger { animation: alerte 0.4s ease-in-out 3; }
+/* Le bord clignote, pas le fond : le titre et le geste restent lisibles pendant l'alerte. */
+@keyframes alerte { 50% { box-shadow: 0 0 0 8px var(--danger); } }
+/* Accords : les deux choix sur une seule rangée, pour que les touches restent à l'écran dessous. */
+.choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.choix .onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.choix .onglet { padding: 6px 2px; font-size: 0.9rem; line-height: 1.15; min-width: 0; }
+/* Écran bas : le dessin d'accord rétrécit pour que les doigts restent visibles (revue du lot 9c). */
+@media (max-height: 700px) { .diagramme { width: min(100%, 200px); } }
+/* Police large et texte agrandi : un mot trop long se coupe plutôt que de pousser la page. */
+body { overflow-wrap: anywhere; }
+.bravo .bouton.grand { overflow-wrap: normal; }
+.onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.onglet { min-width: 0; }

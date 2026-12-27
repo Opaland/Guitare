@@ -56,7 +56,7 @@ export const ACCORDS: readonly Accord[] = [
     mineur: true,
     clavier: [60, 64, 69],
     guitare: { complet: [-1, 0, 2, 2, 1, 0], facile: [-1, -1, -1, 2, 1, 0] },
-    conseil: 'Version enfant : deux doigts. À 4 ans, c’est souvent trop tôt : jouez-le vous-même pendant qu’il gratte.',
+    conseil: 'Deux doigts à poser : à 4 ans, c’est trop tôt pour sa main. C’est vous qui les posez, ou qui jouez l’accord, pendant qu’il gratte.',
   },
   {
     id: 'fa',
@@ -66,7 +66,7 @@ export const ACCORDS: readonly Accord[] = [
     mineur: false,
     clavier: [60, 65, 69],
     guitare: { complet: [-1, -1, 3, 2, 1, 1], facile: [-1, -1, -1, 2, 1, 1] },
-    conseil: 'Le plus difficile des quatre, même pour un adulte : un doigt couché sur deux cordes. À la guitare, gardez-le pour plus tard ; au clavier, il est aussi facile que les autres.',
+    conseil: 'Le plus difficile des quatre, même pour un adulte : un doigt couché sur deux cordes, et un autre à côté. Si vous le tentez à la guitare, c’est vous qui les posez ; sinon, gardez-le pour plus tard. Au clavier, il est aussi facile que les autres.',
   },
   {
     id: 'mim',
@@ -109,4 +109,16 @@ export function doigts(doigte: Doigte): number {
   const appuyees = doigte.filter((c) => c > 0)
   const premiereCase = appuyees.filter((c) => c === 1).length
   return appuyees.length - (premiereCase > 1 ? premiereCase - 1 : 0)
+}
+
+/**
+ * Ce que fait l'enfant à la guitare, écrit pour le parent. Appuyer sur une case
+ * vient souvent vers 5 à 7 ans (étude du 26/12, E14 et E16) : un doigt se tente,
+ * deux doigts ou un doigt couché sont pour la main du parent (revue globale, Cl1).
+ */
+export function consigneEnfant(a: Accord): string {
+  const n = doigts(a.guitare.facile)
+  if (n === 0) return 'Il gratte seulement les trois cordes fines, sans l’autre main.'
+  if (n === 1) return 'Il gratte seulement les trois cordes fines. Le doigt de l’autre main : il essaie, sinon vous le posez pour lui.'
+  return 'Il gratte seulement les trois cordes fines. Les doigts de l’autre main, c’est vous qui les posez.'
 }

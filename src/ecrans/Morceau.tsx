@@ -13,6 +13,8 @@ import { ajouterEtoile } from '../core/progres'
 import { reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa } from '../core/reglages'
 import { Suivi } from '../core/suivi'
+import { useFenetre } from '../fenetre'
+import { estCouche, lignesVisibles, placePourUneLigne } from '../core/partition'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -49,16 +51,23 @@ function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], dispo
   return Math.min(1, disponible / besoin)
 }
 
-/**
- * On ne montre que la ligne en cours et la suivante : au-delà, la note à jouer
- * et l'instrument ne tiennent plus ensemble sur un petit téléphone (revue globale, P1).
- */
-const LIGNES_VISIBLES = 2
-
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
-function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void }) {
+function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void; onAilleurs?: () => void }) {
+  // Un doigt posé sur une corde que le morceau n'utilise pas : la corde à jouer fait signe,
+  // plutôt que de laisser l'enfant sans réponse (revue du lot 6).
+  const [rappel, setRappel] = useState(0)
   return (
-    <div className="manche" role="group" aria-label={onJouer ? 'Les cordes de la guitare' : 'La corde à pincer, sur la vraie guitare'}>
+    <div
+      className="manche"
+      role="group"
+      aria-label={onJouer ? 'Les cordes de la guitare' : 'La corde à pincer, sur la vraie guitare'}
+      onPointerDown={(e) => {
+        if (onJouer && !(e.target as Element).closest('button')) {
+          onAilleurs?.()
+          setRappel((r) => r + 1)
+        }
+      }}
+    >
       {CORDES.map((c) => {
         const teinte = couleur(c.midi)
         const utile = utiles.has(c.midi)
@@ -90,7 +99,10 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
           )
         }
         return (
-          <button key={c.numero} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => onJouer(c.midi)}>
+          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
+            setRappel(0)
+            onJouer(c.midi)
+          }}>
             {dessin}
           </button>
         )
@@ -158,7 +170,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   }, [enPanne])
 
   const toucher = (midi: number) => {
-    if (lecture !== null) return
+    // Un doigt posé pendant « Écouter » : la démonstration s'arrête et c'est lui qui joue,
+    // depuis le début. Jamais un toucher sans réponse (revue globale, P5).
+    if (lecture !== null) arreterLecture()
     jouerNote(midi, 0.9, timbre, 0, la)
     const attendue = notes[suivi.current.position]
     const bonne = attendue && (morceau.instrument === 'guitare' ? attendue.midi === midi : rang(attendue.midi) === rang(midi))
@@ -206,26 +220,41 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const repere = Math.max(0, Math.min(courante, notes.length - 1))
   const ligneEnCours = Math.max(0, debuts.filter((d) => d <= repere).length - 1)
   const lignesFaites = debuts.filter((d, l) => position >= d + morceau.lignes[l]!.length).length
-  const longue = morceau.lignes.length > LIGNES_VISIBLES
-  // Toujours deux lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
-  const premiere = Math.min(ligneEnCours, morceau.lignes.length - LIGNES_VISIBLES)
-  const visibles = longue ? [premiere, premiere + 1] : morceau.lignes.map((_, l) => l)
+  // La ligne en cours et la suivante sur un téléphone ; davantage sur un écran haut (tablette).
+  const fenetre = useFenetre()
+  const combien = lignesVisibles(fenetre.hauteur)
+  const longue = morceau.lignes.length > combien
+  // Toujours le même nombre de lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
+  const premiere = longue ? Math.min(ligneEnCours, morceau.lignes.length - combien) : 0
+  const visibles = morceau.lignes.map((_, l) => l).slice(premiere, premiere + combien)
+  // Téléphone couché : la partition à gauche, l'instrument à droite (revue du lot 6).
+  const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur)
+  const dessiner = (l: number) => {
+    const ligne = morceau.lignes[l]!
+    const echelle = echelleDeLigne(ligne, place)
+    return ligne.map((n, i) => {
+      const r = debuts[l]! + i
+      return <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+    })
+  }
 
   return (
     <Page titre={morceau.titre} retour="morceaux">
       <section className={`carte partition${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
-        {visibles.map((l) => {
-          const ligne = morceau.lignes[l]!
-          const echelle = echelleDeLigne(ligne)
-          return (
-            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelle }}>
-              {ligne.map((n, i) => {
-                const r = debuts[l]! + i
-                return <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
-              })}
+        {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
+            même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
+        <div className="lignes" key={premiere} data-premiere={premiere}>
+          {premiere > 0 && (
+            <div className="ligne partie" aria-hidden="true" style={{ gap: ECART * echelleDeLigne(morceau.lignes[premiere - 1]!, place) }}>
+              {dessiner(premiere - 1)}
             </div>
-          )
-        })}
+          )}
+          {visibles.map((l) => (
+            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelleDeLigne(morceau.lignes[l]!, place) }}>
+              {dessiner(l)}
+            </div>
+          ))}
+        </div>
         {morceau.lignes.length > 1 && (
           <p className="lignes-faites" role="img" aria-label={`${lignesFaites} ligne${lignesFaites > 1 ? 's' : ''} sur ${morceau.lignes.length}`}>
             {morceau.lignes.map((_, l) => (
@@ -251,7 +280,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 <path d="M5 12a7 7 0 1 1 2.2 5.1M5 18v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Encore !
+              Encore{'\u00a0'}!
             </button>
             {prochain && (
               <a className="bouton grand secondaire" href={lien(`morceaux/${prochain.id}`)}>
@@ -268,18 +297,16 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           {/* Au micro, l'instrument reste dessiné, sans se toucher : la POSITION de la touche ou de
               la corde à jouer est un repère de plus que la couleur (issue 23, étude E6). */}
           {/* Au micro, ce dessin est une image : ce qui n'est pas à jouer s'estompe (revue du lot 8, Petit Loup). */}
-          <div className={auMicro ? 'instrument-image' : undefined}>
           {morceau.instrument === 'clavier' ? (
-              <Clavier
-                blanches={6}
-                enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
-                onJouer={auMicro ? undefined : toucher}
-                etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
-              />
-            ) : (
-              <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} />
-            )}
-          </div>
+            <Clavier
+              blanches={6}
+              enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
+              onJouer={auMicro ? undefined : toucher}
+              etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
+            />
+          ) : (
+            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} onAilleurs={() => { if (lecture !== null) arreterLecture() }} />
+          )}
           {auMicro && (
             <section className="carte oreille" aria-live="polite">
               <span className="onde" aria-hidden="true" />

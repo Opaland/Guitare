@@ -13,7 +13,7 @@ import { lien } from '../route'
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 const JOURNAL = lireJournal(journalBrut)
 
-export function Gommettes({ onChange }: { onChange?: () => void } = {}) {
+export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance?: boolean; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const choisir = (a: typeof couleurs) => {
     ecrireCouleurs(a)
@@ -80,14 +80,21 @@ export function Gommettes({ onChange }: { onChange?: () => void } = {}) {
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
       </p>
-      <h3>Sur la guitare</h3>
+      <h3 id="t-gommettes-guitare">Sur la guitare</h3>
       <p>
-        Trois gommettes suffisent pour commencer, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
+        Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
-        grosse corde est un Mi aussi : une gommette {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à
-        l'écran.
+        grosse corde est un Mi aussi : une gommette {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
       </p>
+      {depuisLaSeance && (
+        <div className="boutons">
+          {/* La séance est plus haut sur cette même page : on y remonte d'un geste (revue du lot 9a). */}
+          <a className="bouton secondaire" href={lien('parents')} onClick={() => window.scrollTo({ top: 0 })}>
+            Revenir à la séance
+          </a>
+        </div>
+      )}
     </section>
   )
 }
@@ -195,10 +202,12 @@ function Seances() {
         </p>
         <ol className="etapes-seance">
           {montree.etapes.map((e) => (
+            // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
+            // pas de lien « Revenir à la séance » vers la page où l'on est déjà (revue globale, S4).
             <li key={e.texte}>
               <span>{direCouleurs(e.texte)}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={partirEnSeance}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => document.getElementById(`t-${e.route!.split('/')[1]}`)?.scrollIntoView() : partirEnSeance}>
                   {e.bouton}
                 </a>
               )}
@@ -251,6 +260,10 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
             À la guitare, pincer une corde à vide est déjà de la musique. Appuyer sur une case en même temps vient souvent vers 5 ou 6 ans : les
             accords « à un doigt » sont là pour essayer, sans insister — posez le doigt pour lui si besoin.
           </li>
+          <li>Chantez le morceau avec lui avant de le jouer : une chanson qu'on a dans l'oreille se retrouve souvent mieux sous les doigts.</li>
+          <li>
+            Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux et laissez-le chercher la touche à l'oreille.
+          </li>
           <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
         </ul>
       </section>
@@ -264,6 +277,11 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
             <strong>Android :</strong> dans Chrome, menu ⋮, puis « Installer l'application ».
           </li>
         </ul>
+        <p>
+          <strong>Installez-la avant de commencer.</strong> Installée, l'application garde les étoiles et les séances cochées. Ouverte seulement
+          dans Safari, l'iPhone peut les effacer après une semaine sans visite — et l'application installée ne reprend pas celles gagnées dans
+          Safari.
+        </p>
         <p className="discret">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
       </section>
       <section className="carte" aria-labelledby="t-etoiles">
@@ -297,10 +315,10 @@ export function Parents({ ancre }: { ancre?: string }) {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
   }, [ancre])
   return (
-    <Page titre="Coin des parents">
+    <Page titre="Coin des parents" retourSeance={false}>
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
-      <Gommettes onChange={() => setTeinte((t) => t + 1)} />
+      <Gommettes depuisLaSeance={ancre?.startsWith('gommettes') ?? false} onChange={() => setTeinte((t) => t + 1)} />
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>
