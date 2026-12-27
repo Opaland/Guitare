@@ -623,6 +623,8 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
     await fauxMicro(page, [{ midi: 71, debut: 0.3 }])
     for (const [id, bouton] of [['frere-jacques', 'Jouer sur le vrai clavier'], ['petit-train', 'Jouer sur la vraie guitare']] as const) {
       await page.goto(`./#/morceaux/${id}`)
+      // Une police plus large que la nôtre : la CI a montré qu'une ligne de plus suffisait à tout pousser.
+      await page.addStyleTag({ content: ':root { letter-spacing: 0.05em; }' })
       await page.getByRole('button', { name: bouton }).click()
       await expect(page.getByTestId('entendu')).toBeVisible()
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)

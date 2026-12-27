@@ -331,6 +331,9 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 @media (max-height: 600px) and (orientation: portrait) {
   .page:has(> .partition):has(> .oreille) { gap: 6px; }
   .page:has(> .partition) > .oreille .onde { display: none; }
+  /* La consigne redit ce que l'écran entoure déjà : ici, seule la note entendue garde sa place, et il
+     reste de la marge pour une police plus large que la nôtre (CI du lot 16). */
+  .page:has(> .partition) > .oreille .invite { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .page:has(> .partition) > .oreille { grid-template-columns: minmax(0, 1fr); font-size: 0.85rem; }
   .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 34px; }
   .page:has(> .partition) > .manche:not(:has(button)) .fil .gommette { width: 30px; }

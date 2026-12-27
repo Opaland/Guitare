@@ -319,7 +319,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
           {auMicro && (
             <section className="carte oreille" aria-live="polite">
               <span className="onde" aria-hidden="true" />
-              <p>
+              <p className="invite">
                 <strong>J'écoute {morceau.instrument === 'guitare' ? 'la guitare' : 'le clavier'}.</strong> Joue la note entourée.
               </p>
               <p className="discret entendu" data-testid="entendu">
