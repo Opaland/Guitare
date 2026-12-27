@@ -12,7 +12,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Guitare : un doigt sur une corde qui ne sert pas fait répondre la bonne corde.
 - Téléphone couché : la partition à gauche, l'instrument à droite.
 - Tablette tenue droite : plus de lignes de la partition à la fois.
-- « Encore ! », « Le suivant » et « Écouter » se voient sans faire défiler sur un petit téléphone.
+- « Encore ! », « Le suivant » et « Écouter » se voient sans faire défiler sur un téléphone courant.
 - Accordeur : quand l'écran entend une autre corde que la vôtre, tout le message « Stop ! » tient à l'écran.
 
 ## [0.9.1] — 2026-12-27 — Des mots plus clairs

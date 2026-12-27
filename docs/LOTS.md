@@ -88,6 +88,7 @@ Dettes notées au fil des lots :
 ## Reporté
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
+- Revue du lot 9b : à 320 × 568, 568 × 320, 640 × 501 et 1024 × 600, « Écouter » et « Le suivant » sont en partie sous l’écran ; sur tablette, les ronds gardent la taille du téléphone ; téléphone couché avec micro, la note entendue est sous l’écran ; « Au début » apparaît sous l’écran.
 
 Tout ce qui était noté ici est devenu une issue :
 

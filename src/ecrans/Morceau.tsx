@@ -51,7 +51,7 @@ function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], dispo
 }
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
-function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void }) {
+function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void; onAilleurs?: () => void }) {
   // Un doigt posé sur une corde que le morceau n'utilise pas : la corde à jouer fait signe,
   // plutôt que de laisser l'enfant sans réponse (revue du lot 6).
   const [rappel, setRappel] = useState(0)
@@ -61,7 +61,10 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
       role="group"
       aria-label={onJouer ? 'Les cordes de la guitare' : 'La corde à pincer, sur la vraie guitare'}
       onPointerDown={(e) => {
-        if (onJouer && !(e.target as Element).closest('button')) setRappel((r) => r + 1)
+        if (onJouer && !(e.target as Element).closest('button')) {
+          onAilleurs?.()
+          setRappel((r) => r + 1)
+        }
       }}
     >
       {CORDES.map((c) => {
@@ -95,7 +98,10 @@ function Cordes({ utiles, enAvant, onJouer }: { utiles: ReadonlySet<number>; enA
           )
         }
         return (
-          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => onJouer(c.midi)}>
+          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
+            setRappel(0)
+            onJouer(c.midi)
+          }}>
             {dessin}
           </button>
         )
@@ -267,7 +273,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 <path d="M5 12a7 7 0 1 1 2.2 5.1M5 18v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Encore !
+              Encore{'\u00a0'}!
             </button>
             {prochain && (
               <a className="bouton grand secondaire" href={lien(`morceaux/${prochain.id}`)}>
@@ -291,7 +297,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
             />
           ) : (
-            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} />
+            <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} onAilleurs={() => { if (lecture !== null) arreterLecture() }} />
           )}
           {auMicro && (
             <section className="carte oreille" aria-live="polite">

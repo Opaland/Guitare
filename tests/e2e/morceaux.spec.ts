@@ -432,6 +432,23 @@ test('Coucou ! : une ligne finie glisse et s’efface, la partition ne redessine
   await expect(active(page)).toHaveCount(1)
 })
 
+test('à chaque ligne finie, la partition glisse de nouveau : un vrai mouvement vers le haut (relecture du lot 9b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/frere-jacques')
+  const lignes = page.getByTestId('partition').locator('.lignes')
+  const finirLaLigne = async (numero: number) => {
+    for (let i = 0; i < 12 && (await lignes.getAttribute('data-premiere')) !== `${numero}`; i++) await page.locator('.touche.blanche.en-avant').click()
+  }
+  await finirLaLigne(1)
+  await lignes.evaluate((e) => e.setAttribute('data-vu', 'oui'))
+  await finirLaLigne(2)
+  await expect(lignes).toHaveAttribute('data-premiere', '2')
+  // Un élément neuf, sinon l'animation ne se rejouerait pas.
+  await expect(lignes).not.toHaveAttribute('data-vu', 'oui')
+  const depart = await lignes.evaluate((e) => getComputedStyle(e).animationName && [...document.styleSheets].flatMap((f) => [...f.cssRules]).filter((r): r is CSSKeyframesRule => r instanceof CSSKeyframesRule && r.name === 'glisse').map((r) => r.cssText).join(''))
+  expect(depart).toContain('translateY')
+})
+
 test('à la guitare : un doigt sur une corde que le morceau n’utilise pas fait répondre la corde à jouer, sans avancer (revue du lot 6)', async ({ page }) => {
   await page.goto('./#/morceaux/petit-train')
   const cible = page.locator('.fil.en-avant')
@@ -442,13 +459,17 @@ test('à la guitare : un doigt sur une corde que le morceau n’utilise pas fait
   await page.mouse.click(muette.x + muette.width / 2, muette.y + muette.height / 2)
   await expect(cible).toHaveAttribute('data-rappel', '1')
   expect(await cible.evaluate((e) => getComputedStyle(e).animationName)).toMatch(/^rappel, appel-fil$/)
+  // Le second toucher rejoue l'animation : il faut un élément neuf.
+  await cible.evaluate((e) => e.setAttribute('data-vu', 'oui'))
   await page.mouse.click(muette.x + muette.width / 2, muette.y + muette.height / 2)
   await expect(cible).toHaveAttribute('data-rappel', '2')
+  await expect(cible).not.toHaveAttribute('data-vu', 'oui')
   expect(await active(page).getAttribute('aria-label')).toBe(avant)
   await expect(page.locator('.ronde-faite')).toHaveCount(0)
   // La bonne corde, elle, fait avancer et ne garde pas le rappel.
   await cible.click()
   await expect(page.locator('.ronde-faite')).toHaveCount(1)
+  await expect(page.locator('[data-rappel]')).toHaveCount(0)
 })
 
 test('tablette tenue droite (800 × 1280) : Frère Jacques montre plus de deux lignes, la note et sa touche à l’écran (revue du lot 6)', async ({ page }) => {
@@ -467,4 +488,28 @@ test('tablette tenue droite (800 × 1280) : Frère Jacques montre plus de deux l
   // Sur un téléphone, toujours deux.
   await page.setViewportSize({ width: 360, height: 640 })
   await expect(lignes).toHaveCount(2)
+})
+
+test('texte agrandi : après « Bravo ! », rien ne dépasse de l’écran (revue du lot 9b)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const taille of [24, 32]) {
+    await page.goto(`./#/morceaux/coucou`)
+    await page.reload()
+    await page.addStyleTag({ content: `html { font-size: ${taille}px; }` })
+    const bravo = page.getByTestId('bravo')
+    for (let pas = 0; pas < 20 && !(await bravo.isVisible()); pas++) await page.locator('.touche.blanche.en-avant').click()
+    await expect(bravo).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${taille} px`).toBeLessThanOrEqual(360)
+  }
+})
+
+test('à la guitare, pendant « Écouter », un doigt sur une corde fine arrête l’exemple et montre la bonne corde', async ({ page }) => {
+  await page.goto('./#/morceaux/petit-train')
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await page.locator('.fil.muet').first().dispatchEvent('pointerdown')
+  await expect(page.getByRole('button', { name: 'Écouter' })).toBeVisible()
+  await expect(page.locator('.fil.en-avant')).toHaveAttribute('data-rappel', '1')
+  await page.locator('.fil.en-avant').click()
+  await expect(page.locator('[data-rappel]')).toHaveCount(0)
 })
