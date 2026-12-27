@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.20.0] — 2026-12-27 — Les paroles, pour chanter avec lui
+
+- « Chantez avec lui », disait l'application, sans donner les paroles. Les voici, pour cinq chansons et pour « Coucou ! » : chaque syllabe est écrite sous sa note, et se souligne quand vient son tour.
+- Le texte entier est plus bas, dans « Pour le parent ».
+- « Vive le vent » n'en a pas : ses paroles françaises ne sont pas libres de droits.
+
 ## [0.19.0] — 2026-12-27 — Et après les huit séances ?
 
 - Le programme ne s'arrête plus à la huitième séance. Ensuite, chaque jour, cinq minutes : un air que votre enfant connaît, une seule ligne du morceau suivant, et un jeu qui change.

@@ -3,7 +3,7 @@
  *
  * Au clavier, tout tient sur six touches blanches voisines, du Do du milieu
  * au La : une main de 4 ans n'a pas à se déplacer, et un petit clavier
- * d'enfant les a toujours. Seule exception, le « ding, dang, dong » de Frère
+ * d'enfant les a toujours. Seule exception, le « ding, daing, dong » de Frère
  * Jacques descend au Sol grave — et l'application accepte l'autre Sol. À la guitare, seulement des cordes à vide : à
  * 4 ans, appuyer sur une case d'une main et pincer de l'autre viendra plus tard.
  *
@@ -28,6 +28,11 @@ export interface Morceau {
   tempo: number
   /** Une ligne à l'écran par phrase. */
   lignes: Note[][]
+  /**
+   * Ce que le parent chante, une chaîne par ligne et une syllabe par note (`syllabes`).
+   * Domaine public seulement, recopié d'une source (`docs/MELODIES.md`).
+   */
+  paroles?: string[]
   /** Ce que le parent fait pendant que l'enfant joue. */
   pourLeParent: string
   /** Le même conseil quand la guitare est un jouet : le morceau se joue sur les cordes de l'écran. */
@@ -53,6 +58,30 @@ export function phrase(texte: string): Note[] {
     })
 }
 
+/**
+ * « Dor- mez-- vous_? » : une syllabe par note. `-` coupe un mot, `--` est un vrai trait d'union,
+ * `_` garde deux mots (ou un signe) sur la même note. Une syllabe coupée garde son trait, comme sur une partition.
+ */
+export function syllabes(ligne: string): string[] {
+  return ligne.split(' ').map((s) => s.replace('--', '-').replaceAll('_', '\u00a0'))
+}
+
+/** Les paroles telles qu'on les lit, d'une traite. */
+export function direParoles(paroles: readonly string[]): string {
+  return paroles.join(' ').replaceAll('-- ', '\0').replaceAll('- ', '').replaceAll('\0', '-').replaceAll('_', '\u00a0')
+}
+
+/** Les mots d'une ligne seule, complétés : « À la clai- » se lit « À la claire ». */
+export function motsDeLaLigne(paroles: readonly string[], ligne: number): string {
+  const mots = paroles.map((l) => l.split(' '))
+  const avant = mots.slice(0, ligne).flat()
+  const apres = mots.slice(ligne + 1).flat()
+  const dedans = [...mots[ligne]!]
+  while (avant.at(-1)?.endsWith('-')) dedans.unshift(avant.pop()!)
+  while (dedans.at(-1)!.endsWith('-') && apres.length > 0) dedans.push(apres.shift()!)
+  return direParoles(dedans)
+}
+
 const lignes = (...phrases: string[]) => phrases.map(phrase)
 
 export const MORCEAUX: readonly Morceau[] = [
@@ -64,8 +93,9 @@ export const MORCEAUX: readonly Morceau[] = [
     origine: 'jeu',
     tempo: 76,
     lignes: lignes('sol mi-', 'sol mi-', 'sol sol mi-'),
+    paroles: ['Cou- cou,', 'cou- cou,', 'où es-- tu_?'],
     pourLeParent:
-      'Deux touches seulement : {Sol}, {Mi}. Chantez « cou-cou » avec lui en jouant. Un seul doigt suffit, n’importe lequel.',
+      'Deux touches seulement : {Sol}, {Mi}. Chantez avec lui en jouant : les paroles sont sous les ronds, pour vous. Un seul doigt suffit, n’importe lequel.',
   },
   {
     id: 'mi-re-do',
@@ -86,8 +116,9 @@ export const MORCEAUX: readonly Morceau[] = [
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes('do do do re', 'mi- re-', 'do mi re re', 'do--'),
+    paroles: ['Au clair de la', 'lu- ne,', 'Mon a- mi Pier-', 'rot,'],
     pourLeParent:
-      'Toujours trois touches. Chantez les paroles pendant qu’il joue : il retrouve la chanson qu’il connaît, c’est ce qui le fait recommencer.',
+      'Toujours trois touches. Chantez les paroles, sous les ronds, pendant qu’il joue : il retrouve la chanson qu’il connaît, c’est ce qui le fait recommencer.',
   },
   {
     id: 'ah-vous-dirai-je-maman',
@@ -97,6 +128,7 @@ export const MORCEAUX: readonly Morceau[] = [
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes('do do sol sol', 'la la sol-', 'fa fa mi mi', 're re do-'),
+    paroles: ['Ah_! vous di- rai--', 'je, ma- man,', 'Ce qui cau- se', 'mon tour- ment_?'],
     pourLeParent:
       'Six touches, et un grand saut du {Do} au {Sol} au début : montrez-le-lui d’abord. Un doigt de chaque main, c’est très bien.',
   },
@@ -108,8 +140,9 @@ export const MORCEAUX: readonly Morceau[] = [
     origine: 'traditionnel',
     tempo: 84,
     lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol0 do-', 'do sol0 do-'),
+    paroles: ['Frè- re Jac- ques,', 'Frè- re Jac- ques,', 'Dor- mez-- vous_?', 'Dor- mez-- vous_?', 'Son- nez les ma- ti- nes_!', 'Son- nez les ma- ti- nes_!', 'Ding, daing, dong_!', 'Ding, daing, dong_!'],
     pourLeParent:
-      'Un long morceau : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le {Sol} habituel marche aussi.',
+      'Un long morceau : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, daing, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le {Sol} habituel marche aussi.',
   },
   {
     id: 'ode-a-la-joie',
@@ -134,7 +167,7 @@ export const MORCEAUX: readonly Morceau[] = [
       'mi mi mi-', 'mi mi mi-', 'mi sol do+ re. mi--', 'fa fa fa+ fa.', 'fa mi mi mi. mi.', 'sol sol fa re do--',
     ),
     pourLeParent:
-      'Le refrain. Commencez par la première ligne seule : une seule touche, le {Mi}, et tout le monde reconnaît la chanson. Une cuillère contre un gobelet en métal fait le grelot.',
+      'Le refrain. Commencez par la première ligne seule : une seule touche, le {Mi}, et tout le monde reconnaît la chanson. Une cuillère contre un gobelet en métal fait le grelot. Les paroles françaises ne sont pas libres de droits : l’application ne les écrit pas.',
   },
   {
     id: 'a-la-claire-fontaine',
@@ -147,6 +180,9 @@ export const MORCEAUX: readonly Morceau[] = [
       'do- do mi', 'mi re mi re', 'do- do mi', 'mi re mi-', 'mi- mi re', 'do mi sol mi', 'sol- sol mi', 'do mi re-',
       'do- do mi', 'mi re. do. mi do', 'mi- mi re. do.', 'mi re do-',
     ),
+    paroles: [
+      'À la clai-', 're fon- tai- ne,', 'M’en al- lant', 'pro- me- ner,', 'J’ai trou- vé', 'l’eau si bel- le', 'Que je m’y', 'suis bai- gnée.', 'Il y_a long-', 'temps que je t’ai- me,', 'Ja- mais je ne', 't’ou- blie- rai_!',
+    ],
     pourLeParent:
       'Quatre touches : {Do}, {Ré}, {Mi}, {Sol}. Les huit premières lignes sont le couplet, les quatre dernières « Il y a longtemps que je t’aime ». Une ligne par jour suffit. La fin est la plus rapide : laissez-lui le début, et jouez-la vous-même.',
   },
@@ -162,6 +198,9 @@ export const MORCEAUX: readonly Morceau[] = [
       'sol sol. fa. mi', 're. mi. fa sol re-', 'sol sol. fa. mi', 're. mi. fa sol re-',
       'do. re. mi. do. re', 're. mi. fa fa mi mi', 'do. re. mi. do. re', 're. mi. fa sol do-',
     ),
+    paroles: [
+      'J’ai du bon ta- bac', 'dans ma ta- ba- tiè- re,', 'J’ai du bon ta- bac,', 'tu n’en au- ras pas.', 'J’en ai du fin', 'et du bien râ- pé,', 'Mais ce n’est pas', 'pour ton vi- lain nez_!', 'J’ai du bon ta- bac', 'dans ma ta- ba- tiè- re,', 'J’ai du bon ta- bac,', 'tu n’en au- ras pas.',
+    ],
     pourLeParent:
       'Une ligne par jour suffit. Les petits ronds vont deux fois plus vite : jouez-le d’abord lentement en le chantant. Les quatre dernières lignes sont les mêmes que les quatre premières.',
   },
