@@ -36,6 +36,7 @@ suivant ; le reste est noté ici.
 | 23 | **L'essentiel d'abord** : coin des parents plié, aide du micro en gestes numérotés ; revue : `docs/revues/lot-23.md` | livré |
 | 24 | **Choisir sa séance** : le matériel dans la liste, et le concert enchaîne les morceaux ; revue : `docs/revues/lot-24.md` | livré |
 | 25 | **La première semaine, sans accroc** : audit de bout en bout, un blocage et sept phrases corrigés ; revue : `docs/revues/lot-25.md` | livré |
+| 26 | Gênants de la revue de clôture : issue du morceau de guitare au micro, texte agrandi sur les jeux d'oreille et la ronde, touches à 320 px — issues #89 à #92 ; revue : `docs/revues/cloture-27-12.md` | à faire |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -85,8 +86,8 @@ Dettes notées au fil des lots :
   filtre passe-haut (étude, G2). Revue du lot 8 (`docs/revues/lot-8.md`) :
   bloquant et gênants corrigés au lot 11 ; restent notés le bouton « C'est la
   corde N » sous l'écran quand le bandeau « accordée sur votre clavier » est
-  affiché, « Écouter » sous l'écran au micro (#50), la ronde sans signes, les
-  accords qui défilent de côté à 200 % (#34).
+  affiché, « Écouter » sous l'écran au micro (#50), la ronde sans signes. Les
+  accords qui défilaient de côté à 200 % sont corrigés (#34, lot 9c).
 - Lot 11 : une seule couleur par note, à toutes les octaves — si le Do aigu
   du piano porte une autre pastille que le Do grave, l'écran le montre de la
   couleur du premier (dit dans le coin des parents). Un clavier appris n'est
