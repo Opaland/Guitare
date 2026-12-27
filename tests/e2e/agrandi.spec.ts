@@ -105,3 +105,42 @@ test('un morceau de guitare fini au micro ne dit plus que rien n’avance', asyn
   await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
+
+// Vérification des tests du lot 26 : ce que rien ne tenait encore.
+test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByTestId('vers-controle')).toBeVisible()
+  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
+})
+
+test('après « Stop », le dessin reste devant les choix : rien ne saute', async ({ page }) => {
+  await ouvrir(page, 'accords', 100)
+  const ordre = () => page.locator('.page > .choix, .page > .clavier-large').evaluateAll((l) => l.map((e) => e.className))
+  expect(await ordre()).toEqual(['choix', 'clavier-large'])
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  expect(await ordre()).toEqual(['clavier-large', 'choix'])
+})
+
+test('téléphone couché à la guitare, ronde lancée : le diagramme est à côté des accords', async ({ page }) => {
+  await ouvrir(page, 'accords', 100, 844, 390)
+  await page.getByRole('button', { name: 'À la guitare' }).click()
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  const accords = (await page.locator('section[aria-labelledby="t-ronde"]').boundingBox())!
+  const diagramme = (await page.locator('.centre-diagramme').boundingBox())!
+  expect(diagramme.x).toBeGreaterThanOrEqual(accords.x + accords.width)
+})
+
+test('à 100 %, la ronde lancée ne fait pas glisser la page quand tout tient déjà', async ({ page }) => {
+  await ouvrir(page, 'accords', 100, 390, 844)
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('au-dessus de 340 px, les touches des accords gardent leur marge', async ({ page }) => {
+  await ouvrir(page, 'accords', 100)
+  expect((await page.locator('.clavier-large').boundingBox())!.x).toBeGreaterThanOrEqual(5)
+})
