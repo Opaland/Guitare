@@ -39,7 +39,17 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     couperLeSon()
     setRonde(false)
   }, [])
-  useEffect(() => arreter, [arreter])
+  // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
+  useEffect(() => {
+    const cacher = () => {
+      if (document.hidden) arreter()
+    }
+    document.addEventListener('visibilitychange', cacher)
+    return () => {
+      document.removeEventListener('visibilitychange', cacher)
+      arreter()
+    }
+  }, [arreter])
 
   const sonner = (id: Accord['id']) => {
     const x = accord(id)
@@ -117,7 +127,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
       <div className="choix">
         <div className="onglets" role="group" aria-label="Instrument">
           {(['clavier', 'guitare'] as const).map((i) => (
-            <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => setInstrument(i)}>
+            <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => {
+              // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
+              if (i !== instrument) arreter()
+              setInstrument(i)
+            }}>
               {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
             </button>
           ))}

@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.9.5] — 2026-12-27 — Les mises à jour sans page blanche
+
+- Après une mise à jour, l’application ne peut plus s’ouvrir sur une page blanche.
+- La ronde des accords se tait quand on passe à une autre application, et quand on change d’instrument.
+- Les touches du clavier jouent aussi avec un clavier d’ordinateur ou un lecteur d’écran.
+- iPhone : le son revient après un appel.
+
 ## [0.9.4] — 2026-12-27 — Un « Stop ! » qui ne s’emballe pas
 
 - Le téléphone ne vibre plus en rafale quand le micro hésite pendant l’alerte « Stop ! » : une salve, puis le silence tant que le danger dure.
