@@ -46,8 +46,9 @@ Sur un poste sans accès au CDN de Playwright :
 
 ## Carte du code
 
-- `src/core/` — la musique, sans navigateur : notes, détecteur de hauteur,
-  guitare, piano, morceaux, accords, séances, journal. Tout y est testé.
+- `src/core/` — la musique, sans navigateur : notes et couleurs, détecteur
+  de hauteur, guitare, piano, instruments appris, morceaux, accords, jeux
+  d'oreille, séances, journal. Tout y est testé.
 - `src/audio/` — micro et synthé (Web Audio).
 - `src/ecrans/`, `src/composants/` — React.
 - `tests/unit/`, `tests/e2e/` — vitest ; Playwright avec un micro simulé

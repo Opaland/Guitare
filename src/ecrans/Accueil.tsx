@@ -6,7 +6,7 @@ export interface Tuile {
   route: string
   titre: string
   sousTitre: string
-  dessin: 'guitare' | 'piano' | 'morceaux' | 'accords'
+  dessin: 'guitare' | 'piano' | 'morceaux' | 'accords' | 'libre' | 'oreille'
   teinte: string
 }
 
@@ -37,6 +37,22 @@ function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
           <path {...trait} strokeWidth={4} d="M26 46V14l26-6v32M26 22l26-6" />
         </>
       )}
+      {quoi === 'libre' && (
+        <>
+          <path {...trait} d="M10 40c0-10 6-14 12-14s8 6 14 6 8-10 18-10" />
+          <circle cx="14" cy="50" r="5" fill="currentColor" />
+          <circle cx="32" cy="46" r="5" fill="currentColor" />
+          <circle cx="50" cy="50" r="5" fill="currentColor" />
+          <path {...trait} d="M24 12l2 5M40 8v6M52 12l-2 5" />
+        </>
+      )}
+      {quoi === 'oreille' && (
+        <>
+          <path {...trait} d="M22 44c-6-6-8-12-8-18a16 16 0 0 1 32 0c0 8-6 10-8 14s0 12-8 12c-4 0-6-2-6-6" />
+          <path {...trait} d="M24 28a7 7 0 0 1 13-2c1 4-3 5-5 8" />
+          <path {...trait} d="M52 14c3 4 4 8 4 12M8 34c-1-3-1-6 0-9" />
+        </>
+      )}
       {quoi === 'accords' && (
         <>
           <path {...trait} d="M32 6l6 14 15 2-11 10 3 15-13-8-13 8 3-15L11 22l15-2z" />
@@ -57,7 +73,7 @@ export function annonce(p: Programme): { titre: string; detail: string } {
   return { titre: 'Les huit séances sont faites', detail: 'Le concert se rejoue autant qu’il veut' }
 }
 
-export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Programme }) {
+export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils: Tuile[]; programme: Programme }) {
   const a = annonce(programme)
   return (
     <main className="page accueil">
@@ -81,6 +97,18 @@ export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Pro
       <nav className="tuiles" aria-label="Activités">
         {tuiles.map((t) => (
           <a key={t.route} className="tuile" href={lien(t.route)} style={{ background: t.teinte }}>
+            <Dessin quoi={t.dessin} />
+            <span>
+              <strong>{t.titre}</strong>
+              <small>{t.sousTitre}</small>
+            </span>
+          </a>
+        ))}
+      </nav>
+
+      <nav className="outils" aria-label="Pour les parents : préparer les instruments">
+        {outils.map((t) => (
+          <a key={t.route} className="outil" href={lien(t.route)} style={{ background: t.teinte }}>
             <Dessin quoi={t.dessin} />
             <span>
               <strong>{t.titre}</strong>

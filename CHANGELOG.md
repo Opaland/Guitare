@@ -5,6 +5,15 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.11.0] — 2026-12-27 — Jouer sans instrument
+
+- « Jouer librement » : l'écran devient un piano de grandes touches de couleur (huit, ou sept sur un petit téléphone). Rien à réussir, votre enfant touche et ça sonne — au son du piano ou de la guitare.
+- « Jeux d'oreille », l'ours et l'oiseau : l'écran joue une note, votre enfant touche l'ours (grosse voix) ou l'oiseau (petite voix). Une erreur ne retire rien ; après trois bonnes réponses de suite, les deux voix se rapprochent.
+- « Jeux d'oreille », l'écho : l'écran joue une note, puis deux, puis trois, jusqu'à quatre en allumant les touches, votre enfant les rejoue.
+- Ces jeux n'ont besoin ni du vrai instrument ni du micro : ils marchent même si le piano ou la guitare ne sont pas justes.
+- Accueil : en haut les quatre jeux de l'enfant, en dessous les deux outils du parent (accorder la guitare, vérifier le piano).
+- Coin des parents : si vous changez les couleurs du piano, l'écran rappelle de changer aussi les gommettes déjà collées sur la guitare.
+
 ## [0.10.0] — 2026-12-27 — Votre piano tel qu'il est
 
 - Coin des parents, « Les gommettes » : si votre piano porte déjà ses pastilles de couleur, montrez-les une fois (« Mon piano a déjà ses couleurs ») et toute l'application prend ses couleurs — partitions, touches, phrases des séances. Inutile de coller par-dessus.

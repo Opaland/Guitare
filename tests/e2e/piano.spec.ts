@@ -205,6 +205,20 @@ test('« Quelle note je joue ? » sur un clavier appris : la touche reconnue, ja
   await expect(note.getByRole('link', { name: 'Refaire le contrôle' })).toHaveAttribute('href', '#/piano/controle')
 })
 
+test('« Quelle note je joue ? » sur un clavier appris : un son inconnu n’est pas en vert, et dit quoi faire (revue du lot 11, Cédric)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 67.2, debut: 0.3, duree: 6 }])
+  await page.goto('./#/piano')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const note = page.getByTestId('note')
+  await expect(note).toContainText('Aucune touche de votre clavier', { timeout: 6000 })
+  await expect(note.locator('.note-mot')).not.toHaveClass(/juste/)
+  await expect(note).toContainText('Si rien n\'est reconnu, refaites le contrôle')
+  // Les chiffres sont pour les curieux.
+  await expect(note.getByText(/Hz/)).toBeHidden()
+})
+
 test('les deux encadrés repliables du contrôle et des couleurs font 48 px de haut à 360 px (règle 7)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
