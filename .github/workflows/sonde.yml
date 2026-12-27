@@ -1,6 +1,7 @@
 name: Sonde hebdomadaire de la page publiée
 
-# La page peut cesser de répondre sans qu'aucun push ne le dise.
+# La page peut cesser de répondre sans qu'aucun push ne le dise. Limite : GitHub suspend
+# les tâches planifiées d'un dépôt public resté 60 jours sans activité.
 on:
   schedule:
     - cron: '37 5 * * 1'

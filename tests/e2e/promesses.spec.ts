@@ -53,6 +53,9 @@ test('pendant l’écoute, rien n’est envoyé ni enregistré', async ({ page }
     }
   })
   await fauxMicro(page, [{ midi: 45 }])
+  // Les WebSockets ne passent pas par les requêtes : on les compte à part.
+  const sockets: string[] = []
+  page.on('websocket', (w) => sockets.push(w.url()))
   await page.goto('./#/guitare')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForLoadState('networkidle')
@@ -62,6 +65,7 @@ test('pendant l’écoute, rien n’est envoyé ni enregistré', async ({ page }
   await expect(page.getByTestId('verdict')).toContainText('Stop')
   await page.waitForTimeout(1500)
   expect(requetes).toEqual([])
+  expect(sockets).toEqual([])
   expect(await page.evaluate(() => (window as unknown as { enregistreurs: number }).enregistreurs)).toBe(0)
 })
 
@@ -94,9 +98,22 @@ test('sans réseau, toutes les pages s’ouvrent', async ({ page, context }) => 
     while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 50))
   })
   await context.setOffline(true)
-  for (const route of ['', 'parents', 'parents/gommettes', 'morceaux', 'morceaux/petit-train', 'piano', 'piano/controle', 'guitare', 'accords', 'accords/fa/guitare']) {
+  // Le titre propre à chaque page : une route inconnue retombe sur l'accueil, qui a lui aussi un titre.
+  const pages: [string, string][] = [
+    ['', 'Do Ré Mi Couleurs'],
+    ['parents', 'Coin des parents'],
+    ['parents/gommettes', 'Coin des parents'],
+    ['morceaux', 'Jouer un morceau'],
+    ['morceaux/petit-train', 'Le petit train'],
+    ['piano', 'Vérifier le piano'],
+    ['piano/controle', 'Vérifier le piano'],
+    ['guitare', 'Accorder la guitare'],
+    ['accords', 'Accords magiques'],
+    ['accords/fa/guitare', 'Accords magiques'],
+  ]
+  for (const [route, titre] of pages) {
     await page.goto(`./#/${route}`)
     await page.reload()
-    await expect(page.locator('h1'), route || 'accueil').toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 }), route || 'accueil').toHaveText(titre)
   }
 })

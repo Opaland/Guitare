@@ -5,7 +5,7 @@ Informatif : aucun seuil, rien n'est bloqué.
 
 ## Première vague — 27/12/2026
 
-15 fichiers de `src/core/`, 1 260 mutants instrumentés au premier essai ;
+14 des 15 fichiers de `src/core/`, 1 260 mutants instrumentés au premier essai ;
 sur la vague retenue : 797 détectés, 241 survivants, **75 %**.
 
 | Fichier | Score | Survivants |
