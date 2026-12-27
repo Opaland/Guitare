@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne } from '../../src/core/partition'
+import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots } from '../../src/core/partition'
 
 describe('la partition s’adapte à l’écran', () => {
   it('deux lignes sur un téléphone, davantage sur un écran haut', () => {
@@ -34,5 +34,16 @@ describe('la partition s’adapte à l’écran', () => {
     // Une tablette couchée a la hauteur qu'il faut.
     expect(estCouche(1280, 800)).toBe(false)
     expect(estCouche(HAUTEUR_COUCHE + 100, HAUTEUR_COUCHE + 1)).toBe(false)
+  })
+})
+
+describe('taille des mots chantés (CI du lot 22)', () => {
+  it('14 px quand tout tient ; sinon, la plus grande taille qui garde 6 px entre deux mots', () => {
+    expect(tailleDesMots([20, 20], [0, 26])).toBe(14)
+    expect(tailleDesMots([20, 20], [0, 60])).toBe(14)
+    expect(tailleDesMots([20, 20], [0, 16])).toBe(7)
+    // C'est la paire la plus serrée qui décide pour toute la ligne.
+    expect(tailleDesMots([10, 20, 20], [0, 60, 76])).toBe(7)
+    expect(tailleDesMots([20], [0])).toBe(14)
   })
 })

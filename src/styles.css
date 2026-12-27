@@ -150,6 +150,10 @@ button.touche:active { filter: brightness(0.9); }
 .note-mot.decale { color: var(--attention); }
 .etapes { list-style: none; padding: 8px 0 0 !important; display: flex !important; flex-wrap: wrap; gap: 14px 10px; justify-content: center; }
 .etapes li { display: grid; justify-items: center; gap: 2px; font-size: 0.85rem; color: var(--encre-douce); min-width: 40px; }
+/* Les phrases possibles l'une sur l'autre, une seule visible : ce qui suit ne bouge pas sous le doigt. */
+.une-des-phrases { display: grid; }
+.une-des-phrases > * { grid-area: 1 / 1; margin: 0; }
+.une-des-phrases > [aria-hidden] { visibility: hidden; }
 .consigne { font-size: 1.35rem; font-weight: 800; text-align: center; }
 
 /* —— Morceaux —— */
@@ -201,7 +205,7 @@ button.touche:active { filter: brightness(0.9); }
 /* La suite se devine, mais ses mots se lisent : le parent les prépare. */
 .chantee .ligne.a-venir { opacity: 1; }
 .chantee .ligne.a-venir .ronde { opacity: 0.45; }
-.syllabe { width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 17px; color: var(--encre-douce); }
+.syllabe { width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: var(--mot, 14px); font-weight: 600; line-height: 17px; color: var(--encre-douce); }
 .syllabe.active { color: var(--encre); text-decoration: underline 3px var(--accent); text-underline-offset: 3px; }
 .lignes-faites { display: flex; justify-content: center; gap: 2px; }
 .ronde.ours, .gommette.ours { position: relative; }
@@ -325,7 +329,6 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) { gap: 8px; padding-top: 8px; }
   .page:has(> .partition) > .partition { padding-block: 12px 8px; gap: 6px; }
   .page:has(> .partition) .lignes { row-gap: 10px; }
-  .syllabe { font-size: 13px; }
   .page:has(> .partition) .ligne.partie { bottom: calc(100% + 10px); }
   .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
   .page:has(> .partition) > .clavier:has(button) { height: 168px; }

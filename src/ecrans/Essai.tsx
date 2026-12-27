@@ -99,7 +99,13 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
               <p className="consigne" aria-live="polite" data-testid="corde-demandee">
                 Pincez la corde {corde.numero} ({corde.repere})
               </p>
-              <p data-testid="etat-mesure">{DIT_ETAT[etatMesure]}</p>
+              <div className="une-des-phrases">
+                {(Object.keys(DIT_ETAT) as EtatMesure[]).map((e) => (
+                  <p key={e} {...(e === etatMesure ? { 'data-testid': 'etat-mesure' } : { 'aria-hidden': true })}>
+                    {DIT_ETAT[e]}
+                  </p>
+                ))}
+              </div>
               <div className="boutons">
                 <button className="bouton secondaire" onClick={() => noter(mesure.passer())}>
                   Rien ne se passe : passer

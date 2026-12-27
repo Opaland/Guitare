@@ -87,3 +87,22 @@ test('texte agrandi à 200 % (320 px) : aucune page ne dépasse en largeur, aucu
   }
   expect(fautes).toEqual([])
 })
+
+test('un lien suivi avant que l’écran soit prêt n’est pas perdu (CI du lot 22)', async ({ page }) => {
+  // L'adresse change dès que le premier écran est dessiné, avant que quoi que ce soit d'autre ne tourne.
+  await page.addInitScript(() => {
+    if (location.hash !== '#/') return
+    const guetteur = new MutationObserver(() => {
+      if (!document.querySelector('h1')) return
+      guetteur.disconnect()
+      location.hash = '#/morceaux'
+      // Le message du navigateur part tout de suite ici ; sur iPhone, il a devancé l'abonnement de l'écran.
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+      window.addEventListener('hashchange', (e) => e.stopImmediatePropagation(), { capture: true, once: true })
+    })
+    guetteur.observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('./#/')
+  await expect(page).toHaveURL(/#\/morceaux$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Jouer un morceau' })).toBeVisible()
+})

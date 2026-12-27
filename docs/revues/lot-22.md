@@ -29,6 +29,16 @@ fait refaire : chaque syllabe est maintenant sous sa note.
 | détail | « Mon ami Pierrot, » finissait sur une virgule. | « Pierrot… » |
 | tests | Soulignement, contraste, taille, « Écouter », lecteur d'écran et coupe des mots n'étaient pas tenus. | Ils le sont. |
 
+## Ce que la CI a trouvé
+
+La porte était verte sur un poste, rouge sur GitHub. Trois causes, toutes dans l'application :
+
+| Trouvaille | Correction |
+|---|---|
+| Avec une police plus large, « dans » touchait « ma » : l'écart dépendait du téléphone. | Les mots sont mesurés, et leur taille ajustée ligne par ligne ; essayé avec trois polices. |
+| Un lien suivi avant que l'écran soit prêt était perdu : l'adresse changeait, pas l'écran. | L'adresse est relue une fois l'écran prêt. |
+| Essai en famille : « passer » descendait sous le doigt quand la phrase changeait. | La place de la phrase la plus longue est gardée. |
+
 ## Laissé, et pourquoi
 
 - Le placement des syllabes est celui des partitions citées pour « Au clair de

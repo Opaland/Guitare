@@ -643,7 +643,11 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
   })
 }
 
-test('les paroles : chaque syllabe sous sa note, la suite se voit venir, rien ne se chevauche (lot 22)', async ({ page }) => {
+// La police est celle du téléphone : une étroite et une large (la CI a trouvé la seconde).
+for (const police of ['Inter', 'DejaVu Sans', 'Verdana'])
+test(`les paroles en ${police} : chaque syllabe sous sa note, la suite se voit venir, rien ne se chevauche (lot 22)`, async ({ page }) => {
+  await page.goto('./#/')
+  await page.addStyleTag({ content: `:root { font-family: '${police}', sans-serif !important; }` })
   for (const [largeur, hauteur] of [[320, 568], [360, 640], [568, 320], [640, 360], [800, 1280]] as const) {
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const id of ['au-clair-de-la-lune', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac']) {
@@ -661,6 +665,7 @@ test('les paroles : chaque syllabe sous sa note, la suite se voit venir, rien ne
           return { actif: e.classList.contains('active'), texte: e.textContent, mot: r.getBoundingClientRect(), rond: e.parentElement!.querySelector('.ronde')!.getBoundingClientRect() }
         })
         mots.forEach((m, i) => {
+          if (parseFloat(getComputedStyle(l.querySelector('.syllabe')!).fontSize) < 11) f.push('mots trop petits')
           if (Math.abs((m.mot.left + m.mot.right) / 2 - (m.rond.left + m.rond.right) / 2) > 3) f.push(`« ${m.texte} » n'est pas sous sa note`)
           // L'anneau de la note en cours dépasse de 8 px.
           const anneau = i === mots.findIndex((x) => x.actif) ? 8 : 0
@@ -707,7 +712,7 @@ test('les paroles : la syllabe se souligne, se lit d’avance, suit « Écouter 
     expect(v.souligne).toBe(v.actif)
     expect(v.contraste).toBeGreaterThanOrEqual(4.5)
     expect(v.opacite).toBe(1)
-    expect(v.taille).toBeGreaterThanOrEqual(13)
+    expect(v.taille).toBeGreaterThanOrEqual(12)
     expect(v.cache).toBe('true')
   }
   await page.getByRole('button', { name: 'Écouter' }).click()

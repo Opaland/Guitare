@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
@@ -15,7 +15,7 @@ import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
-import { estCouche, grossissement, lignesVisibles, placePourUneLigne } from '../core/partition'
+import { estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
@@ -51,6 +51,14 @@ function largeurRonde(midi: number, temps: number): number {
 function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288, grossi = 1): number {
   const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
   return Math.min(grossi, disponible / besoin)
+}
+
+/** Largeur de chaque mot à 14 px, dans la police de ce téléphone. */
+function mesurerLesMots(mots: readonly string[]): number[] {
+  const toile = document.createElement('canvas').getContext('2d')
+  if (!toile) return mots.map(() => 0)
+  toile.font = `600 14px ${getComputedStyle(document.body).fontFamily}`
+  return mots.map((m) => toile.measureText(m).width)
 }
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
@@ -246,6 +254,22 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   // Une ligne chantée garde la hauteur du plus gros rond, de l'anneau et du mot, quelle que soit
   // son échelle : l'instrument ne bouge pas sous le doigt (relecture du lot 22).
   const hauteurDeLigne = morceau.paroles ? 56 * grossi + 32 : undefined
+  const taillesDesMots = useMemo(
+    () =>
+      morceau.lignes.map((ligne, l) => {
+        if (!morceau.paroles) return undefined
+        const echelle = echelleDeLigne(ligne, place, grossi)
+        let x = 0
+        const centres = ligne.map((n) => {
+          const large = largeurRonde(n.midi, n.temps) * echelle
+          x += large + ECART * echelle
+          return x - ECART * echelle - large / 2
+        })
+        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centres)
+      }),
+    [morceau, place, grossi],
+  )
+  const styleDeLigne = (l: number) => ({ gap: ECART * echelleDe(l), minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
     const echelle = echelleDe(l)
@@ -274,12 +298,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere}>
           {premiere > 0 && (
-            <div className="ligne partie" aria-hidden="true" style={{ gap: ECART * echelleDe(premiere - 1) }}>
+            <div className="ligne partie" aria-hidden="true" style={styleDeLigne(premiere - 1)}>
               {dessiner(premiere - 1)}
             </div>
           )}
           {visibles.map((l) => (
-            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelleDe(l), minHeight: hauteurDeLigne }}>
+            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={styleDeLigne(l)}>
               {dessiner(l)}
             </div>
           ))}
