@@ -126,12 +126,16 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
 
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
+// Par quatre : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
+const PAR_QUATRE = [0, 4, 8].map((i) => MORCEAUX.slice(i, i + 4))
+if (PAR_QUATRE.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
+
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
-for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) {
-  test(`petit téléphone (${largeur} × ${hauteur}) : sur tous les morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) for (const groupe of PAR_QUATRE) {
+  test(`petit téléphone (${largeur} × ${hauteur}) : du début à la fin de ${groupe.join(', ')}, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
-    for (const id of MORCEAUX) {
+    for (const id of groupe) {
       await page.goto(`./#/morceaux/${id}`)
       await page.locator('h1').waitFor()
       const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
