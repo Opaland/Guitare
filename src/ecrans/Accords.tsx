@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
@@ -29,7 +29,10 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const la = useMemo(lireLa, [])
   const [qui, setQui] = useState<Qui>('enfant')
   const [ronde, setRonde] = useState(false)
-  /** Dès la première ronde, le dessin reste devant les choix : rien ne saute sous le doigt quand elle s'arrête. */
+  /**
+   * Quand glisser ne suffit pas à montrer le dessin sous les accords (texte agrandi), il passe devant les
+   * choix, et y reste : rien ne saute sous le doigt quand la ronde s'arrête.
+   */
   const [dessinDevant, setDessinDevant] = useState(false)
   const [battement, setBattement] = useState(0)
   const minuteur = useRef<number | null>(null)
@@ -48,15 +51,19 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   useSilenceEnPartant(arreter)
   useEffect(() => arreter, [arreter])
   // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ronde) return
     const dessin = instrumentALEcran.current?.querySelector('.clavier, .diagramme')
     const accords = accordsALEcran.current
     if (!dessin || !accords) return
+    const bas = dessin.getBoundingClientRect().bottom
+    const haut = accords.getBoundingClientRect().top - 8
+    // Les choix ne cèdent leur place que si les accords et le dessin ne tiennent pas ensemble autrement.
+    if (!dessinDevant && bas - haut > window.innerHeight) return setDessinDevant(true)
     // Jamais au point de cacher les accords, quitte à remonter : « Stop » et l'accord en cours restent à l'écran.
-    const pas = Math.min(Math.max(dessin.getBoundingClientRect().bottom - window.innerHeight, 0), accords.getBoundingClientRect().top - 8)
+    const pas = Math.min(Math.max(bas - window.innerHeight, 0), haut)
     if (pas !== 0) window.scrollBy(0, pas)
-  }, [ronde])
+  }, [ronde, dessinDevant])
 
   const sonner = (id: Accord['id']) => {
     const x = accord(id)
@@ -80,7 +87,6 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     battre()
     minuteur.current = window.setInterval(battre, TEMPS * 1000)
     setRonde(true)
-    setDessinDevant(true)
   }
 
   const choisir = (id: Accord['id']) => {
@@ -176,7 +182,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
       </section>
 
       {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
-          À partir de la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
+          Si la place manque pendant la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
       {dessinDevant ? [dessin, choix] : [choix, dessin]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (

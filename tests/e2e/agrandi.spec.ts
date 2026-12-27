@@ -59,8 +59,14 @@ test('morceau de guitare au micro : si rien n’avance, le parent a une issue ve
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
   const aide = page.getByTestId('vers-accordeur')
-  await expect(aide).toContainText("désaccordée, ou c'est un jouet")
-  await aide.getByRole('link', { name: 'accordez-la' }).click()
+  // Pas tout de suite : la note à jouer garde sa place tant que rien ne bloque.
+  await expect(page.getByTestId('entendu')).toBeVisible()
+  await expect(aide).toHaveCount(0)
+  await expect(aide).toBeVisible({ timeout: 12_000 })
+  await expect(aide).toContainText("ou dites que c'est un jouet")
+  // Visible sans chercher : avant tout clic, qui ferait défiler tout seul (revue du lot 26).
+  await expect(aide).toBeInViewport({ ratio: 1 })
+  await aide.getByRole('link', { name: 'Vérifiez la guitare' }).click()
   await expect(page).toHaveURL(/#\/guitare$/)
 })
 
@@ -98,11 +104,12 @@ test('changer d’instrument pendant la ronde : le bouton touché reste sous le 
 
 test('un morceau de guitare fini au micro ne dit plus que rien n’avance', async ({ page }) => {
   const notes = morceau('grosse-voix-petite-voix')!.lignes.flat()
-  await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 0.6 + i * 1.1, duree: 0.6 })))
+  // Dix secondes sans rien jouer d'abord : l'aide apparaît, puis le morceau se joue.
+  await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 10 + i * 1.1, duree: 0.6 })))
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
-  await expect(page.getByTestId('vers-accordeur')).toBeVisible()
-  await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 45_000 })
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
 
@@ -115,8 +122,8 @@ test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
 
-test('après « Stop », le dessin reste devant les choix : rien ne saute', async ({ page }) => {
-  await ouvrir(page, 'accords', 100)
+test('texte agrandi : après « Stop », le dessin reste devant les choix, rien ne saute', async ({ page }) => {
+  await ouvrir(page, 'accords', 200)
   const ordre = () => page.locator('.page > .choix, .page > .clavier-large').evaluateAll((l) => l.map((e) => e.className))
   expect(await ordre()).toEqual(['choix', 'clavier-large'])
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
@@ -143,4 +150,24 @@ test('à 100 %, la ronde lancée ne fait pas glisser la page quand tout tient d�
 test('au-dessus de 340 px, les touches des accords gardent leur marge', async ({ page }) => {
   await ouvrir(page, 'accords', 100)
   expect((await page.locator('.clavier-large').boundingBox())!.x).toBeGreaterThanOrEqual(5)
+})
+
+test('à 100 %, après une ronde, les choix restent à leur place (revue du lot 26)', async ({ page }) => {
+  await ouvrir(page, 'accords', 100)
+  const choix = page.getByRole('button', { name: 'À la guitare' })
+  await page.getByRole('button', { name: 'À la guitare' }).click()
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(choix).toBeInViewport({ ratio: 1 })
+})
+
+test('téléphone couché : lancer la ronde ne fait pas sauter « Stop », les cinq accords sur une ligne', async ({ page }) => {
+  await ouvrir(page, 'accords', 100, 640, 360)
+  const avant = (await page.getByRole('button', { name: 'Faire tourner la ronde' }).boundingBox())!
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  const stop = (await page.getByRole('button', { name: 'Stop' }).boundingBox())!
+  expect(Math.abs(stop.y - avant.y)).toBeLessThanOrEqual(2)
+  const hauts = await page.locator('.ronde-magique .accord:not(.choisi)').evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().top))).size)
+  expect(hauts).toBe(1)
+  expect((await page.locator('.ronde-magique .accord').first().boundingBox())!.width).toBeGreaterThanOrEqual(48)
 })
