@@ -98,7 +98,7 @@ export function reconnaitreTouche(profil: ProfilClavier, hz: number): number | n
   return ecarts[i]! <= Math.min(TOLERANCE_TOUCHE, voisine * PART_DU_CHEMIN) ? rang(TOUCHES_BLANCHES[i]!) : null
 }
 
-function virgule(n: number, decimales: number): string {
+export function virgule(n: number, decimales: number): string {
   return n.toFixed(decimales).replace('.', ',').replace('-', '−')
 }
 

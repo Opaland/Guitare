@@ -5,6 +5,7 @@ import { lireGuitareJouet } from './core/reglages'
 import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
+import { Essai } from './ecrans/Essai'
 import { Jouer } from './ecrans/Jouer'
 import { Morceau } from './ecrans/Morceau'
 import { Morceaux } from './ecrans/Morceaux'
@@ -50,6 +51,7 @@ export function App() {
     const m = morceau(route.slice('morceaux/'.length))
     return m ? <Morceau key={m.id} morceau={m} /> : <Morceaux />
   }
+  if (route === 'parents/essai') return <Essai />
   if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
   const jouet = lireGuitareJouet()
   const outils = jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS

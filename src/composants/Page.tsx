@@ -20,6 +20,15 @@ export function partirEnSeance(): void {
   }
 }
 
+/** On vient de l'essai en famille : les écrans qu'il fait ouvrir proposent d'y revenir. */
+export function partirEnEssai(): void {
+  try {
+    sessionStorage.setItem(CLE, 'essai')
+  } catch {
+    /* sans stockage, l'essai se retrouve dans le coin des parents */
+  }
+}
+
 export function finDeSeance(): void {
   try {
     sessionStorage.removeItem(CLE)
@@ -54,13 +63,15 @@ export function lireSeanceOuverte(aujourdhui: string): number | null {
   }
 }
 
-function enSeance(): boolean {
+function venuDe(quoi: '1' | 'essai'): boolean {
   try {
-    return sessionStorage.getItem(CLE) === '1'
+    return sessionStorage.getItem(CLE) === quoi
   } catch {
     return false
   }
 }
+
+export const venuDeLEssai = (): boolean => venuDe('essai')
 
 export function Page({ titre, retour = '', retourSeance = true, children }: Props) {
   return (
@@ -74,7 +85,12 @@ export function Page({ titre, retour = '', retourSeance = true, children }: Prop
         <h1>{titre}</h1>
       </header>
       {children}
-      {retourSeance && enSeance() && (
+      {retourSeance && venuDeLEssai() && (
+        <a className="lien-parents" href={lien('parents/essai')}>
+          Revenir à l'essai
+        </a>
+      )}
+      {retourSeance && venuDe('1') && (
         <a className="lien-parents" href={lien('parents')}>
           Revenir à la séance
           <small>La suite des étapes est dans le coin des parents</small>

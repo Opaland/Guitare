@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from 'react'
+import { version } from '../../package.json'
+import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
+import { Micro } from '../composants/Micro'
+import { finDeSeance, Page, partirEnEssai } from '../composants/Page'
+import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
+import { CORDES, PLAGE_GUITARE } from '../core/guitare'
+import { attributionCourante } from '../core/notes'
+import { bilan } from '../core/piano'
+import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
+import { lien } from '../route'
+
+type Changer = (suite: (e: EssaiFait) => EssaiFait) => void
+
+const DIT_ETAT: Record<EtatMesure, string> = {
+  attente: 'J’attends la corde…',
+  ecoute: 'Je l’entends : laissez-la sonner.',
+  silence: 'Posez la main sur les cordes pour les faire taire. S’il y a du bruit autour, éloignez-vous.',
+}
+
+/** Les cordes, une par une, sans rien tendre. */
+function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
+  const ecoute = useEcoute(PLAGE_GUITARE)
+  const [mesure] = useState(() => new MesureDeCorde())
+  const [etatMesure, setEtatMesure] = useState<EtatMesure>('attente')
+  /** Un son si loin de cette corde qu'on demande avant de le garder. */
+  const [doute, setDoute] = useState<MesureCorde | null>(null)
+  const etape = essai.cordes.length
+  const corde = CORDES[etape]
+  const { hz, niveau, trame, etat, arreter } = ecoute
+  const noter = (m: MesureCorde) => {
+    setDoute(null)
+    navigator.vibrate?.(60)
+    changer((e) => ({ ...e, cordes: [...e.cordes, m] }))
+  }
+  const entendre = useRef<() => void>(() => undefined)
+  entendre.current = () => {
+    if (!corde || doute) return
+    const m = mesure.entendre(hz, niveau)
+    setEtatMesure(mesure.etat)
+    if (m === null) return
+    if (aConfirmer(corde, m)) setDoute(m)
+    else noter(m)
+  }
+  useEffect(() => {
+    if (etat === 'ecoute') entendre.current()
+  }, [trame, etat])
+  // Micro coupé en pleine corde (arrêt, écran verrouillé) : ce début de son ne vaut plus rien (relecture du lot 18).
+  useEffect(() => {
+    if (etat !== 'ecoute') mesure.suivante()
+  }, [etat, mesure])
+  // Les six cordes faites, le micro n'a plus rien à écouter (règle 5).
+  useEffect(() => {
+    if (etape >= CORDES.length) arreter()
+  }, [etape, arreter])
+  // Un micro refusé est justement ce que l'essai cherche à savoir.
+  const panne = estPanne(etat) ? MESSAGES_MICRO[etat].titre : null
+  useEffect(() => {
+    if (panne) changer((e) => ({ ...e, panne }))
+    else if (etat === 'ecoute') changer((e) => (e.panne === undefined ? e : { ...e, panne: undefined }))
+  }, [panne, etat, changer])
+
+  return (
+    <section className="carte" aria-labelledby="t-cordes">
+      <h2 id="t-cordes">1. Les six cordes, telles qu'elles sont</h2>
+      <p>
+        <strong>Ne tournez aucune mécanique.</strong> On ne cherche pas à accorder : on regarde ce que cette guitare donne aujourd'hui.
+      </p>
+      {etape > 0 && (
+        <ul data-testid="cordes-mesurees">
+          {essai.cordes.map((m, i) => (
+            <li key={i}>
+              Corde {CORDES[i]!.numero} ({CORDES[i]!.repere}) : {direCorde(CORDES[i]!, m)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {corde && (
+        <Micro ecoute={ecoute} inviter={etape === 0 ? 'Mesurer les cordes' : 'Continuer les cordes'}>
+          {doute ? (
+            <div role="alert">
+              <p>
+                <strong>
+                  Était-ce bien la corde {corde.numero} ({corde.repere}) ?
+                </strong>{' '}
+                J'ai entendu : {direCorde(corde, doute)}. Une voix ou une autre corde peut tromper le micro.
+              </p>
+              <div className="boutons">
+                <button className="bouton secondaire" onClick={() => noter(doute)}>
+                  Oui, c'était elle
+                </button>
+                <button className="bouton secondaire" onClick={() => setDoute(null)}>
+                  Non, je recommence
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="consigne" aria-live="polite" data-testid="corde-demandee">
+                Pincez la corde {corde.numero} ({corde.repere})
+              </p>
+              <p data-testid="etat-mesure">{DIT_ETAT[etatMesure]}</p>
+              <div className="boutons">
+                <button className="bouton secondaire" onClick={() => noter(mesure.passer())}>
+                  Rien ne se passe : passer
+                </button>
+                <button className="bouton secondaire" onClick={arreter}>
+                  Arrêter l'écoute
+                </button>
+              </div>
+            </>
+          )}
+        </Micro>
+      )}
+      {etape > 0 && !doute && (
+        <div className="boutons">
+          <button
+            className="bouton secondaire"
+            onClick={() => {
+              mesure.suivante()
+              changer((e) => ({ ...e, cordes: e.cordes.slice(0, -1) }))
+            }}
+          >
+            Refaire la corde {CORDES[etape - 1]!.numero}
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Champ({ id, essai, changer }: { id: (typeof CHAMPS_ESSAI)[number]['id']; essai: EssaiFait; changer: Changer }) {
+  const c = CHAMPS_ESSAI.find((x) => x.id === id)!
+  return (
+    <label className="champ">
+      {c.texte}
+      <input
+        type="text"
+        inputMode={id === 'longueur' ? 'decimal' : 'text'}
+        maxLength={40}
+        placeholder={`par exemple ${c.exemple}`}
+        value={essai.champs[id] ?? ''}
+        onChange={(ev) => {
+          const v = ev.target.value
+          changer((e) => {
+            const champs = { ...e.champs }
+            if (v === '') delete champs[id]
+            else champs[id] = v
+            return { ...e, champs }
+          })
+        }}
+      />
+    </label>
+  )
+}
+
+function Questions({ questions, essai, changer }: { questions: readonly QuestionEssai[]; essai: EssaiFait; changer: Changer }) {
+  return (
+    <>
+      {questions.map((q) => (
+        <div key={q.id}>
+          <fieldset className="choix-couleur">
+            <legend>{q.texte}</legend>
+            {q.choix.map((c) => (
+              <button key={c} type="button" className="onglet" aria-pressed={essai.reponses[q.id] === c} onClick={() => changer((e) => ({ ...e, reponses: { ...e.reponses, [q.id]: c } }))}>
+                {c}
+              </button>
+            ))}
+          </fieldset>
+          {q.liens && (
+            <p className="liens-essai">
+              {q.liens.map(([route, nom]) => (
+                <a key={route} href={lien(route)} onClick={partirEnEssai}>
+                  Ouvrir « {nom} »
+                </a>
+              ))}
+            </p>
+          )}
+        </div>
+      ))}
+    </>
+  )
+}
+
+export function Essai() {
+  const [essai, setEssai] = useState(lireEssai)
+  const [garde, setGarde] = useState(true)
+  const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
+  const [vraiment, setVraiment] = useState(false)
+  const [generation, setGeneration] = useState(0)
+  const [controle, setControle] = useState(lireControle)
+  useEffect(finDeSeance, [])
+  const [changer] = useState<Changer>(() => (suite: (e: EssaiFait) => EssaiFait) => setEssai(suite))
+  const premier = useRef(essai)
+  useEffect(() => {
+    // Rien à écrire tant que rien n'a changé.
+    if (essai === premier.current) return
+    setGarde(ecrireEssai(essai))
+    setCopie(null)
+  }, [essai])
+  const texte = compteRendu(essai, {
+    version,
+    appareil: navigator.userAgent,
+    jouet: lireGuitareJouet(),
+    la: lireLa(),
+    controle,
+    clavier: lireClavier(),
+    couleurs: attributionCourante(),
+  })
+  const copier = () => {
+    const presse = navigator.clipboard
+    if (!presse) return setCopie('non')
+    presse.writeText(texte).then(
+      () => setCopie('oui'),
+      () => setCopie('non'),
+    )
+  }
+
+  return (
+    <Page titre="L'essai en famille" retour="parents" retourSeance={false}>
+      <section className="carte">
+        <p>
+          L'application n'a jamais entendu vos vrais instruments. Faites les trois premières parties sans votre enfant, la quatrième après
+          une séance avec lui. Vous pouvez vous arrêter et revenir.
+        </p>
+        {!garde && <p role="alert">Ce navigateur refuse de garder l'essai (navigation privée ?) : copiez le compte rendu avant de fermer.</p>}
+      </section>
+      <Cordes key={generation} essai={essai} changer={changer} />
+      <section className="carte" aria-labelledby="t-piano">
+        <h2 id="t-piano">2. Le piano</h2>
+        <p data-testid="piano-essai">
+          {controle
+            ? `Contrôle fait : ${bilan(controle)!.titre.toLowerCase()}. Ses mesures sont dans le compte rendu.`
+            : 'Faites le contrôle du clavier : ses mesures viendront toutes seules dans le compte rendu.'}{' '}
+          Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.
+        </p>
+        <div className="boutons">
+          <a className="bouton secondaire" href={lien('piano/controle')} onClick={partirEnEssai}>
+            {controle ? 'Refaire le contrôle' : 'Contrôler le clavier'}
+          </a>
+          <a className="bouton secondaire" href={lien('parents/gommettes')} onClick={partirEnEssai}>
+            Donner ses couleurs
+          </a>
+        </div>
+      </section>
+      <section className="carte" aria-labelledby="t-questions">
+        <h2 id="t-questions">3. Le téléphone et la guitare</h2>
+        <Champ id="telephone" essai={essai} changer={changer} />
+        <Champ id="longueur" essai={essai} changer={changer} />
+        <Questions questions={QUESTIONS_ESSAI.filter((q) => !q.enfant)} essai={essai} changer={changer} />
+      </section>
+      <section className="carte" aria-labelledby="t-enfant">
+        <h2 id="t-enfant">4. Après une séance avec votre enfant</h2>
+        <Questions questions={QUESTIONS_ESSAI.filter((q) => q.enfant)} essai={essai} changer={changer} />
+      </section>
+      <section className="carte fiche-mesures" aria-labelledby="t-compte-rendu">
+        <h2 id="t-compte-rendu">Le compte rendu</h2>
+        <pre data-testid="compte-rendu">{texte}</pre>
+        <p className="discret">Rien n'est envoyé : c'est vous qui copiez ce texte. Il ne contient que ce que vous lisez ici, et aucun son.</p>
+        <div className="boutons">
+          <button className="bouton" onClick={copier}>
+            Copier le compte rendu
+          </button>
+        </div>
+        <p role="status">{copie === 'oui' ? 'Copié.' : copie === 'non' ? 'La copie n’a pas marché : sélectionnez les lignes à la main.' : ''}</p>
+        {(essaiCommence(essai) || controle) && (
+          <div className="boutons">
+            <button
+              className="bouton secondaire"
+              onClick={() => {
+                if (!vraiment) return setVraiment(true)
+                setVraiment(false)
+                setGeneration((g) => g + 1)
+                effacerControle()
+                setControle(null)
+                // Une copie : la même constante passerait pour « rien n'a changé », et rien ne s'effacerait.
+                changer(() => ({ ...ESSAI_VIDE }))
+              }}
+            >
+              {vraiment ? 'Oui, tout effacer' : 'Recommencer l\'essai'}
+            </button>
+            {vraiment && (
+              <button className="bouton secondaire" onClick={() => setVraiment(false)}>
+                Non, garder
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+    </Page>
+  )
+}

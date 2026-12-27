@@ -71,7 +71,7 @@ export const SEANCES: readonly Seance[] = [
     materiel: 'Le clavier avec ses gommettes.',
     etapes: [
       { texte: 'Trois touches voisines : {Mi}, {Ré}, {Do}. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
-      { texte: 'Une ligne à la fois. La troisième va plus vite : tapez dans vos mains pour donner la vitesse.' },
+      { texte: 'Une ligne à la fois. La troisième va plus vite. S’il s’y perd, laissez les touches et jouez d’abord au tambour : l’écran tape, il retape.', route: 'oreille/tambour', bouton: 'Ouvrir « Le tambour »' },
       { texte: 'Terminez par « Coucou ! », qu’il connaît déjà : finir sur une réussite.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
     ],
   },

@@ -18,6 +18,9 @@ export const CORDES: readonly Corde[] = [
   { numero: 1, midi: 64, repere: 'la plus fine' },
 ]
 
+/** Ce que le micro cherche quand on pince une corde : la même plage dans l'accordeur et dans l'essai en famille. */
+export const PLAGE_GUITARE = { hzMin: 55, hzMax: 700 }
+
 /** À ± 8 centièmes, personne n'entend la différence sur une corde nylon. */
 export const TOLERANCE_JUSTE = 8
 export const TOLERANCE_PRESQUE = 25
