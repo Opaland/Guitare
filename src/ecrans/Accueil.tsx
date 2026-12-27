@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { finDeSeance, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
 import type { Programme } from '../core/seances'
@@ -68,12 +70,16 @@ function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
 /** Ce que l'accueil annonce au parent, en deux lignes : quoi faire aujourd'hui. */
 export function annonce(p: Programme): { titre: string; detail: string } {
   if (p.quoi === 'a-faire') return { titre: 'Séance du jour · 5 minutes', detail: insecable(`n° ${p.seance.numero} — ${p.seance.titre}`) }
-  if (p.quoi === 'a-demain') return { titre: 'C’est fait pour aujourd’hui : à demain !', detail: p.prochaine ? insecable(`La prochaine fois : n° ${p.prochaine.numero} — ${p.prochaine.titre}`) : 'Les huit séances sont faites' }
-  return { titre: 'Les huit séances sont faites', detail: 'Le concert se rejoue autant qu’il veut' }
+  if (p.quoi === 'a-demain') return { titre: 'C’est fait pour aujourd’hui : à demain !', detail: p.prochaine ? insecable(`La prochaine fois : n° ${p.prochaine.numero} — ${p.prochaine.titre}`) : 'Demain, un autre jeu' }
+  return { titre: 'Séance du jour · 5 minutes', detail: insecable(p.seance.titre) }
 }
 
 export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils: Tuile[]; programme: Programme }) {
   const a = annonce(programme)
+  // De retour à l'accueil, la séance commencée est quittée : la suite se joue librement (relecture du lot 20).
+  useEffect(() => {
+    if (venuDUneSeance()) finDeSeance()
+  }, [])
   return (
     <main className="page accueil">
       <header className="banniere">
@@ -88,7 +94,7 @@ export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils
         <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
 
-      <a className={`lien-seance${programme.quoi === 'a-faire' ? '' : ' faite'}`} href={lien('parents')} data-testid="annonce">
+      <a className={`lien-seance${programme.quoi === 'a-demain' ? ' faite' : ''}`} href={lien('parents')} data-testid="annonce">
         <strong>{a.titre}</strong>
         <small>{a.detail}</small>
       </a>

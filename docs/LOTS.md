@@ -31,6 +31,7 @@ suivant ; le reste est noté ici.
 | 18 | **L'essai en famille** : mesurer les vrais instruments sans rien tendre et rendre un compte rendu à copier (prépare #21, #43 et #45, qui attendent toujours les vrais instruments) ; revue : `docs/revues/lot-18.md` | livré |
 | 19 | **Rien ne se perd, rien ne casse** : une corde trop tendue ne passe plus pour sa voisine ; un navigateur qui ne garde rien est annoncé ; revue : `docs/revues/lot-19.md` | livré |
 | 20 | **Un coin des parents plus court** : l'historique du journal replié (16 620 px → 4 500 px sur un téléphone), guillemets insécables ; revue : `docs/revues/lot-20.md` | livré |
+| 21 | **Et après les huit séances ?** : une séance du jour sans fin, faite d'un air connu, d'une ligne nouvelle et d'un jeu ; revue : `docs/revues/lot-21.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

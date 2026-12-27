@@ -1,4 +1,5 @@
 import { expect, test } from './banc'
+import { readFileSync } from 'node:fs'
 
 test('première ouverture : la séance du jour est annoncée dès l’accueil, sans matériel, et mène au premier morceau', async ({ page }) => {
   await page.goto('./')
@@ -326,7 +327,8 @@ test('le coin des parents tient en six écrans de téléphone : seule la derniè
   const anciennes = neuf.getByText('Les versions précédentes')
   expect((await anciennes.boundingBox())!.height).toBeGreaterThanOrEqual(48)
   await anciennes.click()
-  expect(await neuf.locator('.version:visible').count()).toBeGreaterThan(10)
+  // Toutes, comptées dans le journal lui-même : aucune ne se perd entre l'affichée et les repliées.
+  await expect(neuf.locator('.version:visible')).toHaveCount(readFileSync('CHANGELOG.md', 'utf8').match(/^## \[\d/gm)!.length)
   await expect(neuf.locator('.version').last()).toBeVisible()
 })
 
@@ -354,6 +356,36 @@ test('morceau fini pendant une séance : le retour à la séance est à l’écr
   await expect(bravo.getByRole('link', { name: 'Revenir à la séance' })).toBeInViewport({ ratio: 1 })
   await bravo.getByRole('link', { name: 'Revenir à la séance' }).click()
   await expect(page.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' })).toBeVisible()
+})
+
+test('séance abandonnée par l’accueil : on joue librement, « Le suivant » revient (relecture du lot 20)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByTestId('annonce')).toBeVisible()
+  await page.getByRole('link', { name: /Jouer un morceau/ }).click()
+  await page.getByRole('link', { name: /^Coucou !/ }).click()
+  const bravo = page.getByTestId('bravo')
+  for (let pas = 0; pas < 20 && !(await bravo.isVisible()); pas++) await page.locator('.touche.blanche.en-avant').click()
+  await expect(bravo.getByRole('link', { name: 'Le suivant' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toHaveCount(0)
+})
+
+test('« à demain » et conseils des morceaux : aucun guillemet seul non plus (relecture du lot 20)', async ({ page }) => {
+  const seuls = (e: Element) => e.textContent!.match(/.{0,12}(« | [»!?:;]).{0,12}/g) ?? []
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
+  const carte = page.getByTestId('seance-du-jour')
+  await expect(carte).toContainText('à demain')
+  expect(await carte.evaluate((e) => e.textContent)).toContain('«')
+  expect(await carte.evaluate(seuls)).toEqual([])
+  for (const id of ['coucou', 'frere-jacques', 'petit-train']) {
+    await page.goto(`./#/morceaux/${id}`)
+    const conseil = page.locator('section', { has: page.locator('#t-parent') }).locator('p').first()
+    await expect(conseil).toContainText('«')
+    expect(await conseil.evaluate(seuls), id).toEqual([])
+  }
 })
 
 test('texte agrandi à 200 % : aucun guillemet seul sur sa ligne dans les séances (revue du lot 20, Mamie Odile)', async ({ page }) => {

@@ -22,7 +22,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 - **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
   version parent, avec une ronde qui tourne toute seule.
 - **Coin des parents** : gommettes à coller — ou les couleurs que le piano
-  porte déjà —, huit séances de cinq minutes, conseils.
+  porte déjà —, huit séances de cinq minutes, puis une
+  séance du jour sans fin, conseils.
 
 Le journal complet est `CHANGELOG.md` — c'est aussi le « Quoi de neuf ? »
 de l'application. L'avancement par lot est dans `docs/LOTS.md`, les revues

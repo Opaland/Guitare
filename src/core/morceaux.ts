@@ -210,6 +210,12 @@ export function notesDe(m: Morceau): Note[] {
   return m.lignes.flat()
 }
 
+/** Les numéros (à partir de 1) des lignes à apprendre : ni une ligne qui en répète une autre, ni une note seule. */
+export function lignesDifferentes(m: Morceau): number[] {
+  const textes = m.lignes.map((l) => l.map((n) => `${n.midi}:${n.temps}`).join(' '))
+  return textes.flatMap((t, i) => (textes.indexOf(t) === i && m.lignes[i]!.length > 1 ? [i + 1] : []))
+}
+
 /** Le morceau suivant du même instrument, s'il y en a un. */
 export function suivant(m: Morceau): Morceau | undefined {
   return MORCEAUX.filter((x) => x.instrument === m.instrument && x.niveau > m.niveau).sort((a, b) => a.niveau - b.niveau)[0]

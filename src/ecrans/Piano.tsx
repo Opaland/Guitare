@@ -67,14 +67,6 @@ function QuelleNote({ hz }: { hz: number | null }) {
         <Pastille midi={note.midi} taille={132} />
         <p className={`note-mot ${j === 'juste' ? 'juste' : 'decale'}`}>{MOT_JUSTESSE[j]}</p>
         <p className="detail">{nomComplet(note.midi)}</p>
-        {j !== 'juste' && (
-          <>
-            <p>{GESTE_TOUCHE_FAUSSE}</p>
-            <a className="bouton secondaire" href={lien('piano/controle')}>
-              Contrôler le clavier
-            </a>
-          </>
-        )}
         <details className="curieux">
           <summary>Pour les curieux</summary>
           <p>
@@ -83,6 +75,17 @@ function QuelleNote({ hz }: { hz: number | null }) {
         </details>
       </section>
       <Clavier enAvant={new Set([rang(note.midi)])} etiquette="La touche entendue" />
+      {/* Sous le clavier : la touche entendue reste à l'écran et ne saute pas (relecture du lot 20). */}
+      <div aria-live="polite">
+        {j !== 'juste' && (
+          <section className="carte" data-testid="geste">
+            <p>{GESTE_TOUCHE_FAUSSE}</p>
+            <a className="bouton secondaire" href={lien('piano/controle')}>
+              Contrôler le clavier
+            </a>
+          </section>
+        )}
+      </div>
     </>
   )
 }
