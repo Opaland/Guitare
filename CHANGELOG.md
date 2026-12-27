@@ -7,7 +7,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [0.25.0] — 2026-12-27 — De vrais instruments
 
-- Le piano et la guitare sont maintenant des instruments enregistrés : fini le son électronique.
+- Le piano et la guitare sont maintenant des instruments enregistrés. Le temps qu'ils se chargent, à la première ouverture, une note simple les remplace.
 - Ils marchent aussi sans réseau, après une première ouverture.
 - D'où viennent ces sons : en bas du coin des parents.
 

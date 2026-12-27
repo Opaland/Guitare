@@ -37,8 +37,8 @@ test('chaque enregistrement est à la hauteur de son nom, à 10 centièmes près
 
 test('l’origine des sons et leur licence se lisent dans le coin des parents', async ({ page }) => {
   await page.goto('./#/parents')
-  await expect(page.getByRole('link', { name: 'tonejs-instruments' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'tonejs-instruments' })).toHaveAttribute('href', 'https://github.com/nbrosowsky/tonejs-instruments')
+  await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/deed.fr')
 })
 
 test('après un premier toucher sur un écran muet, le contexte audio ne reste pas à tourner (règle 5)', async ({ page }) => {
