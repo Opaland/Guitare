@@ -289,3 +289,35 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(verdict).toContainText('Juste !')
 })
+
+test('petit téléphone, corde trop haute de 45 centièmes : tout le geste se lit sans faire défiler, « si elle ne bouge pas » compris (revue globale, C3)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 40.45 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const geste = page.getByTestId('verdict').locator('.verdict-geste')
+  await expect(geste).toContainText('Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.')
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('les six cordes justes : l’écran rappelle que des cordes neuves se détendent une à deux semaines', async ({ page }) => {
+  test.slow()
+  const midis = [40, 45, 50, 55, 59, 64]
+  await ouvrir(page, midis.map((midi, i) => ({ midi, debut: i * 3, duree: 2.8 })))
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole('button', { name: new RegExp(`^Corde ${6 - i},`) }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`^Corde ${6 - i},.*accordée$`) })).toBeVisible({ timeout: 10_000 })
+  }
+  await expect(page.getByText(/La guitare est accordée/)).toBeVisible()
+  await expect(page.getByText(/Des cordes neuves se détendent pendant une à deux semaines/)).toBeVisible()
+})
+
+test('clavier qui sonne plus bas : l’accordeur le dit dans ce sens', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doremi.la', '432'))
+  await page.goto('./#/guitare')
+  await expect(page.getByText(/qui sonne un peu plus bas que la normale/)).toBeVisible()
+  await page.addInitScript(() => localStorage.setItem('doremi.la', '448'))
+  await page.reload()
+  await expect(page.getByText(/qui sonne un peu plus haut que la normale/)).toBeVisible()
+})
