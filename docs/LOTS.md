@@ -146,6 +146,10 @@ Dettes notées au fil des lots :
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
 - Revue du lot 16 : contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
+- Lot 27, les sons enregistrés : environ 730 Ko dans le préchargement, qui est
+  tout ou rien (un fichier manqué repousse le mode hors ligne), et demandés deux
+  fois à la première visite. Les deux liens de crédit demandent le réseau.
+  Les aigus de guitare restent un peu plus faibles. Rien écouté sur un iPhone.
 - Lot 26, limite de #92 : à 320 px, sept touches ne peuvent pas faire 48 px de
   large (il en faudrait 336) ; elles en font 45, bord à bord. La règle 7 vaut à
   partir de 360 px.

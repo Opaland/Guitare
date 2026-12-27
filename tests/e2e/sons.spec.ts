@@ -21,7 +21,7 @@ test('toucher une touche envoie un enregistrement vers l’enceinte', async ({ p
   await expect.poll(() => page.evaluate(() => (window as unknown as { partis: number[] }).partis.filter((d) => d > 1).length)).toBeGreaterThan(0)
 })
 
-test('chaque enregistrement est à la hauteur de son nom, à 10 centièmes près', async ({ page }) => {
+test('chaque enregistrement est à la hauteur de son nom, à 10 centièmes près (5 sur les cordes à vide)', async ({ page }) => {
   await page.goto('./')
   for (const timbre of ['corde', 'clavier'] as const)
     for (const nom of ENREGISTREMENTS[timbre]) {
@@ -31,12 +31,13 @@ test('chaque enregistrement est à la hauteur de son nom, à 10 centièmes près
       }, `./sons/${DOSSIERS[timbre]}/${nom}.mp3`)
       const h = detecterHauteur(Float32Array.from(extrait), 48000, PLAGE_CLAVIER)
       expect(h, `${timbre} ${nom}`).not.toBeNull()
-      expect(Math.abs(ecartEnCents(h!.hz, midiDeLEnregistrement(nom))), `${timbre} ${nom}`).toBeLessThan(10)
+      expect(Math.abs(ecartEnCents(h!.hz, midiDeLEnregistrement(nom))), `${timbre} ${nom}`).toBeLessThan(timbre === 'corde' && ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'].includes(nom) ? 5 : 10)
     }
 })
 
 test('l’origine des sons et leur licence se lisent dans le coin des parents', async ({ page }) => {
   await page.goto('./#/parents')
+  await expect(page.getByText(/Sons de piano \(VSO2\) et de guitare \(Freesound\)/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'tonejs-instruments' })).toHaveAttribute('href', 'https://github.com/nbrosowsky/tonejs-instruments')
   await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/deed.fr')
 })

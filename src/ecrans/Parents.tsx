@@ -412,7 +412,7 @@ export function Parents({ ancre }: { ancre?: string }) {
         </details>
       </section>
       <p className="discret centre-texte">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
-      <p className="discret centre-texte">Piano et guitare enregistrés par Nicholaus P. Brosowsky, raccourcis et allégés ici.</p>
+      <p className="discret centre-texte">Sons de piano (VSO2) et de guitare (Freesound) réunis par Nicholaus P. Brosowsky, raccourcis et allégés ici.</p>
       <div className="boutons centre">
         <a className="bouton secondaire" href="https://github.com/nbrosowsky/tonejs-instruments">
           tonejs-instruments
