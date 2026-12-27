@@ -183,7 +183,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
               ? a.conseil
               : 'Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier.'}
         </p>
-        <p className="discret">Le Mi mineur, à droite, est le cadeau de la guitare : il se joue sans aucun doigt.</p>
+        <p className="discret">Le Mi mineur, à droite, est le cadeau de la guitare : en version enfant, il se joue sans appuyer sur aucune corde.</p>
         <details className="curieux">
           <summary>Pourquoi « magiques » ?</summary>
           <p>

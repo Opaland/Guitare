@@ -4,7 +4,7 @@ import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
 import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
-import { Page } from '../composants/Page'
+import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
@@ -165,7 +165,7 @@ export function Accordeur() {
   }
   if (jouet) {
     return (
-      <Page titre="La guitare-jouet">
+      <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : ''}>
         <section className="carte" data-testid="guitare-jouet">
           <h2>On ne l'accorde pas</h2>
           <p>
@@ -203,7 +203,7 @@ export function Accordeur() {
   const sansIssue = sembleUnJouet(loin) && accordees.size === 0
 
   return (
-    <Page titre="Accorder la guitare">
+    <Page titre="Accorder la guitare" retour={venuDUneSeance() ? 'parents' : ''}>
       {la !== LA_REFERENCE && (
         <section className="carte alerte">
           <p>

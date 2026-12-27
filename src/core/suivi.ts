@@ -12,6 +12,9 @@ export class Suivi {
   position = 0
   /** Faux tant que la note qu'on vient de valider sonne encore. */
   private arme = true
+  /** La dernière note validée, et si c'est l'oreille qui l'a validée : elle peut encore sonner après « Encore ! ». */
+  private derniere: number | null = null
+  private aLOreille = false
   private volumeBas = Infinity
 
   constructor(
@@ -46,6 +49,8 @@ export class Suivi {
 
   recommencer(): void {
     this.position = 0
+    // Entendue et pas encore éteinte : il faudra une nouvelle attaque. Touchée à l'écran, elle ne sonne pas au micro.
+    if (this.aLOreille) return
     this.arme = true
     this.volumeBas = Infinity
   }
@@ -53,6 +58,8 @@ export class Suivi {
   /** Avance à la main (l'enfant a touché l'écran). */
   avancer(): void {
     if (this.fini) return
+    this.derniere = this.cle(this.notes[this.position]!)
+    this.aLOreille = false
     this.position++
     this.arme = false
     this.volumeBas = Infinity
@@ -63,8 +70,8 @@ export class Suivi {
    * Rend vrai si on vient d'avancer.
    */
   entendre(hz: number | null, volume: number): boolean {
-    if (this.fini) return false
-    const attendue = this.cle(this.notes[this.position]!)
+    // Fini, on n'avance plus, mais on entend encore la dernière note s'éteindre.
+    const attendue = this.fini ? null : this.cle(this.notes[this.position]!)
     const entendue = this.entendu(hz)
     // Sur un clavier appris, un son qui ne ressemble à aucune touche n'est pas un silence : une
     // note tenue qui vacille ne doit pas se revalider toute seule (relecture adverse du lot 11).
@@ -75,14 +82,16 @@ export class Suivi {
 
     if (!this.arme) {
       this.volumeBas = Math.min(this.volumeBas, volume)
-      const precedente = this.cle(this.notes[this.position - 1]!)
+      const precedente = this.derniere
       // On se réarme : silence, autre note, ou nouvelle attaque (le volume remonte nettement).
       if (entendue === null || entendue !== precedente || volume > Math.max(this.volumeBas * 1.8, 0.02)) this.arme = true
       // Une autre note que la précédente peut être tout de suite la bonne.
       if (!this.arme || entendue === null || entendue === precedente) return false
     }
 
-    if (entendue !== attendue) return false
+    if (attendue === null || entendue !== attendue) return false
+    this.derniere = attendue
+    this.aLOreille = true
     this.position++
     this.arme = false
     this.volumeBas = volume

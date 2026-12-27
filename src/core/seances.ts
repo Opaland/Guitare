@@ -20,6 +20,8 @@ export interface Seance {
   materiel: string
   /** Le même en trois mots, pour la liste : on choisit sans ouvrir. Les huit l'ont ; la séance d'après n'est pas dans la liste. */
   bref?: string
+  /** La guitare doit être accordée juste avant : la séance donne le chemin de l'accordeur, sous le matériel. */
+  accorder?: true
   etapes: readonly Etape[]
   /**
    * La même séance pour une famille dont la guitare est un jouet qui ne s'accorde pas :
@@ -87,6 +89,7 @@ export const SEANCES: readonly Seance[] = [
     numero: 5,
     titre: 'Trois cordes et un premier accord',
     materiel: 'La guitare, accordée juste avant, et deux gommettes de plus : {Sol} et {Si} (celle de la souris, {Mi}, se colle à la séance 3).',
+    accorder: true,
     bref: 'guitare, gommettes',
     etapes: [
       { texte: 'Collez les gommettes de couleur {Sol} et {Si} sur le chevalet, à côté de celle du Mi : une gommette en face de chacune des trois cordes fines.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
@@ -119,6 +122,7 @@ export const SEANCES: readonly Seance[] = [
     numero: 7,
     titre: 'La ronde magique',
     materiel: 'Le clavier. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+    accorder: true,
     bref: 'clavier ; guitare si vous voulez',
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
@@ -140,6 +144,7 @@ export const SEANCES: readonly Seance[] = [
     numero: 8,
     titre: 'Le concert',
     materiel: 'Le clavier, la guitare accordée juste avant, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+    accorder: true,
     bref: 'clavier, guitare',
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },

@@ -35,6 +35,7 @@ suivant ; le reste est noté ici.
 | 22 | **Les paroles, pour chanter avec lui** : cinq chansons du domaine public, la syllabe suit la note ; revue : `docs/revues/lot-22.md` | livré |
 | 23 | **L'essentiel d'abord** : coin des parents plié, aide du micro en gestes numérotés ; revue : `docs/revues/lot-23.md` | livré |
 | 24 | **Choisir sa séance** : le matériel dans la liste, et le concert enchaîne les morceaux ; revue : `docs/revues/lot-24.md` | livré |
+| 25 | **La première semaine, sans accroc** : audit de bout en bout, un blocage et sept phrases corrigés ; revue : `docs/revues/lot-25.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -91,9 +92,7 @@ Dettes notées au fil des lots :
   couleur du premier (dit dans le coin des parents). Un clavier appris n'est
   reconnu qu'au micro : « Écouter » et les touches à l'écran jouent les notes
   justes, pas les sons du jouet. La tolérance (40 centièmes autour de chaque
-  touche apprise) n'est prouvée que sur des sons de synthèse (#43). « Copier
-  les mesures » n'a pas de parcours (le presse-papiers n'est pas ouvert au
-  banc) ; la fiche affichée, elle, est tenue. Relecture adverse : deux
+  touche apprise) n'est prouvée que sur des sons de synthèse (#43). Relecture adverse : deux
   touches à moins d'un quart de ton l'une de l'autre ne s'apprennent pas
   (dit à l'écran) ; un clavier parti du Ré, ou sept touches chromatiques,
   s'apprennent si le parent confirme sept fois la mauvaise touche ; un

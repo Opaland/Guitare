@@ -218,3 +218,11 @@ describe('ce qu’il faut, dit d’avance dans la liste (lot 24)', () => {
     }
   })
 })
+
+describe('ce que dit l’audit de la première semaine (lot 25)', () => {
+  it('« accordée juste avant » : la séance donne le chemin de l’accordeur, sans étape de plus', () => {
+    for (const s of seancesPour(false)) expect(s.accorder === true, `séance ${s.numero}`).toBe(/accordée juste avant/.test(s.materiel))
+    // Une guitare-jouet ne s'accorde jamais (règle 4).
+    for (const s of seancesPour(true)) expect(s.accorder, `séance ${s.numero}`).toBeUndefined()
+  })
+})

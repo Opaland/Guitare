@@ -106,4 +106,46 @@ describe('suivre l’enfant qui joue', () => {
     expect(s.position).toBe(0)
     expect(s.entendre(hz(60), 0.3)).toBe(true)
   })
+
+  it('fini à l’oreille, la dernière note sonne encore : recommencer attend une nouvelle attaque (relecture du lot 25)', () => {
+    const s = new Suivi([60, 62, 60])
+    jouer(s, [60, 0.3, 3], [62, 0.3, 3], [60, 0.3, 3])
+    expect(s.fini).toBe(true)
+    s.recommencer()
+    jouer(s, [60, 0.28, 10], [60, 0.2, 10])
+    expect(s.position).toBe(0)
+    jouer(s, [60, 0.6, 3])
+    expect(s.position).toBe(1)
+  })
+
+  it('fini à l’oreille, puis le silence : après « Encore ! », la première note compte tout de suite', () => {
+    const s = new Suivi([60, 62, 60])
+    jouer(s, [60, 0.3, 3], [62, 0.3, 3], [60, 0.3, 3], [null, 0, 5])
+    s.recommencer()
+    expect(s.entendre(hz(60), 0.05)).toBe(true)
+  })
+
+  it('fini à l’écran, le vrai instrument commence par la même note : elle compte tout de suite', () => {
+    const s = new Suivi([60, 62, 60])
+    s.avancer()
+    s.avancer()
+    s.avancer()
+    s.recommencer()
+    expect(s.entendre(hz(60), 0.3)).toBe(true)
+  })
+
+  it('une note à l’oreille, la fin à l’écran, puis recommencer : la première compte tout de suite', () => {
+    const s = new Suivi([60, 60])
+    jouer(s, [60, 0.3, 3])
+    s.avancer()
+    s.recommencer()
+    expect(s.entendre(hz(60), 0.3)).toBe(true)
+  })
+
+  it('une note touchée à l’écran, la même encore dans l’oreille : elle ne valide pas la suivante', () => {
+    const s = new Suivi([60, 60])
+    s.avancer()
+    jouer(s, [60, 0.3, 5])
+    expect(s.position).toBe(1)
+  })
 })

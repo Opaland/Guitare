@@ -140,3 +140,17 @@ describe('après les huit séances (lot 21)', () => {
     expect(voir('2026-12-29')).toMatchObject({ quoi: 'tout-fait', seance: { numero: ENSUITE } })
   })
 })
+
+describe('« et vous chantez » (audit du lot 25)', () => {
+  it('ne se dit que d’un air dont l’application donne les paroles', () => {
+    const etoiles = Object.fromEntries(MORCEAUX.map((m) => [m.id, 1]))
+    const dits = new Set<boolean>()
+    for (let j = 1; j <= 28; j++) {
+      const { texte, route } = seanceEnsuite(`2027-01-${String(j).padStart(2, '0')}`, etoiles, {}, faux()).etapes[0]!
+      const m = MORCEAUX.find((x) => `morceaux/${x.id}` === route)!
+      expect(/vous chantez/.test(texte), m.titre).toBe(m.paroles !== undefined)
+      dits.add(m.paroles !== undefined)
+    }
+    expect([...dits].sort()).toEqual([false, true])
+  })
+})

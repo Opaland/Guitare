@@ -171,14 +171,22 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
 
   // Le vrai instrument : chaque trame du micro fait peut-être avancer.
   useEffect(() => {
-    if (!auMicro || lecture !== null) return
+    // Oreilles bouchées par la fête : ce n'est pas un silence, la dernière note sonne peut-être encore.
+    if (!auMicro || lecture !== null || ecoute.sourd) return
     if (suivi.current.entendre(ecoute.hz, ecoute.volume)) avancer()
-  }, [ecoute.trame, ecoute.hz, ecoute.volume, auMicro, lecture, avancer])
+  }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer])
 
   // Le bouton « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
   // micro écoute, on remonte pour que l'enfant voie la note à jouer (revue globale, P2).
   useEffect(() => {
-    if (auMicro) window.scrollTo({ top: 0 })
+    if (!auMicro) return
+    window.scrollTo({ top: 0 })
+    // « À l'écran, puis sur le vrai instrument » : un morceau fini repart quand l'écoute COMMENCE, sinon elle
+    // tourne et plus rien n'avance. Pas au toucher du bouton : l'enfant peut finir pendant la demande (lot 25).
+    if (!suivi.current.fini) return
+    suivi.current.recommencer()
+    setPosition(0)
+    setEtoiles(null)
   }, [auMicro])
 
   const toucher = (midi: number) => {
@@ -385,8 +393,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </section>
           )}
 
-          {estPanne(ecoute.etat) && <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />}
-
           <div className="boutons centre">
             <button className="bouton grand" onClick={lecture === null ? ecouter : arreterLecture}>
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -402,6 +408,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           </div>
         </>
       )}
+
+      {/* Hors des deux états : refusé après « Bravo ! », la fête reste, et l'alerte ne rejaillit pas à la fin du morceau. */}
+      {estPanne(ecoute.etat) && <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />}
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>

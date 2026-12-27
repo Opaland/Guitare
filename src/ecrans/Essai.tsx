@@ -226,7 +226,7 @@ export function Essai() {
     <Page titre="L'essai en famille" retour="parents" retourSeance={false}>
       <section className="carte">
         <p>
-          L'application n'a jamais entendu vos vrais instruments. Faites les trois premières parties sans votre enfant, la quatrième après
+          L'application a été essayée sur des sons fabriqués, pas sur des instruments comme les vôtres. Faites les trois premières parties sans votre enfant, la quatrième après
           une séance avec lui. Vous pouvez vous arrêter et revenir.
         </p>
         {!garde && <p role="alert">Ce navigateur refuse de garder l'essai (navigation privée ?) : copiez le compte rendu avant de fermer.</p>}

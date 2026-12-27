@@ -21,6 +21,8 @@ export interface Ecoute {
   niveau: number
   /** Compteur d'analyses : change à chaque trame, même si la note est la même. */
   trame: number
+  /** Vrai quand l'application s'est bouché les oreilles (elle joue elle-même) : `hz` nul n'y veut pas dire silence. */
+  sourd: boolean
   demarrer: () => Promise<void>
   arreter: () => void
   /** Ne rien entendre pendant ce temps (quand l'application joue elle-même un son). */
@@ -108,7 +110,7 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
  */
 export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
-  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number }>({ hz: null, volume: 0, niveau: 0, trame: 0 })
+  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number; sourd: boolean }>({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
   const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
   // Change à chaque démarrage et à chaque arrêt : un démarrage qui revient du micro
@@ -132,7 +134,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.source?.disconnect()
     void r.contexte.suspend().catch(() => undefined)
     void r.veille?.release().catch(() => undefined)
-    setMesure({ hz: null, volume: 0, niveau: 0, trame: 0 })
+    setMesure({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
     setEtat('arret')
   }, [])
 
@@ -202,6 +204,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     const tampon = new Float32Array(analyseur.fftSize)
     const lissage = new Lissage()
     let derniere = 0
+    // Vrai pendant la sourdine, puis le temps que la note qui sonnait dessous soit reconnue : « rien entendu » n'y est pas un silence.
+    let sourd = false
 
     const r: Ressources = { flux, contexte, source, boucle: 0 }
     // Dernier moment où l'on a vu le contexte avancer : au départ, puis à chaque progrès.
@@ -233,13 +237,17 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       }
       if (maintenant < sourdeJusqua.current) {
         lissage.vider()
-        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1 }))
+        sourd = true
+        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1, sourd: true }))
         return
       }
       analyseur.getFloatTimeDomainData(tampon)
       const h = detecterHauteur(tampon, contexte.sampleRate, opt.current)
-      const hz = lissage.ajouter(h && h.clarte > 0.8 ? h.hz : null)
-      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1 }))
+      const brut = h && h.clarte > 0.8 ? h.hz : null
+      const hz = lissage.ajouter(brut)
+      if (hz !== null || brut === null) sourd = false
+      const encoreSourd = sourd
+      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1, sourd: encoreSourd }))
     }
     r.boucle = requestAnimationFrame(tourner)
     noter('écoute')
@@ -261,5 +269,5 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
   }, [arreter])
 
-  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, demarrer, arreter, sourdine }
+  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, sourd: mesure.sourd, demarrer, arreter, sourdine }
 }

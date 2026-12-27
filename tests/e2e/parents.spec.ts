@@ -491,3 +491,22 @@ test('le concert quitté par l’accueil est fini : ensuite, un morceau propose 
   await expect(page.getByRole('link', { name: 'Le suivant' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Un autre morceau' })).toHaveCount(0)
 })
+
+test('séance 5 : « accordée juste avant » mène à l’accordeur, et l’accordeur ramène à la séance (audit du lot 25)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const seance = page.getByTestId('seance-du-jour')
+  await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()
+  await seance.getByRole('link', { name: 'Accorder la guitare' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Accorder la guitare' })).toBeVisible()
+  await page.getByRole('link', { name: /Revenir à la séance/ }).click()
+  await expect(seance).toContainText('n° 5 sur 8')
+  // La flèche aussi : le lien du bas est loin (revue du lot 25, Cédric).
+  await seance.getByRole('link', { name: 'Accorder la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(seance).toContainText('n° 5 sur 8')
+  // Hors séance, elle ramène à l'accueil.
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('link', { name: /Accorder la guitare/ }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+})
