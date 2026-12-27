@@ -159,3 +159,11 @@ describe('séance du jour', () => {
     expect(jour(new Date('2026-12-27T13:00:00Z'))).toBe('2026-12-28')
   })
 })
+
+describe('les mots des séances suivent l’écran', () => {
+  it('la touche à jouer est « entourée » : aucune étape ne parle d’une touche qui brille', () => {
+    const textes = SEANCES.flatMap((s) => s.etapes.map((e) => e.texte)).join(' ')
+    expect(textes).not.toMatch(/qui brille/)
+    expect(textes).toMatch(/la touche entourée/)
+  })
+})

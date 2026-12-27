@@ -99,3 +99,29 @@ test('contrôle : clavier transposé d’un ton → l’écran demande confirmat
   await confirmer.click()
   await expect(page.getByRole('listitem', { name: 'Do : sonne Ré' })).toBeVisible()
 })
+
+test('la corde à jouer et la touche noire montrées ne prennent jamais la couleur d’une note (relecture des tests du lot 9a)', async ({ page }) => {
+  const notes = Object.values(COULEURS).map((c) => `rgb(${[1, 3, 5].map((i) => parseInt(c.fond.slice(i, i + 2), 16)).join(', ')})`)
+  await page.goto('./#/morceaux/petit-train')
+  const corde = page.locator('.fil.en-avant')
+  expect(await corde.evaluate((e) => getComputedStyle(e).animationName)).toBe('appel-fil')
+  const fonds = new Set<string>()
+  for (let i = 0; i < 8; i++) {
+    fonds.add(await corde.evaluate((e) => getComputedStyle(e).backgroundColor))
+    await page.waitForTimeout(130)
+  }
+  // Blanc voilé, le même tout au long du battement.
+  expect([...fonds]).toEqual(['rgba(255, 255, 255, 0.75)'])
+  // La règle de la touche noire montrée, lue telle que le navigateur l'applique.
+  const noire = await page.evaluate(() => {
+    const e = document.createElement('button')
+    e.className = 'touche noire en-avant'
+    const clavier = document.createElement('div')
+    clavier.className = 'clavier'
+    clavier.append(e)
+    document.body.append(clavier)
+    return getComputedStyle(e).backgroundColor
+  })
+  expect(notes).not.toContain(noire)
+  expect(noire).toBe('rgb(43, 33, 64)')
+})

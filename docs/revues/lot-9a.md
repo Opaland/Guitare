@@ -9,7 +9,7 @@ Faite **avant** la fusion, sur le commit `e86b3e8`, par les six personas
 | Qui | Trouvaille | Correction | Test |
 | --- | --- | --- | --- |
 | Cédric, relecteur | La touche « entourée » battait encore en jaune (`appel-doux`), le journal disait le contraire | Le bord bat, le fond ne change plus | `piano.spec` : fond échantillonné pendant l'animation |
-| Petit Loup | Le gris sable faisait une touche « éteinte » sur les morceaux | Fond blanc, bord sombre qui bat, sur les touches et les cordes | même test ; `seances.ts` ne dit plus « qui brille » |
+| Petit Loup | Le gris sable faisait une touche « éteinte » sur les morceaux | Fond blanc, bord sombre qui bat, sur les touches et les cordes | même test ; `seances.ts` ne dit plus « qui brille » (`seances.test`) |
 | Samia, relecteur | Après « Voir où coller », plus rien ne ramenait à la séance ; un second appui ne faisait rien | Bouton « Revenir à la séance » sous les gommettes ; le lien fait défiler à chaque appui | `parents.spec` |
 | Relecteur | « Voir où coller » des séances de guitare arrivait sur les couleurs du clavier | Ancre `parents/gommettes-guitare` | `parents.spec`, `seances.test` |
 | Relecteur | « Revenir à la séance » restait affiché sur le coin des parents lui-même | `Page` ne l'affiche plus sur cette page | `parents.spec` |
@@ -20,6 +20,8 @@ Faite **avant** la fusion, sur le commit `e86b3e8`, par les six personas
 | Mamie Odile | « un cadenas s'affiche » : plus vrai partout | Parenthèse retirée | `aide.test` |
 | Claire, relecteur | Fa : deux consignes opposées dans la même phrase | Phrase refaite | `accords.spec` |
 | Samia | Séance 5 : « déjà collée », faux si la 3 a été sautée | « se colle à la séance 3 » | — (texte) |
+
+La vérification des tests a ensuite trouvé cinq mutations qui passaient (corde et touche noire en couleur, rappel des cordes neuves non affiché, « plus bas » annoncé « plus haut », « qui brille ») : chacune a maintenant son test.
 
 ## Reste, noté pour la suite (issues)
 

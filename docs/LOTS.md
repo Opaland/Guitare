@@ -86,6 +86,8 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
+
 Tout ce qui était noté ici est devenu une issue :
 
 - « Hz » et « centièmes » au piano → #35 ; deux touches sans silence → #36.
