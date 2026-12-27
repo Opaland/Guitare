@@ -245,6 +245,7 @@ button.onglet { font-weight: 700; }
 .liste-seances li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 52px; }
 .liste-seances button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); font-weight: 700; padding: 0 12px; }
 .liste-seances .ouvrir-seance { justify-self: stretch; text-align: left; border-color: transparent; background: transparent; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
+.liste-seances .ouvrir-seance small { display: inline-block; width: 100%; font-size: 0.88rem; font-weight: 400; color: var(--encre-douce); }
 .liste-seances .ouvrir-seance[aria-current] { font-weight: 800; text-decoration: none; }
 .liste-seances .faite { color: var(--encre-douce); }
 .partition { row-gap: 20px; }

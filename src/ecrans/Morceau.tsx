@@ -5,7 +5,7 @@ import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
-import { Page, venuDUneSeance } from '../composants/Page'
+import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
@@ -284,7 +284,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   }
 
   return (
-    <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || venuDUneSeance()))}>
+    <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
       <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
@@ -330,7 +330,15 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               Encore{'\u00a0'}!
             </button>
             {/* « À l'étoile, on s'arrête là », dit la séance : l'écran ne propose pas un autre morceau (revue du lot 20, Samia). */}
-            {ligne || venuDUneSeance() ? (
+            {!ligne && venuDuConcert() ? (
+              <a className="bouton grand secondaire" href={lien('morceaux')} aria-label="Un autre morceau">
+                Un autre
+                {/* Les cartes de la liste : l'enfant ne lit pas. */}
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <path d="M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+                </svg>
+              </a>
+            ) : ligne || venuDUneSeance() ? (
               <a className="bouton grand secondaire" href={lien('parents')}>
                 Revenir à la séance
               </a>

@@ -5,6 +5,11 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.22.0] — 2026-12-27 — Choisir sa séance
+
+- La liste des séances dit ce qu'il faut pour chacune : le téléphone seul, le clavier, la guitare, des gommettes. Vous choisissez sans avoir à les ouvrir.
+- Pour le concert, un morceau fini, votre enfant en choisit un autre tout de suite, sans repasser par le coin des parents.
+
 ## [0.21.0] — 2026-12-27 — L'essentiel d'abord
 
 - Le coin des parents est plus court : la séance du jour et la liste restent ouvertes ; les gommettes, les conseils et l'installation se déplient d'un geste.
