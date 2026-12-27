@@ -12,3 +12,18 @@ export function toucheEncoreTenue(comptee: number | null, hz: number | null): nu
   if (comptee === null || hz === null) return null
   return rang(noteLaPlusProche(hz).midi) === comptee ? comptee : null
 }
+
+/** La note qu'on est en train de tenir, et depuis quand. */
+export interface Tenue {
+  note: number
+  depuis: number
+}
+
+/**
+ * La tenue se compte note par note : quand une autre note arrive sans silence, on
+ * repart de zéro, sinon la fin d'une touche compterait pour la suivante.
+ */
+export function tenir(tenue: Tenue | null, hz: number, maintenant: number): Tenue {
+  const note = rang(noteLaPlusProche(hz).midi)
+  return tenue?.note === note ? tenue : { note, depuis: maintenant }
+}

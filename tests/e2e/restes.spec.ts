@@ -47,3 +47,52 @@ test('contrôle du clavier : deux touches enchaînées sans silence comptent tou
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await expect(page.getByRole('listitem', { name: /^Ré : (?!à contrôler)/ })).toBeVisible()
 })
+
+test('accords à la guitare, 360 × 640 : les doigts du dessin sont à l’écran (revue du lot 9c)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const id of ['do', 'sol', 'lam', 'fa']) {
+    for (const version of ['Version enfant', 'Version parent']) {
+      await page.goto(`./#/accords/${id}/guitare`)
+      await page.getByRole('button', { name: version }).click()
+      for (const doigt of await page.locator('.diagramme .doigt').all()) {
+        await expect(doigt, `${id}, ${version}`).toBeInViewport({ ratio: 0.99 })
+      }
+    }
+  }
+})
+
+test('contrôle : après « Oui, c’est bien cette touche », la note qui sonne encore ne compte pas une seconde fois', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 62 }])
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await page.getByRole('button', { name: 'Oui, c\'est bien cette touche' }).click()
+  // On demande maintenant le Ré, et c'est le Ré qui sonne toujours : il faut d'abord qu'il se taise.
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('listitem', { name: 'Ré : à contrôler' })).toBeVisible()
+})
+
+test('contrôle : « Recommencer » pendant que la dernière touche sonne encore n’en tire pas un reproche', async ({ page }) => {
+  test.slow()
+  const blanches = [60, 62, 64, 65, 67, 69, 71]
+  await fauxMicro(page, blanches.map((midi, i) => ({ midi, debut: i * 1.6, ...(i < 6 ? { duree: 1.3 } : {}) })))
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await page.getByRole('button', { name: 'Recommencer' }).click({ timeout: 20_000 })
+  await page.waitForTimeout(1500)
+  await expect(page.getByText(/J'entends un/)).toHaveCount(0)
+})
+
+test('« Stop ! » vibre de nouveau quand on choisit une autre corde elle aussi en danger', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { secousses: unknown[] }
+    w.secousses = []
+    Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
+  })
+  await fauxMicro(page, [{ midi: 70 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const secousses = () => page.evaluate(() => (window as unknown as { secousses: unknown[] }).secousses.length)
+  await expect.poll(secousses).toBe(1)
+  await page.getByRole('button', { name: /^Corde 1, Mi/ }).click()
+  await expect.poll(secousses).toBe(2)
+})

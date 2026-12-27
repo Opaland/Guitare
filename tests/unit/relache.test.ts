@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { frequence, rang } from '../../src/core/notes'
-import { toucheEncoreTenue } from '../../src/core/relache'
+import { tenir, toucheEncoreTenue } from '../../src/core/relache'
 
 describe('après une touche comptée, au contrôle du clavier', () => {
   const Do = rang(60)
@@ -19,5 +19,18 @@ describe('après une touche comptée, au contrôle du clavier', () => {
 
   it('quand on n’attend rien, rien à libérer', () => {
     expect(toucheEncoreTenue(null, frequence(60))).toBeNull()
+  })
+})
+
+describe('la tenue d’une touche', () => {
+  it('se compte depuis le début de cette note-là', () => {
+    const debut = tenir(null, frequence(60), 1000)
+    expect(tenir(debut, frequence(60.3), 1400)).toBe(debut)
+    expect(debut.depuis).toBe(1000)
+  })
+
+  it('repart de zéro quand une autre note arrive sans silence', () => {
+    const debut = tenir(null, frequence(60), 1000)
+    expect(tenir(debut, frequence(62), 1400)).toEqual({ note: rang(62), depuis: 1400 })
   })
 })
