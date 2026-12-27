@@ -148,7 +148,8 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]
         await expect(cible, `${ou} : la cible`).toBeInViewport({ ratio: 1 })
         expect(await page.evaluate(() => window.scrollY), ou).toBe(0)
         const b = (await cible.boundingBox())!
-        expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(48)
+        // WebKit arrondit au 1/64 de pixel : à 320 px de large, six touches de 48 px mesurent 47,98.
+        expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(47.9)
         expect(Math.max(b.width, b.height), ou).toBeGreaterThanOrEqual(64)
         const avant = await active(page).evaluate((e) => e.parentElement!.innerHTML)
         await cible.click()
