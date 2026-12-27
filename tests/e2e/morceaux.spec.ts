@@ -126,19 +126,22 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
 
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
+// Par quatre : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
+const PAR_QUATRE = [0, 4, 8].map((i) => MORCEAUX.slice(i, i + 4))
+if (PAR_QUATRE.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
+
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
-for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) {
-  test(`petit téléphone (${largeur} × ${hauteur}) : sur tous les morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) for (const groupe of PAR_QUATRE) {
+  test(`petit téléphone (${largeur} × ${hauteur}) : du début à la fin de ${groupe.join(', ')}, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
-    for (const id of MORCEAUX) {
+    for (const id of groupe) {
       await page.goto(`./#/morceaux/${id}`)
       await page.locator('h1').waitFor()
       const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
       const bravo = page.getByTestId('bravo')
       // « Écouter » est entier à l'écran, et rien ne défile de côté.
-      // (À 320 × 568, l'écran est trop court pour le promettre : seul le jeu est tenu.)
-      if (hauteur >= 640 || largeur > hauteur) await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${id} : rien ne dépasse en largeur`).toBeLessThanOrEqual(largeur)
       let pas = 0
       for (; pas < 100 && !(await bravo.isVisible()); pas++) {
@@ -159,11 +162,9 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]
       expect(pas, `${id} : joué jusqu’au bout`).toBeGreaterThan(3)
       await expect(bravo, id).toBeVisible()
       // « Encore ! » et « Le suivant » se voient sans faire défiler (revue globale, P4).
-      if (hauteur >= 640 || largeur > hauteur) {
-        await expect(bravo.getByRole('button', { name: 'Encore !' }), id).toBeInViewport({ ratio: 1 })
-        const suivant = bravo.getByRole('link', { name: 'Le suivant' })
-        if (await suivant.count()) await expect(suivant, id).toBeInViewport({ ratio: 1 })
-      }
+      await expect(bravo.getByRole('button', { name: 'Encore !' }), id).toBeInViewport({ ratio: 1 })
+      const suivant = bravo.getByRole('link', { name: 'Le suivant' })
+      if (await suivant.count()) await expect(suivant, id).toBeInViewport({ ratio: 1 })
       for (const b of await bravo.locator('.bouton').all()) expect((await b.boundingBox())!.height, id).toBeGreaterThanOrEqual(60)
     }
   })
@@ -578,3 +579,62 @@ test('accueil et coin des parents : le signe des notes, guitare comprise (revue 
   await page.goto('./#/parents/gommettes-guitare')
   await expect(page.getByText(/Là aussi, dessinez sur chaque gommette le signe de sa note/)).toBeVisible()
 })
+
+for (const [largeur, hauteur] of [[320, 568], [360, 640], [568, 320], [640, 360], [640, 501], [1024, 600]] as const) {
+  test(`${largeur} × ${hauteur} : « Écouter », « Au début » et « Le suivant » restent à l’écran (revue du lot 9b)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    for (const id of ['coucou', 'grosse-voix-petite-voix', 'petit-train']) {
+      await page.goto(`./#/morceaux/${id}`)
+      const cible = page.locator('.touche.blanche.en-avant, .fil.en-avant')
+      await cible.click()
+      await expect(page.getByRole('button', { name: 'Au début' }), id).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
+      await expect(active(page), id).toBeInViewport({ ratio: 1 })
+      await expect(cible, id).toBeInViewport({ ratio: 1 })
+      const b = (await cible.boundingBox())!
+      expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(47.9)
+      if (id === 'petit-train') continue // le dernier de la guitare : pas de « suivant »
+      const suivant = page.getByRole('link', { name: 'Le suivant' })
+      for (let i = 0; i < 40 && !(await suivant.isVisible()); i++) await cible.click({ timeout: 1000 }).catch(() => {})
+      await expect(suivant, id).toBeInViewport({ ratio: 1 })
+    }
+  })
+}
+
+test('téléphone couché, au micro : ce que le parent lit de la note entendue est à l’écran (revue du lot 9b)', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await fauxMicro(page, [{ midi: 65, debut: 0.5 }])
+  await page.goto('./#/morceaux/frere-jacques')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(page.getByTestId('entendu')).toContainText('Fa')
+  await expect(page.getByTestId('entendu')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.clavier .en-avant')).toBeInViewport({ ratio: 1 })
+})
+
+test('tablette tenue droite : les ronds sont plus gros que sur un téléphone (revue du lot 9b)', async ({ page }) => {
+  await page.goto('./#/morceaux/coucou')
+  await page.setViewportSize({ width: 360, height: 640 })
+  const largeur = async () => (await active(page).evaluate((e) => (e as HTMLElement).offsetWidth))
+  await expect.poll(largeur).toBe(56)
+  await page.setViewportSize({ width: 800, height: 1280 })
+  await expect.poll(largeur).toBe(84)
+})
+
+for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
+  test(`au micro, ${largeur} × ${hauteur} : la touche, ce qu’on entend et « Écouter » tiennent ensemble à l’écran (revue du lot 16)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await fauxMicro(page, [{ midi: 71, debut: 0.3 }])
+    for (const [id, bouton] of [['frere-jacques', 'Jouer sur le vrai clavier'], ['petit-train', 'Jouer sur la vraie guitare']] as const) {
+      await page.goto(`./#/morceaux/${id}`)
+      // Une police plus large que la nôtre : la CI a montré qu'une ligne de plus suffisait à tout pousser.
+      await page.addStyleTag({ content: ':root { letter-spacing: 0.05em; }' })
+      await page.getByRole('button', { name: bouton }).click()
+      await expect(page.getByTestId('entendu')).toBeVisible()
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+      await expect(page.getByTestId('entendu'), id).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.touche.en-avant, .fil.en-avant'), id).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
+    }
+  })
+}

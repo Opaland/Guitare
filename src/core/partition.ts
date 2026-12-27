@@ -10,15 +10,20 @@ export function lignesVisibles(hauteurEcran: number): number {
   return 2
 }
 
+/** Sur une tablette tenue droite, les ronds grandissent avec l'écran (revue du lot 9b). */
+export function grossissement(largeurEcran: number, hauteurEcran: number): number {
+  return largeurEcran >= 700 && hauteurEcran >= 900 ? 1.5 : 1
+}
+
 /** Largeur disponible pour une ligne de ronds : l'écran moins les marges de la page et de la carte. */
-export function placePourUneLigne(largeurEcran: number): number {
-  return Math.max(200, Math.min(288, largeurEcran - 72))
+export function placePourUneLigne(largeurEcran: number, grossi = 1): number {
+  return Math.max(200, Math.min(288 * grossi, largeurEcran - 72))
 }
 
 /** Hauteur sous laquelle un écran plus large que haut est un téléphone couché (même seuil dans `styles.css`). */
-export const HAUTEUR_COUCHE = 500
+export const HAUTEUR_COUCHE = 620
 
-/** Téléphone tenu couché : pas assez de hauteur pour empiler la partition et l'instrument. */
+/** Téléphone couché, ou petite tablette couchée : pas assez de hauteur pour empiler la partition et l'instrument. */
 export function estCouche(largeur: number, hauteur: number): boolean {
   return largeur > hauteur && hauteur <= HAUTEUR_COUCHE
 }

@@ -1,5 +1,6 @@
 import { profilValide, type ProfilClavier } from './instruments'
 import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
+import { STOCKAGE } from './stockage'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
 const CLE_LA = 'doremi.la'
@@ -12,7 +13,7 @@ export function laValide(hz: number): boolean {
   return Number.isFinite(hz) && hz >= LA_MIN && hz <= LA_MAX
 }
 
-export function lireLa(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): number {
+export function lireLa(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): number {
   try {
     const hz = Number(stockage?.getItem(CLE_LA))
     return laValide(hz) ? hz : LA_REFERENCE
@@ -21,12 +22,14 @@ export function lireLa(stockage: Pick<Storage, 'getItem'> | undefined = globalTh
   }
 }
 
-export function ecrireLa(hz: number, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+/** Rend vrai si le réglage a pu être gardé sur l'appareil ; sinon il tient le temps de la page. */
+export function ecrireLa(hz: number, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
   try {
     if (laValide(hz) && Math.abs(hz - LA_REFERENCE) > 0.05) stockage?.setItem(CLE_LA, hz.toFixed(1))
     else stockage?.removeItem(CLE_LA)
+    return true
   } catch {
-    /* navigation privée : le réglage ne tient que le temps de la page */
+    return false
   }
 }
 
@@ -38,7 +41,7 @@ export function laDecale(cents: number): number {
 const CLE_COULEURS = 'doremi.couleurs'
 
 /** Les couleurs que la famille a choisies (celles du piano) ; par défaut, les gommettes de l'application. */
-export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Attribution {
+export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): Attribution {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE_COULEURS) ?? 'null')
     return attributionValide(brut) ? brut : ATTRIBUTION_PAR_DEFAUT
@@ -47,7 +50,7 @@ export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = gl
   }
 }
 
-export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): void {
   try {
     if (estParDefaut(a)) stockage?.removeItem(CLE_COULEURS)
     else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
@@ -59,7 +62,7 @@ export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem'
 const CLE_CLAVIER = 'doremi.clavier'
 
 /** Le clavier appris tel qu'il est (au contrôle), ou null : un clavier juste n'en a pas besoin. */
-export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): ProfilClavier | null {
+export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): ProfilClavier | null {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE_CLAVIER) ?? 'null')
     return profilValide(brut) ? { hz: brut.hz.map(Number) } : null
@@ -68,19 +71,21 @@ export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = glo
   }
 }
 
-export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+/** Rend vrai si le clavier a pu être gardé sur l'appareil ; sinon il tient le temps de la page. */
+export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
   try {
     if (profil === null) stockage?.removeItem(CLE_CLAVIER)
     else stockage?.setItem(CLE_CLAVIER, JSON.stringify({ hz: profil.hz.map((f) => Math.round(f * 100) / 100) }))
+    return true
   } catch {
-    /* navigation privée : le clavier n'est pas gardé, les morceaux ne le reconnaîtront pas */
+    return false
   }
 }
 
 const CLE_GUITARE = 'doremi.guitare'
 
 /** Vrai si le parent a dit que la guitare est un jouet qui ne s'accorde pas : on ne lui demande plus de l'accorder. */
-export function lireGuitareJouet(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): boolean {
+export function lireGuitareJouet(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): boolean {
   try {
     return stockage?.getItem(CLE_GUITARE) === 'jouet'
   } catch {
@@ -89,7 +94,7 @@ export function lireGuitareJouet(stockage: Pick<Storage, 'getItem'> | undefined 
 }
 
 /** Rend vrai si le choix a pu être gardé. */
-export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): boolean {
+export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
   try {
     if (jouet) stockage?.setItem(CLE_GUITARE, 'jouet')
     else stockage?.removeItem(CLE_GUITARE)

@@ -95,6 +95,19 @@ describe('verdict sur une corde', () => {
     expect(jugerCorde(frequence(42), corde(6)).geste).toMatch(/^Cette corde est beaucoup trop tendue/)
   })
 
+  it('règle 4 : toute consigne « tendez » dit aussi quand s’arrêter (audit du 27/12)', () => {
+    let vues = 0
+    for (const c of CORDES) {
+      for (let ecart = -1500; ecart <= 60; ecart += 5) {
+        const v = jugerCorde(frequence(c.midi) * 2 ** (ecart / 1200), c)
+        if (!/(?<![Dd]é)[Tt]endez/.test(v.geste.replace(/Ne tendez plus/g, ''))) continue
+        vues++
+        expect(v.geste, `corde ${c.numero} ${ecart}`).toMatch(/arrêtez/)
+      }
+    }
+    expect(vues).toBeGreaterThan(1000)
+  })
+
   it('en dessous de la note, il y a toujours un geste « tendez », aussi loin qu’on soit', () => {
     // Revue du lot 1 (Cédric) : une corde neuve très détendue ne laisse jamais sans consigne.
     for (const c of CORDES) {
@@ -163,7 +176,7 @@ describe('verdict sur une corde', () => {
     expect(v.entendue?.numero).toBe(5)
     expect(v.geste).toContain('corde 5')
     expect(v.geste).toContain('corde 3')
-    expect(v.geste).toMatch(/très détendue \(environ 10 demi-tons trop bas\) : tendez-la doucement/)
+    expect(v.geste).toMatch(/environ 10 demi-tons trop bas : tendez d.un quart de tour, doucement ; si ce chiffre ne baisse pas, arrêtez/)
   })
 
   it('une corde neuve très détendue reste « trop grave », pas « autre corde »', () => {

@@ -353,3 +353,20 @@ test('micro refusé après qu’on a quitté l’écran : le contexte audio est 
   await expect.poll(() => page.evaluate(() => (window as unknown as { pauses: number }).pauses)).toBeGreaterThan(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
+  test(`« Une autre corde ? » à ${largeur} × ${hauteur} : le geste, avec « arrêtez », se lit d’un seul tenant (règle 4, revue du lot 16)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await fauxMicro(page, [{ midi: 55, debut: 0.3 }])
+    await page.goto('./#/guitare')
+    await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await page.getByRole('button', { name: /^Corde 1,/ }).click()
+    const geste = page.locator('.verdict-geste')
+    await expect(geste).toContainText('arrêtez', { timeout: 6000 })
+    // Du titre à la condition d'arrêt : tout se lit sans refaire défiler.
+    const titre = page.locator('.verdict-titre')
+    await titre.evaluate((e) => window.scrollBy(0, Math.floor(e.getBoundingClientRect().top) - 2))
+    await expect(titre).toBeInViewport({ ratio: 1 })
+    await expect(geste).toBeInViewport({ ratio: 1 })
+  })
+}

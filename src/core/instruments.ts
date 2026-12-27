@@ -2,6 +2,12 @@ import { NOMS, noteLaPlusProche, rang } from './notes'
 import { TOUCHES_BLANCHES, type Mesure } from './piano'
 
 /**
+ * Ce que le micro cherche quand on joue du clavier. La même plage au contrôle et dans les morceaux :
+ * une touche apprise doit pouvoir être reconnue ensuite (audit du 27/12).
+ */
+export const PLAGE_CLAVIER = { hzMin: 60, hzMax: 2200 }
+
+/**
  * L'instrument tel qu'il est. Un piano-jouet ne se règle pas : ses touches
  * sonnent ce qu'elles sonnent. Plutôt que de le juger faux à chaque morceau,
  * l'application apprend une fois la fréquence de chacune des sept touches

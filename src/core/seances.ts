@@ -1,3 +1,5 @@
+import { STOCKAGE, type Stockage } from './stockage'
+
 /**
  * Les séances : cinq minutes, un parent à côté, une seule chose nouvelle.
  * Écrites pour quelqu'un qui n'a rien préparé : chaque étape dit quoi faire
@@ -149,9 +151,8 @@ export function seancesPour(guitareJouet: boolean): readonly Seance[] {
 
 const CLE = 'doremi.seances'
 const CLE_JOUR = 'doremi.seance-du-jour'
-type Stockage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-export function lireSeancesFaites(stockage: Stockage | undefined = globalThis.localStorage): number[] {
+export function lireSeancesFaites(stockage: Stockage | undefined = STOCKAGE): number[] {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE) ?? '[]')
     return Array.isArray(brut) ? [...new Set(brut.filter((n): n is number => SEANCES.some((s) => s.numero === n)))].sort((a, b) => a - b) : []
@@ -160,12 +161,16 @@ export function lireSeancesFaites(stockage: Stockage | undefined = globalThis.lo
   }
 }
 
-export function marquerSeance(numero: number, faite: boolean, stockage: Stockage | undefined = globalThis.localStorage): number[] {
+export function marquerSeance(numero: number, faite: boolean, stockage: Stockage | undefined = STOCKAGE): number[] {
   const faites = lireSeancesFaites(stockage).filter((n) => n !== numero)
   if (faite) faites.push(numero)
   faites.sort((a, b) => a - b)
   try {
     stockage?.setItem(CLE, JSON.stringify(faites))
+  } catch {
+    /* navigation privée */
+  }
+  try {
     // Décocher la séance finie aujourd'hui (cochée par erreur) : ce n'est plus « à demain ».
     if (!faite && lireDerniere(stockage)?.numero === numero) stockage?.removeItem(CLE_JOUR)
   } catch {
@@ -186,7 +191,7 @@ export interface Derniere {
   jour: string
 }
 
-export function lireDerniere(stockage: Stockage | undefined = globalThis.localStorage): Derniere | null {
+export function lireDerniere(stockage: Stockage | undefined = STOCKAGE): Derniere | null {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE_JOUR) ?? 'null')
     if (typeof brut !== 'object' || brut === null) return null
@@ -198,7 +203,7 @@ export function lireDerniere(stockage: Stockage | undefined = globalThis.localSt
 }
 
 /** « C'est fait pour aujourd'hui » : la séance est cochée, et le jour est retenu. */
-export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage: Stockage | undefined = globalThis.localStorage): number[] {
+export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage: Stockage | undefined = STOCKAGE): number[] {
   const faites = marquerSeance(numero, true, stockage)
   try {
     stockage?.setItem(CLE_JOUR, JSON.stringify({ numero, jour: aujourdhui }))
@@ -208,9 +213,13 @@ export function finirPourAujourdhui(numero: number, aujourdhui: string, stockage
   return faites
 }
 
-export function effacerSeances(stockage: Stockage | undefined = globalThis.localStorage): void {
+export function effacerSeances(stockage: Stockage | undefined = STOCKAGE): void {
   try {
     stockage?.removeItem(CLE)
+  } catch {
+    /* rien à effacer */
+  }
+  try {
     stockage?.removeItem(CLE_JOUR)
   } catch {
     /* rien à effacer */

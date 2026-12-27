@@ -1,9 +1,10 @@
+import { STOCKAGE, type Stockage } from './stockage'
+
 /** Les étoiles gagnées, gardées sur l'appareil. Une étoile par morceau joué jusqu'au bout. */
 const CLE = 'doremi.etoiles'
 
-type Stockage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-export function lireEtoiles(stockage: Stockage | undefined = globalThis.localStorage): Record<string, number> {
+export function lireEtoiles(stockage: Stockage | undefined = STOCKAGE): Record<string, number> {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE) ?? '{}')
     if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return {}
@@ -13,7 +14,7 @@ export function lireEtoiles(stockage: Stockage | undefined = globalThis.localSto
   }
 }
 
-export function ajouterEtoile(id: string, stockage: Stockage | undefined = globalThis.localStorage): number {
+export function ajouterEtoile(id: string, stockage: Stockage | undefined = STOCKAGE): number {
   const etoiles = lireEtoiles(stockage)
   etoiles[id] = (etoiles[id] ?? 0) + 1
   try {
@@ -24,7 +25,7 @@ export function ajouterEtoile(id: string, stockage: Stockage | undefined = globa
   return etoiles[id]
 }
 
-export function effacerEtoiles(stockage: Stockage | undefined = globalThis.localStorage): void {
+export function effacerEtoiles(stockage: Stockage | undefined = STOCKAGE): void {
   try {
     stockage?.removeItem(CLE)
   } catch {

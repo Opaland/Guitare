@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
+import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
 import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
@@ -58,6 +59,7 @@ export function Accordeur() {
   const fauxDepuis = useRef<number | null>(null)
   const dernierDanger = useRef(-Infinity)
   const [la, setLa] = useState(lireLa)
+  useSilenceEnPartant()
 
   const verdict = useMemo(() => (ecoute.hz === null ? null : jugerCorde(ecoute.hz, corde, la)), [ecoute.hz, corde, la])
 
@@ -124,9 +126,9 @@ export function Accordeur() {
   }
   if (jouet) {
     return (
-      <Page titre="Accorder la guitare">
+      <Page titre="La guitare-jouet">
         <section className="carte" data-testid="guitare-jouet">
-          <h2>Guitare-jouet : on ne l'accorde pas</h2>
+          <h2>On ne l'accorde pas</h2>
           <p>
             Vous avez dit que cette guitare ne s'accorde pas. L'application ne vous demandera plus de tendre ses cordes, et les
             séances de guitare sont remplacées par des jeux d'oreille. Votre enfant peut la gratter telle qu'elle est ; les morceaux de

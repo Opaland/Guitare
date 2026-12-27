@@ -30,6 +30,8 @@ export interface Morceau {
   lignes: Note[][]
   /** Ce que le parent fait pendant que l'enfant joue. */
   pourLeParent: string
+  /** Le même conseil quand la guitare est un jouet : le morceau se joue sur les cordes de l'écran. */
+  aLEcran?: string
 }
 
 const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, MI: 40 }
@@ -173,6 +175,7 @@ export const MORCEAUX: readonly Morceau[] = [
     lignes: lignes('MI MI mi mi', 'MI mi MI-'),
     pourLeParent:
       'Deux cordes : la plus grosse (l’ours) et la plus fine (la souris). Guitare à plat sur ses genoux ou tenue par vous, il pince avec le pouce.',
+    aLEcran: 'Deux cordes : la plus grosse (l’ours) et la plus fine (la souris). Il les touche sur l’écran ; faites la grosse voix et la petite voix avec lui.',
   },
   {
     id: 'escalier-trois-cordes',
@@ -184,6 +187,7 @@ export const MORCEAUX: readonly Morceau[] = [
     lignes: lignes('sol0 si0 mi-', 'mi si0 sol0-', 'sol0 sol0 si0 si0', 'mi--'),
     pourLeParent:
       'Les trois cordes fines, celles des gommettes {Sol}, {Si} et {Mi}. On monte, on redescend. Rien à appuyer de la main gauche.',
+    aLEcran: 'Les trois cordes fines : {Sol}, {Si} et {Mi}. On monte, on redescend, en les touchant sur l’écran.',
   },
   {
     id: 'petit-train',
