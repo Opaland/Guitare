@@ -1,0 +1,28 @@
+name: Sonde hebdomadaire de la page publiée
+
+# La page peut cesser de répondre sans qu'aucun push ne le dise.
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: La page publiée répond et sert l'application
+        run: |
+          url="https://opaland.github.io/Guitare/"
+          for essai in 1 2 3 4 5 6; do
+            if curl -fsSL "$url" | grep -q 'Do Ré Mi Couleurs' \
+              && curl -fsSL "${url}manifest.webmanifest" | grep -q '"standalone"' \
+              && curl -fsSL "${url}sw.js" | grep -q 'doremi-'; then
+              echo "Page publiée : $url"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::La page publiée ne sert pas l'application ($url)"; exit 1
