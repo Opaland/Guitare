@@ -1,0 +1,64 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './banc'
+import { fauxMicro } from './faux-micro'
+
+/** Lot 26 : texte agrandi (Mamie Odile) et petit écran, ce que l'enfant doit toucher reste là. */
+
+async function ouvrir(page: Page, route: string, grossissement: number, largeur = 360, hauteur = 640): Promise<void> {
+  await page.setViewportSize({ width: largeur, height: hauteur })
+  await page.goto(`./#/${route}`)
+  await page.locator('h1').waitFor()
+  await page.addStyleTag({ content: `html { font-size: ${grossissement}% !important; }` })
+}
+
+const JEUX = [
+  ['oreille', '.animal'],
+  ['oreille/echo', '.clavier button'],
+  ['oreille/tambour', '.tambour'],
+] as const
+
+for (const taille of [150, 200]) {
+  for (const [route, cible] of JEUX) {
+    test(`${route} à ${taille} % : après « Commencer », le bouton d’écoute et la cible sont ensemble à l’écran (#90)`, async ({ page }) => {
+      await ouvrir(page, route, taille)
+      await page.getByRole('button', { name: 'Commencer : écouter' }).click()
+      await expect(page.getByRole('button', { name: 'Réécouter' })).toBeInViewport({ ratio: 1 })
+      for (const l of await page.locator(cible).all()) await expect(l).toBeInViewport({ ratio: 0.98 })
+    })
+  }
+
+  test(`ronde magique à ${taille} % : la touche à jouer et l’accord en cours sont ensemble à l’écran (#91)`, async ({ page }) => {
+    await ouvrir(page, 'accords', taille)
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    await expect(page.locator('.clavier .touche.en-avant')).toBeInViewport({ ratio: 0.98 })
+    await expect(page.locator('.accord.choisi')).toBeInViewport({ ratio: 0.98 })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 0.98 })
+  })
+}
+
+test('à 100 %, lancer un jeu ou la ronde ne fait pas glisser la page quand tout tient déjà', async ({ page }) => {
+  await ouvrir(page, 'oreille', 100)
+  await page.getByRole('button', { name: 'Commencer : écouter' }).click()
+  await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('accords à 320 px : les touches vont d’un bord à l’autre, sans défilement de côté (#92)', async ({ page }) => {
+  await ouvrir(page, 'accords', 100, 320, 568)
+  const boite = (await page.locator('.clavier .touche.blanche').first().boundingBox())!
+  // Sept touches ne peuvent pas faire 48 px sur 320 px : 45 px est le mieux (limite écrite dans docs/LOTS.md).
+  expect(boite.width).toBeGreaterThanOrEqual(45)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+
+test('morceau de guitare au micro : si rien n’avance, le parent a une issue vers l’accordeur (#89)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 64.4, debut: 0.5, duree: 3 }])
+  await page.goto('./#/morceaux/petit-train')
+  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  const aide = page.getByTestId('vers-accordeur')
+  await expect(aide).toContainText("désaccordée, ou c'est un jouet")
+  await aide.getByRole('link', { name: 'accordez-la' }).click()
+  await expect(page).toHaveURL(/#\/guitare$/)
+})

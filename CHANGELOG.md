@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.24.0] — 2026-12-27 — Même en gros caractères
+
+- Texte agrandi : dans les jeux d'oreille et pendant la ronde magique, ce que votre enfant doit toucher reste à l'écran.
+- Morceau de guitare : si rien n'avance au micro, un lien vous mène à l'accordeur.
+- Sur un très petit téléphone, les touches des accords sont un peu plus larges.
+
 ## [0.23.0] — 2026-12-27 — D'abord à l'écran, ensuite pour de vrai
 
 - Un morceau fini à l'écran repart au début quand vous touchez « Jouer sur le vrai clavier » ou « la vraie guitare ». Avant, le micro écoutait et plus rien n'avançait : si cela vous est arrivé, votre instrument n'y était pour rien.

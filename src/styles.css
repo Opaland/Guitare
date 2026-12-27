@@ -455,3 +455,6 @@ body { overflow-wrap: anywhere; }
 .champ input { font: inherit; min-height: 48px; padding: 8px 12px; border: 2px solid var(--encre-douce); border-radius: 12px; background: #fff; color: inherit; width: 100%; min-width: 0; }
 .liens-essai { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
 .liens-essai a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
+
+/* —— Lot 26 : à 320 px, sept touches vont d'un bord à l'autre (#92) —— */
+@media (max-width: 340px) { .clavier-large { margin: 0 -16px; } }

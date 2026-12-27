@@ -51,7 +51,16 @@ export function Lecture({ onClick, premier, oreille = false, inactif = false }: 
       className={`bouton grand rond${premier ? ' appelle' : ''}${oreille ? ' secondaire' : ''}`}
       aria-label={premier ? 'Commencer : écouter' : 'Réécouter'}
       aria-disabled={inactif || undefined}
-      onClick={inactif ? undefined : onClick}
+      onClick={
+        inactif
+          ? undefined
+          : (e) => {
+              // Texte agrandi : le jeu glisse juste assez pour que le bouton et la cible soient ensemble à l'écran (#90).
+              const jeu = e.currentTarget.closest('.jeu-oreille')
+              onClick()
+              window.requestAnimationFrame(() => jeu?.scrollIntoView({ block: 'nearest' }))
+            }
+      }
     >
       {oreille ? (
         <span className="oreille-dessin" aria-hidden="true">

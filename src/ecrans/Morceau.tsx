@@ -428,6 +428,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             <a href={lien('piano/controle')}>contrôlez-le en une minute</a>, l'application peut l'apprendre tel qu'il est.
           </p>
         )}
+        {auMicro && morceau.instrument === 'guitare' && (
+          <p className="discret" data-testid="vers-accordeur">
+            Rien n'avance alors que votre enfant pince la bonne corde ? La guitare est peut-être désaccordée, ou c'est un jouet{'\u00a0'}:{' '}
+            <a href={lien('guitare')}>accordez-la</a>, l'accordeur vous le dira.
+          </p>
+        )}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
