@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ajouterEtoile, lireEtoiles } from '../../src/core/progres'
 import { ecrireClavier, ecrireGuitareJouet, ecrireLa, lireClavier, lireCouleurs, lireGuitareJouet, lireLa } from '../../src/core/reglages'
 import { effacerSeances, finirPourAujourdhui, lireDerniere, lireSeancesFaites } from '../../src/core/seances'
-import { STOCKAGE } from '../../src/core/stockage'
+import { appareilGarde, STOCKAGE } from '../../src/core/stockage'
 
 const HZ = [277.2, 307.6, 343.2, 370, 420.1, 468.9, 520.3]
 
@@ -42,6 +42,17 @@ describe('le stockage de l’appareil', () => {
     expect(lireEtoiles()).toEqual({})
     expect(lireSeancesFaites()).toEqual([])
     expect(lireDerniere()).toBeNull()
+  })
+
+  it('dit d’avance si l’appareil garde, sans rien laisser derrière (lot 19)', () => {
+    poser({ get() { throw new Error('SecurityError') } })
+    expect(appareilGarde()).toBe(false)
+    poser({ value: faux(true) })
+    expect(appareilGarde()).toBe(false)
+    const s = faux()
+    poser({ value: s })
+    expect(appareilGarde()).toBe(true)
+    expect(s.m.size).toBe(0)
   })
 
   it('un choix refusé tient le temps de la page, et l’écriture dit qu’il n’est pas gardé', () => {

@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.17.0] — 2026-12-27 — Rien ne se perd, rien ne casse
+
+- Accordeur : après « C'est la corde 5 que je pince », il faut repincer la corde avant que l'écran dise « juste », et il demande de vérifier l'autre ensuite.
+- Une corde trop tendue sonne parfois comme sa voisine : l'écran le dit, fait détendre, et redemande la voisine si elle avait été cochée à sa place.
+- Si le navigateur refuse de garder les étoiles et les séances, l'accueil et le coin des parents le disent.
+
 ## [0.16.0] — 2026-12-27 — L'essai en famille
 
 - L'application n'a encore jamais entendu vos vrais instruments. Dans le coin des parents, « Faire l'essai » mesure les six cordes de la guitare telles qu'elles sont, sans rien tendre.

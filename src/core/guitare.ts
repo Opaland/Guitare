@@ -71,7 +71,19 @@ function distance(cents: number): string {
   return demiTons < 1.5 ? 'environ 1 demi-ton' : `environ ${Math.round(demiTons)} demi-tons`
 }
 
-export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict {
+/**
+ * Le geste quand le parent vient de dire « C'est la corde N que je pince » alors qu'il en avait choisi une
+ * autre, plus grave (`doute`). S'il se trompe, c'est elle, montée jusqu'à la note de sa voisine : aucune
+ * consigne ne fait tendre avant qu'elle soit vérifiée (règle 4).
+ */
+export function gesteDansLeDoute(verdict: Verdict, corde: Corde, doute: Corde): string {
+  if (verdict.etat === 'danger') return verdict.geste
+  if (verdict.etat === 'juste') return `Si c'est bien la corde ${corde.numero}, ${corde.repere}, n'y touchez plus. Et vérifiez maintenant la corde ${doute.numero}, sans rien tendre.`
+  return `Ne tendez rien pour l'instant. Vérifiez d'abord la corde ${doute.numero}, ${doute.repere} : si l'écran dit « Stop ! », c'est elle qui est trop tendue. Sinon, revenez à la corde ${corde.numero}.`
+}
+
+/** `verifiees` : les cordes déjà jugées justes. Une corde qui sonne comme l'une d'elles est peut-être montée jusqu'à elle. */
+export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE, verifiees: ReadonlySet<number> = new Set()): Verdict {
   const cents = ecartEnCents(hz, corde.midi, la)
   const abs = Math.abs(cents)
 
@@ -106,7 +118,9 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE): Verdict
       titre: 'Stop !',
       // Peut-être une autre corde que celle choisie : la vérification passe avant le geste,
       // sinon on détend une corde qui était juste (revue globale, C1).
-      geste: entendue
+      geste: entendue && verifiees.has(entendue.numero)
+        ? `J'entends la note de la corde ${entendue.numero}. Si c'est bien la corde ${corde.numero}, ${corde.repere}, elle est beaucoup trop tendue : détendez-la tout de suite, doucement, elle peut casser. Sinon, ne tournez rien et pincez la ${corde.numero}.`
+        : entendue
         ? `Vérifiez d'abord que vous pincez bien la corde ${corde.numero} : j'entends la ${entendue.numero}. Si c'est bien la ${corde.numero}, détendez-la tout de suite, doucement : elle peut casser.`
         : `Cette corde est beaucoup trop tendue (${distance(cents)} trop haut), elle peut casser. Détendez-la tout de suite, doucement.`,
     }

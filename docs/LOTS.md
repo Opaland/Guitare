@@ -29,6 +29,7 @@ suivant ; le reste est noté ici.
 | 16 | **Plus solide** : audit de l'application entière (onze défauts nés de l'empilement des lots) et restes d'écran du lot 9b ; `docs/revues/audit-27-12.md`, revue : `docs/revues/lot-16.md` | livré |
 | 17 | **Le tambour** : le rythme, qui manquait (étude, E11 et E12) ; revue : `docs/revues/lot-17.md` | livré |
 | 18 | **L'essai en famille** : mesurer les vrais instruments sans rien tendre et rendre un compte rendu à copier (prépare #21, #43 et #45, qui attendent toujours les vrais instruments) ; revue : `docs/revues/lot-18.md` | livré |
+| 19 | **Rien ne se perd, rien ne casse** : une corde trop tendue ne passe plus pour sa voisine ; un navigateur qui ne garde rien est annoncé ; revue : `docs/revues/lot-19.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -63,13 +64,11 @@ Dettes notées au fil des lots :
   elle-même prend les couleurs choisies (les touches et les phrases, oui), ni
   que la fiche de mesures ne part pas sur le réseau ; `PART_DU_CHEMIN` et
   `PAS_MAX` ne sont pas tenus à leur valeur exacte.
-- Lot 7 : le bouton « C'est la corde N que je pince » peut faire valider une
-  corde réellement montée jusqu'à la note de sa voisine (relecture adverse) ;
-  le titre « Stop ! » et « Vérifiez d'abord » restent devant. À revoir avec
-  le profil d'instrument du lot 11.
+- Lot 7 : une corde montée jusqu'à la note de sa voisine peut encore être
+  cochée sous le nom de celle-ci ; depuis le lot 19, il faut la repincer, et
+  l'écran fait vérifier l'autre aussitôt.
 - Lot 7, revue de personas (`docs/revues/lot-7.md`) : la liste des séances ne dit pas le
-  matériel de chacune (S3) ; « C'est la corde N que je pince » juge sur le son déjà en cours,
-  sans nouveau pincement (G1).
+  matériel de chacune (S3).
 - Lot 8 : l'issue #21 (grosse corde entendue une octave trop haut) n'est pas
   corrigée dans le détecteur. Un contrôle de l'octave y a été essayé puis
   retiré : la relecture adverse a montré qu'il rendait une corde juste une
@@ -137,9 +136,10 @@ Dettes notées au fil des lots :
 - Revue du lot 9c : au clavier des accords, la consigne est sous l’écran à 360 × 640.
 
 - Restes du lot 9b : corrigés au lot 16, sauf « Écouter » au micro sur un téléphone couché, sous l'écran (la note entendue passe avant).
+- Revue du lot 19 : la navigation privée accepte d'écrire puis efface ; l'alerte « refuse de garder » ne la reconnaît pas.
 - Revue du lot 18 : l'essai ne mesure chaque corde qu'une fois ; un son de moins de 0,2 s environ n'est pas reconnu, il est noté « un son, mais aucune note ». La huitième pastille du piano (dernier Do) n'est pas demandée.
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
-- Revue du lot 16 : quand le navigateur refuse de garder, les couleurs du piano, les étoiles et les séances sont perdues à la fermeture sans que l'écran le dise ; contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
+- Revue du lot 16 : contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
 Tout ce qui était noté ici est devenu une issue :
 

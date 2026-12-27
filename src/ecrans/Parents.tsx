@@ -3,6 +3,7 @@ import journalBrut from '../../CHANGELOG.md?raw'
 import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai } from '../composants/Page'
 import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
+import { RienGarde } from '../composants/RienGarde'
 import { dateEnFrancais, lireJournal } from '../core/journal'
 import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
 import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
@@ -336,6 +337,7 @@ export function Parents({ ancre }: { ancre?: string }) {
   }, [ancre])
   return (
     <Page titre="Coin des parents" retourSeance={false}>
+      <RienGarde />
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
       <Gommettes retour={ancre?.startsWith('gommettes') ? (depuisLEssai ? 'essai' : 'seance') : null} onChange={() => setTeinte((t) => t + 1)} />
