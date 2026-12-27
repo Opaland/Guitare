@@ -6,5 +6,6 @@
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Sources citées par ce projet : piano, VSO2 ; guitare, Freesound
   « 11573 — quartertone — classicalguitar-multisampled ».
-- Modifiés ici : mono, 2,6 secondes au plus, fin en fondu, MP3 72 kbit/s ; un
+- Modifiés ici : mono, 2,6 secondes au plus, volume égalisé, fin en fondu,
+  MP3 72 kbit/s ; un
   choix de notes seulement.

@@ -7,11 +7,9 @@ import { DOSSIERS, ENREGISTREMENTS } from '../core/sons'
 let contexte: AudioContext | undefined
 /** Tout passe par là : le fermer coupe le son d'un coup. */
 let bus: GainNode | undefined
-/** Change à chaque coupure : une note qui attendait ses sons ne part plus. */
-let generation = 0
 /** Les notes qui sonnent ou sont programmées : ce qu'une coupure fait taire. */
 const enCours = new Set<symbol>()
-/** Les coups de tambour en cours ou programmés. */
+/** Les oscillateurs en cours ou programmés : le tambour, et les notes de secours. */
 const coups = new Set<OscillatorNode>()
 
 /** Vrai quand une mise en pause est demandée : l'état du contexte met un instant à le dire. */
@@ -38,7 +36,8 @@ export function chargerLesSons(): Promise<Banque> {
           }),
         ),
       ) as Record<string, AudioBuffer>
-    return { corde: await lire('corde'), clavier: await lire('clavier') }
+    const [corde, clavier] = await Promise.all([lire('corde'), lire('clavier')])
+    return { corde, clavier }
   })()
   // Réseau coupé au premier passage : on réessaiera à la note suivante.
   banque.catch(() => (banque = undefined))
@@ -87,6 +86,8 @@ export function preparer(): Promise<void> {
         prets[t] = instrument
       }),
     )
+    // Pour les parcours : à partir d'ici, ce sont les enregistrements qui sonnent.
+    document.documentElement.dataset.sons = 'prets'
   })
   enPreparation.catch(() => (enPreparation = undefined))
   return enPreparation
@@ -101,20 +102,39 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
   const debut = c.currentTime + dans + 0.02
   sortie(c).gain.value = 1
   annoncer('doremi:note', { hz: frequence(midi, la), timbre })
-  const voix = Symbol()
-  enCours.add(voix)
-  const jouer = (instrument: Sampler) =>
-    instrument.start({ note: midi, time: Math.max(debut, c.currentTime), duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
   const instrument = prets[timbre]
-  if (instrument) jouer(instrument)
-  else {
-    const demandee = generation
-    void preparer().then(
-      () => demandee === generation && jouer(prets[timbre]!),
-      () => undefined,
-    )
+  if (instrument) {
+    const voix = Symbol()
+    enCours.add(voix)
+    instrument.start({ note: midi, time: debut, duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
+  } else {
+    // Enregistrements pas encore là (premier passage, réseau) : la note part quand même, et à l'heure.
+    // L'attendre la ferait sonner en retard, en bloc avec les suivantes, micro peut-être ouvert.
+    noteDeSecours(frequence(midi, la), debut, secondes, force / 100)
+    void preparer().catch(() => undefined)
   }
   return debut + secondes
+}
+
+function suivre(o: OscillatorNode): void {
+  coups.add(o)
+  o.onended = () => coups.delete(o)
+}
+
+/** Une note simple, sans enregistrement : moins belle, mais jamais muette ni en retard. */
+function noteDeSecours(hz: number, debut: number, secondes: number, force: number): void {
+  const c = ctx()
+  const o = c.createOscillator()
+  const volume = c.createGain()
+  o.type = 'triangle'
+  o.frequency.setValueAtTime(hz, debut)
+  volume.gain.setValueAtTime(0, debut)
+  volume.gain.linearRampToValueAtTime(0.35 * force, debut + 0.01)
+  volume.gain.exponentialRampToValueAtTime(0.0008, debut + secondes)
+  o.connect(volume).connect(sortie(c))
+  suivre(o)
+  o.start(debut)
+  o.stop(debut + secondes + 0.05)
 }
 
 /** Un coup de tambour : un son grave qui tombe vite, sans hauteur précise. */
@@ -133,8 +153,7 @@ export function jouerTambour(dans = 0): void {
   sortie(c).gain.value = 1
   o.connect(volume).connect(sortie(c))
   annoncer('doremi:note', { hz: 330, timbre: 'tambour' })
-  coups.add(o)
-  o.onended = () => coups.delete(o)
+  suivre(o)
   o.start(debut)
   o.stop(debut + 0.3)
 }
@@ -148,7 +167,6 @@ export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'c
 
 /** Coupe tout ce qui sonne et tout ce qui était programmé (« Stop », ou on quitte l'écran). */
 export function couperLeSon(): void {
-  generation++
   if (bus) bus.gain.value = 0
   for (const t of TIMBRES) prets[t]?.stop()
   for (const o of coups) {

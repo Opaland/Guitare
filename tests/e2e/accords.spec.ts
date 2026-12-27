@@ -1,3 +1,4 @@
+import { instrumentsPrets } from './oreilles'
 import { expect, test } from './banc'
 
 test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis à la guitare', async ({ page }) => {
@@ -82,6 +83,7 @@ test('le Fa est dessiné avec son barré : un seul doigt couché sur deux cordes
 
 test('la ronde sonne au diapason du clavier quand la guitare a été accordée dessus', async ({ page }) => {
   await page.addInitScript(() => {
+    localStorage.setItem('doremi.la', '447.7')
     const w = window as unknown as { frequences: number[]; centiemes: number[] }
     w.frequences = []
     w.centiemes = []
@@ -94,6 +96,7 @@ test('la ronde sonne au diapason du clavier quand la guitare a été accordée d
     }
   })
   await page.goto('./#/accords')
+  await instrumentsPrets(page)
   await page.getByRole('button', { name: 'La mineur, violet' }).click()
   const frequences = await page.evaluate(() => (window as unknown as { frequences: number[] }).frequences)
   // Le La de l'accord sonne à la moitié de 447,7 Hz, pas à la moitié de 440.

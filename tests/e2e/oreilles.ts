@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 interface Son { hz: number; timbre: string }
 
@@ -25,3 +25,9 @@ export const cacher = (page: Page, cachee: boolean) =>
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => c })
     document.dispatchEvent(new Event('visibilitychange'))
   }, cachee)
+
+/** Un premier toucher dans le vide, puis les enregistrements branchés : avant, l'application joue ses notes de secours. */
+export async function instrumentsPrets(page: Page) {
+  await page.locator('h1').first().click()
+  await expect(page.locator('html')).toHaveAttribute('data-sons', 'prets')
+}

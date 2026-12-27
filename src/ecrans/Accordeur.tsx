@@ -17,7 +17,7 @@ const TENUE = 600
 /** Silence (ms) après lequel une note est un nouveau pincement : le détecteur hésite parfois une trame ou deux. */
 const SILENCE = 300
 /** Le temps d'écouter la note juste, micro sourd (ms). */
-const SOURDINE = 2200
+const SOURDINE = 2900
 /** Temps sans danger (ms) avant qu'une nouvelle salve de vibrations ait un sens. */
 const REPIT_VIBRATION = 3000
 
