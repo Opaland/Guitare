@@ -58,10 +58,12 @@ export function apprendreClavier(mesures: readonly Mesure[]): { profil: ProfilCl
   const hz = mesures.map((m) => m.hz)
   let total = 0
   for (let i = 1; i < hz.length; i++) {
+    // Deux touches voisines qu'on ne distingue pas — que la seconde soit un rien plus haute ou un
+    // rien plus basse : la même note mesurée deux fois ne tombe jamais deux fois pareil.
+    if (Math.abs(ecartCirculaire(hz[i]!, hz[i - 1]!)) < ECART_MIN) return { refus: 'confondues' }
     const pas = montee(hz[i]!, hz[i - 1]!)
     // Une touche qui redescend se lit, à l'octave près, comme un très grand pas.
     if (pas > PAS_MAX) return { refus: 'desordre' }
-    if (pas < ECART_MIN) return { refus: 'confondues' }
     total += pas
   }
   // Du Do au Si, on ne fait pas le tour de l'octave : sinon le Si rejoint le Do.

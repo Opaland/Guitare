@@ -77,6 +77,8 @@ describe('apprendre un clavier tel qu’il est (lot 11)', () => {
     expect(apprendreClavier(mesures(JOUET).slice(0, 6))).toEqual({ refus: 'incomplet' })
     // La même note sept fois (le doigt n'a pas bougé) : des touches qu'on ne distingue pas.
     expect(apprendreClavier(mesures([62, 62, 62, 62, 62, 62, 62]))).toEqual({ refus: 'confondues' })
+    // … mesurée à un cheveu près, tantôt dessus, tantôt dessous (vu sous WebKit en CI).
+    expect(apprendreClavier(mesures([62, 61.99, 62.01, 62, 61.98, 62.02, 62]))).toEqual({ refus: 'confondues' })
     // Une touche qui redescend (mauvaise touche appuyée, ou jouet dans le désordre).
     expect(apprendreClavier(mesures([60, 62, 64, 62.5, 67, 69, 71]))).toEqual({ refus: 'desordre' })
     // Deux touches à 20 centièmes l'une de l'autre.
