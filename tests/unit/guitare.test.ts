@@ -47,7 +47,7 @@ describe('verdict sur une corde', () => {
     expect(jugerCorde(frequence(47), corde(5)).geste).not.toMatch(/remontez/)
     // … même quand c'est la corde voisine qu'on entend (l'autre phrase du danger).
     const voisine = jugerCorde(frequence(50), corde(5))
-    expect(voisine.geste).toMatch(/j'entends plutôt la corde 4/)
+    expect(voisine.geste).toMatch(/j'entends la 4\./)
     expect(voisine.geste).not.toMatch(/remontez/)
   })
 
@@ -82,7 +82,7 @@ describe('verdict sur une corde', () => {
     const v = jugerCorde(frequence(50), corde(5))
     expect(v.etat).toBe('danger')
     expect(v.entendue?.numero).toBe(4)
-    expect(v.geste).toMatch(/j'entends plutôt la corde 4/)
+    expect(v.geste).toMatch(/j'entends la 4\./)
   })
 
   it('corde 6 choisie, La juste pincé : « Stop ! » reste, mais le geste commence par vérifier la corde (revue globale, C1)', () => {
@@ -181,5 +181,21 @@ describe('aiguille', () => {
     expect(CORDES_NEUVES).toMatch(/une à deux semaines/)
     expect(CORDES_NEUVES).toMatch(/avant chaque séance/)
     expect(CORDES_NEUVES).not.toMatch(/plusieurs jours/)
+  })
+})
+
+describe('« Stop ! » avec une autre corde entendue tient sur un petit téléphone (issue 58)', () => {
+  it('chaque geste fait 190 caractères au plus et finit par le geste qui protège la corde', () => {
+    let vus = 0
+    for (const corde of CORDES) {
+      for (const autre of CORDES) {
+        const v = jugerCorde(frequence(autre.midi), corde)
+        if (v.etat !== 'danger' || !v.entendue) continue
+        vus++
+        expect(v.geste.length, v.geste).toBeLessThanOrEqual(190)
+        expect(v.geste).toMatch(/détendez-la tout de suite, doucement : elle peut casser\.$/)
+      }
+    }
+    expect(vus).toBeGreaterThan(0)
   })
 })
