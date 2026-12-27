@@ -255,7 +255,8 @@ button.onglet { font-weight: 700; }
 /* « Encore ! » et « Le suivant » côte à côte : les deux se voient sans faire défiler (revue globale, P4). */
 .bravo .boutons { width: 100%; }
 /* Texte agrandi : les deux boutons s'empilent au lieu de pousser la page de côté (revue du lot 9b). */
-.bravo .bouton.grand { flex: 1 1 7rem; min-width: min-content; padding: 14px 10px; font-size: 1.15rem; }
+/* Icône au-dessus du mot : les deux tiennent côte à côte même avec une police large. */
+.bravo .bouton.grand { flex: 1 1 7rem; flex-direction: column; gap: 2px; min-width: min-content; padding: 10px 8px; font-size: 1.15rem; line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) {
   .lignes:not([data-premiere='0']), .ligne.partie, .fil.en-avant[data-rappel] { animation: none; }
 }
