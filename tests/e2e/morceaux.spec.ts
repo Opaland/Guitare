@@ -260,11 +260,7 @@ test('« Stop » coupe vraiment le son, et quitter l’écran aussi', async ({ p
   await page.addInitScript(() => {
     const w = window as unknown as { arretsImmediats: number }
     w.arretsImmediats = 0
-    const arreter = OscillatorNode.prototype.stop
-    OscillatorNode.prototype.stop = function (quand?: number) {
-      if (quand === undefined) w.arretsImmediats++
-      return arreter.call(this, quand)
-    }
+    window.addEventListener('doremi:coupure', (e) => (w.arretsImmediats += (e as CustomEvent<number>).detail))
   })
   const arrets = () => page.evaluate(() => (window as unknown as { arretsImmediats: number }).arretsImmediats)
   await page.goto('./#/morceaux/frere-jacques')
@@ -272,8 +268,8 @@ test('« Stop » coupe vraiment le son, et quitter l’écran aussi', async ({ p
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
   expect(await arrets()).toBe(0)
   await page.getByRole('button', { name: 'Stop' }).click()
-  // 32 notes de trois partiels étaient programmées : toutes sont coupées.
-  expect(await arrets()).toBeGreaterThanOrEqual(90)
+  // 32 notes étaient programmées : toutes sont coupées.
+  expect(await arrets()).toBeGreaterThanOrEqual(30)
   await page.getByRole('button', { name: 'Écouter' }).click()
   const avant = await arrets()
   await page.getByRole('link', { name: 'Retour' }).click()

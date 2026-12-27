@@ -1,13 +1,49 @@
+import { Sampler, Scheduler } from 'smplr'
 import { aReprendre } from '../core/ecoute'
 import { frequence, LA_REFERENCE } from '../core/notes'
+import { DOSSIERS, ENREGISTREMENTS } from '../core/sons'
 
-/** Un petit synthé : assez pour donner la note, pas pour remplacer l'instrument. */
+/** Les notes de l'application : de vrais instruments enregistrés, joués par smplr. */
 let contexte: AudioContext | undefined
-/** Les notes en cours ou programmées, pour pouvoir tout couper d'un coup. */
-const enCours = new Set<{ sortie: GainNode; oscillateurs: OscillatorNode[] }>()
+/** Tout passe par là : le fermer coupe le son d'un coup. */
+let bus: GainNode | undefined
+/** Change à chaque coupure : une note qui attendait ses sons ne part plus. */
+let generation = 0
+/** Les notes qui sonnent ou sont programmées : ce qu'une coupure fait taire. */
+const enCours = new Set<symbol>()
+/** Les coups de tambour en cours ou programmés. */
+const coups = new Set<OscillatorNode>()
 
 /** Vrai quand une mise en pause est demandée : l'état du contexte met un instant à le dire. */
 let auRepos = false
+
+export type Timbre = 'corde' | 'clavier'
+const TIMBRES: Timbre[] = ['corde', 'clavier']
+
+type Banque = Record<Timbre, Record<string, AudioBuffer>>
+let banque: Promise<Banque> | undefined
+
+/** Lit et décode les sons sans attendre un toucher (le décodage n'ouvre pas l'enceinte). */
+export function chargerLesSons(): Promise<Banque> {
+  banque ??= (async () => {
+    const decodeur = new OfflineAudioContext(1, 1, 44100)
+    const lire = async (t: Timbre) =>
+      Object.fromEntries(
+        await Promise.all(
+          ENREGISTREMENTS[t].map(async (nom) => {
+            const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
+            if (!reponse.ok) throw new Error(`son ${nom} : ${reponse.status}`)
+            // smplr lit les noms de notes : « Ds3 » s'y écrit « D#3 ».
+            return [nom.replace('s', '#'), await decodeur.decodeAudioData(await reponse.arrayBuffer())] as const
+          }),
+        ),
+      ) as Record<string, AudioBuffer>
+    return { corde: await lire('corde'), clavier: await lire('clavier') }
+  })()
+  // Réseau coupé au premier passage : on réessaiera à la note suivante.
+  banque.catch(() => (banque = undefined))
+  return banque
+}
 
 function ctx(): AudioContext {
   contexte ??= new AudioContext()
@@ -17,47 +53,67 @@ function ctx(): AudioContext {
   return contexte
 }
 
-export type Timbre = 'corde' | 'clavier'
+function sortie(c: AudioContext): GainNode {
+  if (!bus) {
+    bus = c.createGain()
+    bus.connect(c.destination)
+  }
+  return bus
+}
+
+const prets: Partial<Record<Timbre, Sampler>> = {}
+let enPreparation: Promise<void> | undefined
+
+/** Branche les instruments sur l'enceinte ; au premier toucher, pour que la première note parte tout de suite. */
+export function preparer(): Promise<void> {
+  enPreparation ??= chargerLesSons().then(async (sons) => {
+    // Sans le reprendre : c'est la première note qui le fait.
+    // Créé ici, il repart aussitôt en pause : un écran sans son ne laisse pas le contexte tourner (règle 5).
+    let c = contexte
+    if (!c) {
+      c = contexte = new AudioContext()
+      auRepos = true
+      void c.suspend().catch(() => undefined)
+    }
+    await Promise.all(
+      TIMBRES.map(async (t) => {
+        const instrument = Sampler(c, {
+          buffers: sons[t],
+          destination: sortie(c),
+          // Tout est confié à l'horloge audio dès l'appel : rien n'attend un minuteur.
+          scheduler: Scheduler(c, { lookaheadMs: 600_000 }),
+        })
+        await instrument.ready
+        prets[t] = instrument
+      }),
+    )
+  })
+  enPreparation.catch(() => (enPreparation = undefined))
+  return enPreparation
+}
+
+/** Pour les parcours : chaque note qui part, et chaque coupure. */
+const annoncer = (quoi: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(quoi, { detail }))
 
 /** Joue une note ; `dans` = délai en secondes. Rend l'heure de fin (horloge audio). */
-export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier', dans = 0, la = LA_REFERENCE): number {
+export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier', dans = 0, la = LA_REFERENCE, force = 100): number {
   const c = ctx()
   const debut = c.currentTime + dans + 0.02
-  const hz = frequence(midi, la)
-  const sortie = c.createGain()
-  sortie.connect(c.destination)
-  const fort = timbre === 'corde' ? 0.5 : 0.4
-  sortie.gain.setValueAtTime(0, debut)
-  sortie.gain.linearRampToValueAtTime(fort, debut + 0.01)
-  sortie.gain.exponentialRampToValueAtTime(fort * 0.35, debut + secondes * 0.4)
-  sortie.gain.exponentialRampToValueAtTime(0.0008, debut + secondes)
-
-  const partiels: [number, OscillatorType, number][] =
-    timbre === 'corde'
-      ? [
-          [1, 'triangle', 1],
-          [2, 'sine', 0.35],
-          [3, 'sine', 0.15],
-        ]
-      : [
-          [1, 'sine', 1],
-          [2, 'sine', 0.3],
-          [4, 'sine', 0.08],
-        ]
-  const voix = { sortie, oscillateurs: [] as OscillatorNode[] }
+  sortie(c).gain.value = 1
+  annoncer('doremi:note', { hz: frequence(midi, la), timbre })
+  const voix = Symbol()
   enCours.add(voix)
-  for (const [rangPartiel, forme, poids] of partiels) {
-    const o = c.createOscillator()
-    const g = c.createGain()
-    o.type = forme
-    o.frequency.value = hz * rangPartiel
-    g.gain.value = poids
-    o.connect(g).connect(sortie)
-    o.start(debut)
-    o.stop(debut + secondes + 0.05)
-    voix.oscillateurs.push(o)
+  const jouer = (instrument: Sampler) =>
+    instrument.start({ note: midi, time: Math.max(debut, c.currentTime), duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
+  const instrument = prets[timbre]
+  if (instrument) jouer(instrument)
+  else {
+    const demandee = generation
+    void preparer().then(
+      () => demandee === generation && jouer(prets[timbre]!),
+      () => undefined,
+    )
   }
-  voix.oscillateurs[0]!.onended = () => enCours.delete(voix)
   return debut + secondes
 }
 
@@ -66,40 +122,46 @@ export function jouerTambour(dans = 0): void {
   const c = ctx()
   const debut = c.currentTime + dans + 0.01
   const o = c.createOscillator()
-  const sortie = c.createGain()
+  const volume = c.createGain()
   o.type = 'triangle'
   // Assez haut pour la petite enceinte d'un téléphone, qui ne rend rien sous 100 Hz.
   o.frequency.setValueAtTime(330, debut)
   o.frequency.exponentialRampToValueAtTime(130, debut + 0.12)
-  sortie.gain.setValueAtTime(0, debut)
-  sortie.gain.linearRampToValueAtTime(0.6, debut + 0.004)
-  sortie.gain.exponentialRampToValueAtTime(0.0008, debut + 0.28)
-  o.connect(sortie).connect(c.destination)
-  const voix = { sortie, oscillateurs: [o] }
-  enCours.add(voix)
-  o.onended = () => enCours.delete(voix)
+  volume.gain.setValueAtTime(0, debut)
+  volume.gain.linearRampToValueAtTime(0.6, debut + 0.004)
+  volume.gain.exponentialRampToValueAtTime(0.0008, debut + 0.28)
+  sortie(c).gain.value = 1
+  o.connect(volume).connect(sortie(c))
+  annoncer('doremi:note', { hz: 330, timbre: 'tambour' })
+  coups.add(o)
+  o.onended = () => coups.delete(o)
   o.start(debut)
   o.stop(debut + 0.3)
 }
 
 /** Plusieurs notes ensemble (un accord), légèrement égrenées comme un coup de pouce sur les cordes. */
 export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'corde', dans = 0, la = LA_REFERENCE): void {
-  midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035, la))
+  // Chacune un peu moins fort, pour que l'ensemble ne sature pas.
+  const force = Math.round(100 / midis.length ** 0.25)
+  midis.forEach((m, i) => jouerNote(m, secondes, timbre, dans + i * 0.035, la, force))
 }
 
 /** Coupe tout ce qui sonne et tout ce qui était programmé (« Stop », ou on quitte l'écran). */
 export function couperLeSon(): void {
-  for (const voix of enCours) {
-    voix.sortie.disconnect()
-    for (const o of voix.oscillateurs) {
-      try {
-        o.stop()
-      } catch {
-        /* pas encore démarré : déconnecté, il ne sonnera pas */
-      }
+  generation++
+  if (bus) bus.gain.value = 0
+  for (const t of TIMBRES) prets[t]?.stop()
+  for (const o of coups) {
+    o.disconnect()
+    try {
+      o.stop()
+    } catch {
+      /* pas encore démarré : déconnecté, il ne sonnera pas */
     }
   }
+  annoncer('doremi:coupure', enCours.size + coups.size)
   enCours.clear()
+  coups.clear()
 }
 
 /** On quitte l'écran, ou l'application est cachée : plus un son, et le contexte audio en pause (règle 5). */

@@ -25,11 +25,7 @@ test('« Écouter la note juste » joue la note de la corde choisie', async ({ p
   await page.addInitScript(() => {
     const w = window as unknown as { joues: number[] }
     w.joues = []
-    const demarrer = OscillatorNode.prototype.start
-    OscillatorNode.prototype.start = function (quand?: number) {
-      w.joues.push(this.frequency.value)
-      demarrer.call(this, quand)
-    }
+    window.addEventListener('doremi:note', (e) => w.joues.push((e as CustomEvent<{ hz: number }>).detail.hz))
   })
   await fauxMicro(page, [])
   await page.goto('./#/guitare')
