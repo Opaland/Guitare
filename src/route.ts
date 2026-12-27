@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
-/** Navigation par l'ancre de l'adresse : le bouton « retour » du téléphone marche. */
+const lire = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, ''))
+const suivre = (prevenir: () => void) => {
+  const change = () => {
+    prevenir()
+    window.scrollTo(0, 0)
+  }
+  window.addEventListener('hashchange', change)
+  return () => window.removeEventListener('hashchange', change)
+}
+
+/**
+ * Navigation par l'ancre de l'adresse : le bouton « retour » du téléphone marche.
+ * L'adresse est relue une fois l'écran abonné : un lien suivi entre le premier
+ * dessin et l'abonnement restait sans effet (CI du lot 22, iPhone).
+ */
 export function useRoute(): string {
-  const lire = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, ''))
-  const [route, setRoute] = useState(lire)
-  useEffect(() => {
-    const suivre = () => {
-      setRoute(lire())
-      window.scrollTo(0, 0)
-    }
-    window.addEventListener('hashchange', suivre)
-    return () => window.removeEventListener('hashchange', suivre)
-  }, [])
-  return route
+  return useSyncExternalStore(suivre, lire)
 }
 
 export function lien(route: string): string {

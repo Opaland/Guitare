@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
@@ -8,14 +8,14 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
-import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
+import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
-import { estCouche, grossissement, lignesVisibles, placePourUneLigne } from '../core/partition'
+import { estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
@@ -51,6 +51,14 @@ function largeurRonde(midi: number, temps: number): number {
 function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288, grossi = 1): number {
   const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
   return Math.min(grossi, disponible / besoin)
+}
+
+/** Largeur de chaque mot à 14 px, dans la police de ce téléphone. */
+function mesurerLesMots(mots: readonly string[]): number[] {
+  const toile = document.createElement('canvas').getContext('2d')
+  if (!toile) return mots.map(() => 0)
+  toile.font = `600 14px ${getComputedStyle(document.body).fontFamily}`
+  return mots.map((m) => toile.measureText(m).width)
 }
 
 /** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
@@ -118,7 +126,7 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
 
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
-  const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!] } : entier), [entier, ligne])
+  const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!], paroles: entier.paroles && [entier.paroles[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
   // Un clavier appris tel qu'il est : on reconnaît ses touches, pas les notes justes.
@@ -243,28 +251,59 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
   const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
   const echelleDe = (l: number) => echelleDeLigne(morceau.lignes[l]!, place, grossi)
+  // Une ligne chantée garde la hauteur du plus gros rond, de l'anneau et du mot, quelle que soit
+  // son échelle : l'instrument ne bouge pas sous le doigt (relecture du lot 22).
+  const hauteurDeLigne = morceau.paroles ? 56 * grossi + 32 : undefined
+  const taillesDesMots = useMemo(
+    () =>
+      morceau.lignes.map((ligne, l) => {
+        if (!morceau.paroles) return undefined
+        const echelle = echelleDeLigne(ligne, place, grossi)
+        let x = 0
+        const centres = ligne.map((n) => {
+          const large = largeurRonde(n.midi, n.temps) * echelle
+          x += large + ECART * echelle
+          return x - ECART * echelle - large / 2
+        })
+        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centres)
+      }),
+    [morceau, place, grossi],
+  )
+  const styleDeLigne = (l: number) => ({ gap: ECART * echelleDe(l), minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
     const echelle = echelleDe(l)
+    const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      return <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      if (!mots) return rond
+      // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
+      // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».
+      return (
+        <span key={r} className="note-chantee">
+          {rond}
+          <span className={`syllabe${r === courante ? ' active' : ''}`} aria-hidden="true">
+            {mots[i]}
+          </span>
+        </span>
+      )
     })
   }
 
   return (
     <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || venuDUneSeance()))}>
-      <section className={`carte partition${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
+      <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere}>
           {premiere > 0 && (
-            <div className="ligne partie" aria-hidden="true" style={{ gap: ECART * echelleDe(premiere - 1) }}>
+            <div className="ligne partie" aria-hidden="true" style={styleDeLigne(premiere - 1)}>
               {dessiner(premiere - 1)}
             </div>
           )}
           {visibles.map((l) => (
-            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={{ gap: ECART * echelleDe(l) }}>
+            <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={styleDeLigne(l)}>
               {dessiner(l)}
             </div>
           ))}
@@ -383,6 +422,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         ) : (
           <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         )}
+        {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
         {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
           <p className="discret" data-testid="vers-controle">
             Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}

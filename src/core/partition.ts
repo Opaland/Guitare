@@ -27,3 +27,13 @@ export const HAUTEUR_COUCHE = 620
 export function estCouche(largeur: number, hauteur: number): boolean {
   return largeur > hauteur && hauteur <= HAUTEUR_COUCHE
 }
+
+/**
+ * Taille des mots d'une ligne chantée : la plus grande où deux mots voisins gardent `ecart` px entre
+ * eux. `largeurs` : chaque mot à la taille `taille` ; `centres` : le milieu de sa note. La police est
+ * celle du téléphone, plus ou moins large : on mesure, on ne suppose pas (CI du lot 22).
+ */
+export function tailleDesMots(largeurs: readonly number[], centres: readonly number[], taille = 14, ecart = 6): number {
+  const tient = largeurs.slice(1).map((l, i) => (centres[i + 1]! - centres[i]! - ecart) / ((l + largeurs[i]!) / 2))
+  return Math.floor(Math.min(1, ...tient) * taille * 10) / 10
+}

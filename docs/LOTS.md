@@ -32,6 +32,7 @@ suivant ; le reste est noté ici.
 | 19 | **Rien ne se perd, rien ne casse** : une corde trop tendue ne passe plus pour sa voisine ; un navigateur qui ne garde rien est annoncé ; revue : `docs/revues/lot-19.md` | livré |
 | 20 | **Un coin des parents plus court** : l'historique du journal replié (16 620 px → 4 500 px sur un téléphone), guillemets insécables ; revue : `docs/revues/lot-20.md` | livré |
 | 21 | **Et après les huit séances ?** : une séance du jour sans fin, faite d'un air connu, d'une ligne nouvelle et d'un jeu ; revue : `docs/revues/lot-21.md` | livré |
+| 22 | **Les paroles, pour chanter avec lui** : cinq chansons du domaine public, la syllabe suit la note ; revue : `docs/revues/lot-22.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

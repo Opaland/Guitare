@@ -158,3 +158,27 @@ test('essai en famille : mesurée, la corde sonne encore : l’écran demande de
   await page.waitForTimeout(1500)
   await expect(mesurees(page)).toHaveCount(1)
 })
+
+test('essai en famille : « passer » ne bouge pas sous le doigt quand la phrase d’état change (CI du lot 22)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 40, debut: 1.5, duree: 1.7 }])
+  await page.goto('./#/parents/essai')
+  // Relevé à chaque image : les phrases passent vite.
+  await page.evaluate(() => {
+    const vu: [string, number][] = []
+    Object.assign(window, { vu })
+    const relever = () => {
+      const phrase = document.querySelector('[data-testid="etat-mesure"]')
+      const bouton = [...document.querySelectorAll('button')].find((b) => b.textContent!.includes('passer'))
+      // Depuis le haut de la carte : la liste des cordes mesurées, au-dessus, grandit à bon droit.
+      if (phrase && bouton && !document.querySelector('[data-testid="cordes-mesurees"]')) vu.push([phrase.textContent!, Math.round(bouton.getBoundingClientRect().top + window.scrollY)])
+      requestAnimationFrame(relever)
+    }
+    relever()
+  })
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await expect(page.getByTestId('cordes-mesurees')).toBeVisible({ timeout: 10_000 })
+  const vu = await page.evaluate(() => (window as unknown as { vu: [string, number][] }).vu)
+  expect(new Set(vu.map(([phrase]) => phrase)).size).toBeGreaterThanOrEqual(2)
+  expect([...new Set(vu.map(([, haut]) => haut))]).toHaveLength(1)
+})

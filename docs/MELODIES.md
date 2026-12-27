@@ -18,8 +18,22 @@ chaque note et chaque durée. Il prouve que l'application suit cette copie ; la 
 
 « Coucou ! » et les trois morceaux de guitare sont des jeux écrits pour l'application.
 
-Seule la mélodie est reprise : les paroles françaises de « Vive le vent » ne sont pas libres de
-droits, l'application ne les cite pas.
+## Les paroles
+
+Du domaine public, recopiées le 27/12/2026 des pages ci-dessous (jamais de mémoire). Une syllabe par
+note : `paroles.test.ts` compte les syllabes et compare les mots à cette copie.
+
+| Chanson | Source des mots |
+| --- | --- |
+| Au clair de la lune (deux premiers vers) | [Weckerlin, *Chansons et rondes enfantines*, 1870, sur Wikisource](https://fr.wikisource.org/wiki/Chansons_et_rondes_enfantines/Au_clair_de_la_lune), syllabes sous la partition |
+| Ah ! vous dirai-je, maman (deux premiers vers) | [Wikipédia, « Ah ! vous dirai-je, maman »](https://fr.wikipedia.org/wiki/Ah_!_vous_dirai-je,_maman) |
+| Frère Jacques | [Wikipédia, « Frère Jacques (chanson) »](https://fr.wikipedia.org/wiki/Fr%C3%A8re_Jacques_(chanson)), syllabes sous la partition |
+| À la claire fontaine (premier couplet et refrain) | [Wikipédia, « À la claire fontaine »](https://fr.wikipedia.org/wiki/%C3%80_la_claire_fontaine), syllabes sous la partition |
+| J'ai du bon tabac (premier couplet) | [Wikipédia, « J'ai du bon tabac »](https://fr.wikipedia.org/wiki/J%27ai_du_bon_tabac) |
+
+« Coucou ! » est un jeu de l'application, ses mots aussi. L'« Ode à la joie » reste sans paroles : son
+texte est en allemand. « Vive le vent » : seule la mélodie est reprise, les paroles françaises ne sont
+pas libres de droits, l'application ne les cite pas.
 
 Écartées, faute de tenir sur les six touches (du Do au La) : Sur le pont d'Avignon, Il était un
 petit navire.

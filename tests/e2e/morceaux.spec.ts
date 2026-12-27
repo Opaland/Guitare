@@ -642,3 +642,96 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
     }
   })
 }
+
+// La police est celle du téléphone : une étroite et une large (la CI a trouvé la seconde).
+for (const police of ['Inter', 'DejaVu Sans', 'Verdana'])
+test(`les paroles en ${police} : chaque syllabe sous sa note, la suite se voit venir, rien ne se chevauche (lot 22)`, async ({ page }) => {
+  await page.goto('./#/')
+  await page.addStyleTag({ content: `:root { font-family: '${police}', sans-serif !important; }` })
+  for (const [largeur, hauteur] of [[320, 568], [360, 640], [568, 320], [640, 360], [800, 1280]] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    for (const id of ['au-clair-de-la-lune', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac']) {
+      await page.goto('./#/')
+      await page.goto(`./#/morceaux/${id}`)
+      const ou = `${id}, ${largeur} × ${hauteur}`
+      const lignes = page.getByTestId('partition').locator('.ligne')
+      await expect(lignes.nth(1).locator('.syllabe').first(), ou).toHaveText(/./)
+      const fautes = await lignes.evaluateAll((ls) => ls.flatMap((l) => {
+        const f: string[] = []
+        const carte = l.closest('.partition')!.getBoundingClientRect()
+        const mots = [...l.querySelectorAll('.syllabe')].map((e) => {
+          const r = document.createRange()
+          r.selectNodeContents(e)
+          return { actif: e.classList.contains('active'), texte: e.textContent, mot: r.getBoundingClientRect(), rond: e.parentElement!.querySelector('.ronde')!.getBoundingClientRect() }
+        })
+        mots.forEach((m, i) => {
+          if (parseFloat(getComputedStyle(l.querySelector('.syllabe')!).fontSize) < 11) f.push('mots trop petits')
+          if (Math.abs((m.mot.left + m.mot.right) / 2 - (m.rond.left + m.rond.right) / 2) > 3) f.push(`« ${m.texte} » n'est pas sous sa note`)
+          // L'anneau de la note en cours dépasse de 8 px.
+          const anneau = i === mots.findIndex((x) => x.actif) ? 8 : 0
+          if (m.mot.top < m.rond.bottom + anneau) f.push(`« ${m.texte} » mord sur son rond`)
+          if (m.mot.left < carte.left || m.mot.right > carte.right) f.push(`« ${m.texte} » sort de la carte`)
+          if (i > 0 && m.mot.left < mots[i - 1]!.mot.right + 5) f.push(`« ${mots[i - 1]!.texte} » touche « ${m.texte} »`)
+        })
+        return f
+      }))
+      expect(fautes, ou).toEqual([])
+    }
+  }
+})
+
+test('les paroles : la syllabe de la note en cours s’allume, et le parent a le texte entier (lot 22)', async ({ page }) => {
+  await page.goto('./#/morceaux/au-clair-de-la-lune')
+  const allumee = page.locator('.syllabe.active')
+  await expect(allumee).toHaveText('Au')
+  await page.locator('.touche.blanche.en-avant').click()
+  await expect(allumee).toHaveText('clair')
+  await expect(page.getByText('Paroles : « Au clair de la lune, Mon ami Pierrot… »')).toBeVisible()
+  // Une ligne ouverte seule : les mots coupés par la ligne sont donnés entiers au parent.
+  await page.goto('./#/morceaux/a-la-claire-fontaine/ligne/2')
+  await expect(allumee).toHaveText('re')
+  await expect(page.getByText('Paroles : « claire fontaine… »')).toBeVisible()
+  // Sans paroles, rien.
+  await page.goto('./#/morceaux/ode-a-la-joie')
+  await expect(page.getByTestId('partition')).toBeVisible()
+  await expect(page.locator('.syllabe')).toHaveCount(0)
+  await expect(page.getByText('Paroles :')).toHaveCount(0)
+})
+
+test('les paroles : la syllabe se souligne, se lit d’avance, suit « Écouter », et le lecteur d’écran n’a que le texte entier (relecture du lot 22)', async ({ page }) => {
+  await page.goto('./#/morceaux/frere-jacques')
+  const vues = await page.locator('.syllabe').evaluateAll((es) => es.map((e) => {
+    const s = getComputedStyle(e)
+    let opacite = 1
+    for (let p: Element | null = e; p; p = p.parentElement) opacite *= Number(getComputedStyle(p).opacity)
+    const [r, v, b] = s.color.match(/\d+/g)!.map((x) => { const c = Number(x) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+    return { actif: e.classList.contains('active'), souligne: s.textDecorationLine === 'underline', contraste: 1.05 / (0.2126 * r! + 0.7152 * v! + 0.0722 * b! + 0.05), opacite, taille: parseFloat(s.fontSize), cache: e.getAttribute('aria-hidden') }
+  }))
+  expect(vues.length).toBeGreaterThan(4)
+  for (const v of vues) {
+    expect(v.souligne).toBe(v.actif)
+    expect(v.contraste).toBeGreaterThanOrEqual(4.5)
+    expect(v.opacite).toBe(1)
+    expect(v.taille).toBeGreaterThanOrEqual(12)
+    expect(v.cache).toBe('true')
+  }
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await expect(page.locator('.syllabe.active')).toHaveText('Jac-', { timeout: 5000 })
+})
+
+for (const [largeur, hauteur] of [[320, 568], [360, 640], [390, 844], [800, 1280]] as const) {
+  test(`${largeur} × ${hauteur} : d’une ligne à l’autre, l’instrument ne bouge pas sous le doigt (relecture du lot 22)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    for (const id of ['frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac']) {
+      await page.goto('./#/')
+      await page.goto(`./#/morceaux/${id}`)
+      const touche = page.locator('.touche.blanche.en-avant')
+      const hauts = new Set<number>()
+      while (await touche.count()) {
+        hauts.add(Math.round((await page.locator('.clavier').boundingBox())!.y))
+        await touche.dispatchEvent('pointerdown')
+      }
+      expect(Math.max(...hauts) - Math.min(...hauts), id).toBeLessThanOrEqual(1)
+    }
+  })
+}

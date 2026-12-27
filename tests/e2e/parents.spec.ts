@@ -380,7 +380,7 @@ test('« à demain » et conseils des morceaux : aucun guillemet seul non plus (
   await expect(carte).toContainText('à demain')
   expect(await carte.evaluate((e) => e.textContent)).toContain('«')
   expect(await carte.evaluate(seuls)).toEqual([])
-  for (const id of ['coucou', 'frere-jacques', 'petit-train']) {
+  for (const id of ['a-la-claire-fontaine', 'frere-jacques', 'petit-train']) {
     await page.goto(`./#/morceaux/${id}`)
     const conseil = page.locator('section', { has: page.locator('#t-parent') }).locator('p').first()
     await expect(conseil).toContainText('«')
