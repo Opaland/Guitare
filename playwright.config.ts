@@ -31,8 +31,10 @@ export default defineConfig({
           { name: 'ordinateur', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
         ],
   webServer: {
-    command: 'npm run preview',
+    // Reconstruit avant de servir, et ne reprend jamais un serveur resté ouvert :
+    // sinon les parcours jugent une build périmée (issue 41).
+    command: 'npx vite build && npm run preview',
     url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 })
