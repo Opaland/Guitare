@@ -34,6 +34,7 @@ suivant ; le reste est noté ici.
 | 21 | **Et après les huit séances ?** : une séance du jour sans fin, faite d'un air connu, d'une ligne nouvelle et d'un jeu ; revue : `docs/revues/lot-21.md` | livré |
 | 22 | **Les paroles, pour chanter avec lui** : cinq chansons du domaine public, la syllabe suit la note ; revue : `docs/revues/lot-22.md` | livré |
 | 23 | **L'essentiel d'abord** : coin des parents plié, aide du micro en gestes numérotés ; revue : `docs/revues/lot-23.md` | livré |
+| 24 | **Choisir sa séance** : le matériel dans la liste, et le concert enchaîne les morceaux ; revue : `docs/revues/lot-24.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -71,8 +72,6 @@ Dettes notées au fil des lots :
 - Lot 7 : une corde montée jusqu'à la note de sa voisine peut encore être
   cochée sous le nom de celle-ci ; depuis le lot 19, il faut la repincer, et
   l'écran fait vérifier l'autre aussitôt.
-- Lot 7, revue de personas (`docs/revues/lot-7.md`) : la liste des séances ne dit pas le
-  matériel de chacune (S3).
 - Lot 8 : l'issue #21 (grosse corde entendue une octave trop haut) n'est pas
   corrigée dans le détecteur. Un contrôle de l'octave y a été essayé puis
   retiré : la relecture adverse a montré qu'il rendait une corde juste une

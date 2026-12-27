@@ -12,9 +12,10 @@ interface Props {
 const CLE = 'doremi.seance-en-cours'
 
 /** On vient d'une étape de séance : les écrans suivants proposent d'y revenir. */
-export function partirEnSeance(): void {
+export function partirEnSeance(auConcert = false): void {
   try {
-    sessionStorage.setItem(CLE, '1')
+    // Le concert (séance 8) : l'enfant choisit dans la liste, et après un morceau il en choisit un autre (lot 24).
+    sessionStorage.setItem(CLE, auConcert ? 'concert' : '1')
   } catch {
     /* sans stockage, pas de raccourci : le coin des parents reste à un geste de l'accueil */
   }
@@ -63,7 +64,7 @@ export function lireSeanceOuverte(aujourdhui: string): number | null {
   }
 }
 
-function venuDe(quoi: '1' | 'essai'): boolean {
+function venuDe(quoi: '1' | 'concert' | 'essai'): boolean {
   try {
     return sessionStorage.getItem(CLE) === quoi
   } catch {
@@ -72,7 +73,8 @@ function venuDe(quoi: '1' | 'essai'): boolean {
 }
 
 export const venuDeLEssai = (): boolean => venuDe('essai')
-export const venuDUneSeance = (): boolean => venuDe('1')
+export const venuDUneSeance = (): boolean => venuDe('1') || venuDe('concert')
+export const venuDuConcert = (): boolean => venuDe('concert')
 
 export function Page({ titre, retour = '', retourSeance = true, children }: Props) {
   return (
@@ -91,7 +93,7 @@ export function Page({ titre, retour = '', retourSeance = true, children }: Prop
           Revenir à l'essai
         </a>
       )}
-      {retourSeance && venuDe('1') && (
+      {retourSeance && venuDUneSeance() && (
         <a className="lien-parents" href={lien('parents')}>
           Revenir à la séance
           <small>La suite des étapes est dans le coin des parents</small>

@@ -418,3 +418,76 @@ test('texte agrandi à 200 % : aucun guillemet seul sur sa ligne dans les séanc
     expect(seuls, `séance ${n}`).toEqual([])
   }
 })
+
+test('la liste des séances dit ce qu’il faut, sans ouvrir ; avec une guitare-jouet, elle ne demande plus la guitare (lot 24)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const ligne = (n: number) => page.locator('.liste-seances li').nth(n - 1)
+  await expect(ligne(1)).toContainText('le téléphone suffit')
+  await expect(ligne(3)).toContainText('guitare, gommettes')
+  await expect(page.getByRole('button', { name: /^Ouvrir la séance 3/ })).toHaveAccessibleDescription(/guitare, gommettes/)
+  await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
+  await page.reload()
+  await expect(ligne(3)).toContainText('guitare-jouet')
+})
+
+test('le concert : un morceau fini, on en choisit un autre sans repasser par la séance (lot 24)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /^Ouvrir la séance 8/ }).click()
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
+  for (const titre of ['Coucou !', 'Je descends l’escalier']) {
+    await page.locator('.carte-morceau', { hasText: titre }).click()
+    const touche = page.locator('.touche.blanche.en-avant')
+    await expect(touche).toBeVisible()
+    while (await touche.count()) await touche.dispatchEvent('pointerdown')
+    await expect(page.getByRole('link', { name: 'Revenir à la séance' })).toBeVisible()
+    const autre = page.getByRole('link', { name: 'Un autre morceau' })
+    // L'enfant ne lit pas : un dessin, et le bouton entier à l'écran (revue du lot 24, Petit Loup).
+    await expect(autre.locator('svg')).toBeVisible()
+    if (titre === 'Coucou !') await expect(autre).toBeInViewport({ ratio: 1 })
+    await autre.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Jouer un morceau' })).toBeVisible()
+  }
+  // Une autre séance : à l'étoile, on s'arrête. Pas d'autre morceau proposé.
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /^Ouvrir la séance 1/ }).click()
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  const touche = page.locator('.touche.blanche.en-avant')
+  await expect(touche).toBeVisible()
+  while (await touche.count()) await touche.dispatchEvent('pointerdown')
+  await expect(page.getByRole('link', { name: 'Revenir à la séance' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Un autre morceau' })).toHaveCount(0)
+})
+
+test('la séance d’après les huit n’est pas un concert : à l’étoile, on s’arrête (revue du lot 24, Samia)', async ({ page }) => {
+  await page.goto('./#/morceaux')
+  const ids = await page.locator('.carte-morceau').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/').pop()!))
+  await page.evaluate((l) => {
+    localStorage.setItem('doremi.seances', '[1,2,3,4,5,6,7,8]')
+    localStorage.setItem('doremi.etoiles', JSON.stringify(Object.fromEntries(l.map((id) => [id, 3]))))
+  }, ids)
+  await page.goto('./#/parents')
+  await page.reload()
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
+  await page.locator('.carte-morceau', { hasText: 'Coucou !' }).click()
+  const touche = page.locator('.touche.blanche.en-avant')
+  await expect(touche).toBeVisible()
+  while (await touche.count()) await touche.dispatchEvent('pointerdown')
+  await expect(page.getByTestId('bravo').getByRole('link', { name: 'Revenir à la séance' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Un autre morceau' })).toHaveCount(0)
+})
+
+test('le concert quitté par l’accueil est fini : ensuite, un morceau propose « Le suivant » (relecture du lot 24)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /^Ouvrir la séance 8/ }).click()
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
+  await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('link', { name: /Jouer un morceau/ }).click()
+  await page.locator('.carte-morceau', { hasText: 'Coucou !' }).click()
+  const touche = page.locator('.touche.blanche.en-avant')
+  await expect(touche).toBeVisible()
+  while (await touche.count()) await touche.dispatchEvent('pointerdown')
+  await expect(page.getByRole('link', { name: 'Le suivant' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Un autre morceau' })).toHaveCount(0)
+})

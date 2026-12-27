@@ -201,3 +201,20 @@ describe('les mots des séances suivent l’écran', () => {
     expect(textes).toMatch(/la touche entourée/)
   })
 })
+
+describe('ce qu’il faut, dit d’avance dans la liste (lot 24)', () => {
+  it('chaque séance le dit en trois mots, et les mêmes instruments que le texte entier', () => {
+    for (const jouet of [false, true]) {
+      for (const s of seancesPour(jouet)) {
+        const qui = `séance ${s.numero}${jouet ? ', guitare-jouet' : ''}`
+        expect(s.bref, qui).toBeTruthy()
+        expect(s.bref!.length, qui).toBeLessThanOrEqual(34)
+        for (const mot of [/clavier/i, /guitare/i, /guitare-jouet/i, /téléphone/i, /écran/i]) if (mot.test(s.bref!)) expect(s.materiel, `${qui} : ${mot}`).toMatch(mot)
+        // Un instrument demandé se lit d'avance, sauf le téléphone, qu'on a déjà dans la main.
+        for (const mot of [/clavier/i, /guitare/i]) if (mot.test(s.materiel)) expect(s.bref, `${qui} : ${mot}`).toMatch(mot)
+        // Des gommettes à coller ce jour-là, il faut les avoir achetées.
+        expect(/gommettes/.test(s.bref!), `${qui} : gommettes`).toBe(s.etapes.some((e) => /^Collez/.test(e.texte)))
+      }
+    }
+  })
+})

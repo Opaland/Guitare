@@ -118,6 +118,9 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
   )
 }
 
+/** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
+const CONCERT = 8
+
 function Seances() {
   const SEANCES = useMemo(() => seancesPour(lireGuitareJouet()), [])
   const [faites, setFaites] = useState(lireSeancesFaites)
@@ -159,8 +162,9 @@ function Seances() {
           const faite = faites.includes(s.numero)
           return (
             <li key={s.numero} className={faite ? 'faite' : ''}>
-              <button className="ouvrir-seance" aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`} aria-current={montree?.numero === s.numero ? 'true' : undefined} onClick={() => ouvrir(s.numero)}>
+              <button className="ouvrir-seance" aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`} aria-describedby={`il-faut-${s.numero}`} aria-current={montree?.numero === s.numero ? 'true' : undefined} onClick={() => ouvrir(s.numero)}>
                 {s.numero}. {s.titre}
+                <small id={`il-faut-${s.numero}`}>{insecable(s.bref ?? '')}</small>
               </button>
               <button
                 aria-pressed={faite}
@@ -239,7 +243,7 @@ function Seances() {
             <li key={e.texte}>
               <span>{insecable(direCouleurs(e.texte))}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : partirEnSeance}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : () => partirEnSeance(montree.numero === CONCERT && e.route === 'morceaux')}>
                   {e.bouton && insecable(e.bouton)}
                 </a>
               )}
