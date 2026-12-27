@@ -5,6 +5,10 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.9.4] — 2026-12-27 — Un « Stop ! » qui ne s’emballe pas
+
+- Le téléphone ne vibre plus en rafale quand le micro hésite pendant l’alerte « Stop ! » : une salve, puis le silence tant que le danger dure.
+
 ## [0.9.3] — 2026-12-27 — Des écrans plus sûrs d'eux
 
 - « Stop ! » se sent : le téléphone vibre (pas l'iPhone) et l'alerte clignote.

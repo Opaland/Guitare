@@ -96,3 +96,21 @@ test('« Stop ! » vibre de nouveau quand on choisit une autre corde elle aussi 
   await page.getByRole('button', { name: /^Corde 1, Mi/ }).click()
   await expect.poll(secousses).toBe(2)
 })
+
+test('« Stop ! » ne revibre pas quand le micro hésite entre danger et note juste (revue du lot 9c)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { secousses: unknown[] }
+    w.secousses = []
+    Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
+  })
+  await fauxMicro(page, [{ midi: 70, duree: 1.5 }, { midi: 40, debut: 1.6, duree: 0.8 }, { midi: 70, debut: 2.5 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Stop !')
+  await expect(verdict).toContainText('Juste')
+  await expect(verdict).toContainText('Stop !')
+  // Seules les salves de danger : la note juste tenue peut vibrer brièvement de son côté.
+  const salves = await page.evaluate(() => (window as unknown as { secousses: unknown[] }).secousses.filter(Array.isArray))
+  expect(salves).toHaveLength(1)
+})
