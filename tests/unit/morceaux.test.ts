@@ -9,6 +9,7 @@ const temps = (id: string) => morceau(id)!.lignes.map((l) => l.reduce((a, n) => 
 
 describe('écriture des phrases', () => {
   it('lit les notes, les longues et les courtes', () => {
+    expect(phrase('do+')).toEqual([{ midi: 60, temps: 1.5 }])
     expect(phrase('do re- mi. sol--')).toEqual([
       { midi: 60, temps: 1 },
       { midi: 62, temps: 2 },
@@ -97,7 +98,8 @@ describe('adaptés à 4 ans', () => {
       expect(niveaux).toEqual(niveaux.map((_, i) => i + 1))
     }
     expect(suivant(morceau('coucou')!)?.id).toBe('mi-re-do')
-    expect(suivant(morceau('frere-jacques')!)).toBeUndefined()
+    expect(suivant(morceau('frere-jacques')!)?.id).toBe('ode-a-la-joie')
+    expect(suivant(morceau('jai-du-bon-tabac')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')
   })
 })

@@ -7,12 +7,13 @@
  * Jacques descend au Sol grave — et l'application accepte l'autre Sol. À la guitare, seulement des cordes à vide : à
  * 4 ans, appuyer sur une case d'une main et pincer de l'autre viendra plus tard.
  *
- * Les mélodies « traditionnelles » sont du domaine public ; les « jeux » sont
+ * Les mélodies « traditionnelles » et « classiques » (Beethoven, Pierpont) sont du domaine public,
+ * et vérifiées note à note sur une partition trouvée en ligne (`docs/MELODIES.md`, `melodies.test.ts`) ; les « jeux » sont
  * écrits pour l'application.
  */
 export interface Note {
   midi: number
-  /** Durée en temps : 1 = une pulsation, 2 = une note longue, 0.5 = une courte. */
+  /** Durée en temps : 1 = une pulsation, 2 = une note longue, 1.5 = un peu longue (pointée), 0.5 = une courte. */
   temps: number
 }
 
@@ -20,9 +21,9 @@ export interface Morceau {
   id: string
   titre: string
   instrument: 'clavier' | 'guitare'
-  /** 1 = le tout premier, 5 = le plus long. */
+  /** 1 = le tout premier ; ensuite, de plus en plus difficile. */
   niveau: number
-  origine: 'traditionnel' | 'jeu'
+  origine: 'traditionnel' | 'classique' | 'jeu'
   /** Pulsations par minute pour « Écouter ». */
   tempo: number
   /** Une ligne à l'écran par phrase. */
@@ -35,7 +36,7 @@ const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi
 
 /**
  * Écriture compacte : « do re mi- » ; un tiret allonge la note (2 temps),
- * deux tirets font 4 temps, un point la raccourcit (½ temps).
+ * deux tirets font 4 temps, un plus fait 1 temps ½, un point la raccourcit (½ temps).
  * `MI` est la grosse corde de Mi de la guitare, `sol0` et `si0` ses cordes de Sol et de Si.
  */
 export function phrase(texte: string): Note[] {
@@ -43,10 +44,10 @@ export function phrase(texte: string): Note[] {
     .trim()
     .split(/\s+/)
     .map((mot) => {
-      const m = /^([A-Za-z0]+)(--|-|\.)?$/.exec(mot)
+      const m = /^([A-Za-z0]+)(--|-|\+|\.)?$/.exec(mot)
       const midi = m ? HAUTEURS[m[1]!] : undefined
       if (!m || midi === undefined) throw new Error(`Note inconnue : « ${mot} »`)
-      return { midi, temps: m[2] === '--' ? 4 : m[2] === '-' ? 2 : m[2] === '.' ? 0.5 : 1 }
+      return { midi, temps: m[2] === '--' ? 4 : m[2] === '-' ? 2 : m[2] === '+' ? 1.5 : m[2] === '.' ? 0.5 : 1 }
     })
 }
 
@@ -106,7 +107,61 @@ export const MORCEAUX: readonly Morceau[] = [
     tempo: 84,
     lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol0 do-', 'do sol0 do-'),
     pourLeParent:
-      'Le plus long : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le {Sol} habituel marche aussi.',
+      'Un long morceau : une ligne par jour suffit, chaque ligne terminée allume une petite étoile. Chaque ligne est écrite deux fois. Le Sol de « ding, dang, dong » est le Sol grave, à gauche du Do ; si le clavier ne l’a pas, le {Sol} habituel marche aussi.',
+  },
+  {
+    id: 'ode-a-la-joie',
+    titre: 'Ode à la joie',
+    instrument: 'clavier',
+    niveau: 6,
+    origine: 'classique',
+    tempo: 96,
+    lignes: lignes('mi mi fa sol', 'sol fa mi re', 'do do re mi', 'mi+ re. re-', 'mi mi fa sol', 'sol fa mi re', 'do do re mi', 're+ do. do-'),
+    pourLeParent:
+      'De Beethoven. Les notes se suivent presque toujours, comme dans un escalier : cinq touches, un doigt sur chacune si sa main est assez grande. La seconde moitié est la même que la première, sauf la fin.',
+  },
+  {
+    id: 'vive-le-vent',
+    titre: 'Vive le vent (Jingle Bells)',
+    instrument: 'clavier',
+    niveau: 7,
+    origine: 'classique',
+    tempo: 120,
+    lignes: lignes(
+      'mi mi mi-', 'mi mi mi-', 'mi sol do+ re. mi--', 'fa fa fa+ fa.', 'fa mi mi mi. mi.', 'mi re re mi', 're- sol-',
+      'mi mi mi-', 'mi mi mi-', 'mi sol do+ re. mi--', 'fa fa fa+ fa.', 'fa mi mi mi. mi.', 'sol sol fa re do--',
+    ),
+    pourLeParent:
+      'Le refrain. Commencez par la première ligne seule : une seule touche, le {Mi}, et tout le monde reconnaît la chanson. Une cuillère contre un gobelet en métal fait le grelot.',
+  },
+  {
+    id: 'a-la-claire-fontaine',
+    titre: 'À la claire fontaine',
+    instrument: 'clavier',
+    niveau: 8,
+    origine: 'traditionnel',
+    tempo: 126,
+    lignes: lignes(
+      'do- do mi', 'mi re mi re', 'do- do mi', 'mi re mi-', 'mi- mi re', 'do mi sol mi', 'sol- sol mi', 'do mi re-',
+      'do- do mi', 'mi re. do. mi do', 'mi- mi re. do.', 'mi re do-',
+    ),
+    pourLeParent:
+      'Quatre touches : {Do}, {Ré}, {Mi}, {Sol}. Les huit premières lignes sont le couplet, les quatre dernières « Il y a longtemps que je t’aime ». Une ligne par jour suffit. La fin est la plus rapide : laissez-lui le début, et jouez-la vous-même.',
+  },
+  {
+    id: 'jai-du-bon-tabac',
+    titre: 'J’ai du bon tabac',
+    instrument: 'clavier',
+    niveau: 9,
+    origine: 'traditionnel',
+    tempo: 80,
+    lignes: lignes(
+      'do. re. mi. do. re', 're. mi. fa fa mi mi', 'do. re. mi. do. re', 're. mi. fa sol do-',
+      'sol sol. fa. mi', 're. mi. fa sol re-', 'sol sol. fa. mi', 're. mi. fa sol re-',
+      'do. re. mi. do. re', 're. mi. fa fa mi mi', 'do. re. mi. do. re', 're. mi. fa sol do-',
+    ),
+    pourLeParent:
+      'Une ligne par jour suffit. Les petits ronds vont deux fois plus vite : jouez-le d’abord lentement en le chantant. Les quatre dernières lignes sont les mêmes que les quatre premières.',
   },
   {
     id: 'grosse-voix-petite-voix',

@@ -128,7 +128,7 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
-      { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Le petit train », « Frère Jacques ».' },
+      { texte: 'Ensuite, les morceaux plus longs l’attendent : « Le petit train », « Frère Jacques », puis « Ode à la joie ».' },
     ],
     sansGuitare: {
       titre: 'Le concert',
@@ -136,7 +136,7 @@ export const SEANCES: readonly Seance[] = [
       etapes: [
         { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
         { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
-        { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Le petit train », « Frère Jacques ».' },
+        { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Frère Jacques », puis « Ode à la joie ».' },
       ],
     },
   },

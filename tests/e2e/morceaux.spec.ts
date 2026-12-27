@@ -124,11 +124,11 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
   }
 })
 
-const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
+const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
 for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) {
-  test(`petit téléphone (${largeur} × ${hauteur}) : sur les huit morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
+  test(`petit téléphone (${largeur} × ${hauteur}) : sur tous les morceaux, du début à la fin, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const id of MORCEAUX) {
@@ -548,7 +548,7 @@ test('liste des morceaux : chaque aperçu porte les signes des notes et tient da
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/morceaux')
   const cartes = page.locator('.carte-morceau')
-  await expect(cartes).toHaveCount(8)
+  await expect(cartes).toHaveCount(MORCEAUX.length)
   // « Au clair de la lune » commence par Do Do Do Ré Mi : rond, rond, rond, triangle, carré.
   const lune = cartes.filter({ hasText: 'Au clair de la lune' })
   expect(await lune.locator('.apercu svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'rond', 'rond', 'triangle', 'carré'])
