@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.9.2] — 2026-12-27 — Les morceaux répondent au doigt
+
+- Pendant « Écouter », un doigt posé sur une touche arrête l'exemple et joue : l'enfant n'a jamais l'impression que rien ne marche.
+- « Coucou ! » : une ligne finie monte et s'efface, on voit que le morceau avance.
+- Guitare : un doigt sur une corde qui ne sert pas fait répondre la bonne corde.
+- Téléphone couché : la partition à gauche, l'instrument à droite.
+- Tablette tenue droite : plus de lignes de la partition à la fois.
+- « Encore ! », « Le suivant » et « Écouter » se voient sans faire défiler sur un téléphone courant.
+- Accordeur : quand l'écran entend une autre corde que la vôtre, tout le message « Stop ! » tient à l'écran.
+
 ## [0.9.1] — 2026-12-27 — Des mots plus clairs
 
 - Accordeur : près de la note aussi, l'écran dit quoi faire si l'aiguille ne bouge pas — arrêtez, ce n'est pas la bonne mécanique.

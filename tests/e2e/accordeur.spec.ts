@@ -255,7 +255,7 @@ test('pincer la corde voisine ne décoche pas la corde qui était juste', async 
   // Mi grave juste 2 s, puis on pince la corde de La sans l'avoir choisie.
   await ouvrir(page, [{ midi: 40, duree: 2 }, { midi: 45, debut: 2.6 }])
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
-  await expect(page.getByTestId('verdict')).toContainText('j\'entends plutôt la corde 5')
+  await expect(page.getByTestId('verdict')).toContainText('j\'entends la 5.')
   await page.waitForTimeout(1500)
   await expect(page.getByRole('button', { name: /^Corde 6, Mi.*accordée$/ })).toBeVisible()
 })
@@ -284,6 +284,8 @@ test('corde 6 choisie par défaut, on pince le La : vérifier d’abord, et un b
   // Le bouton est à l'écran sans défiler, avec « Stop ! » : une main tient la guitare (revue du lot 7, C1).
   await expect(verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' })).toBeInViewport({ ratio: 1 })
   await expect(verdict.getByText('Stop !')).toBeInViewport({ ratio: 1 })
+  // Tout le geste qui protège la corde se voit, pas seulement son début (issue 58).
+  await expect(verdict.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click()
   await expect(page.getByRole('button', { name: /^Corde 5, La/ })).toHaveAttribute('aria-pressed', 'true')

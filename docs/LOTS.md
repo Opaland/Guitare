@@ -17,7 +17,8 @@ suivant ; le reste est noté ici.
 | 7 | Gênants de la revue globale : corde non choisie, touches noires, séances — issues #15 à #19 | livré |
 | 8 | Gênants de l'étude : aide iPhone, octave de la grosse corde, accorder par en dessous, second repère que la couleur — issues #20 à #23 ; revue : `docs/revues/lot-7.md` | livré |
 | 9a | Détails de texte — issues #24, #25, #29, #31, #32, #35, #37, #38, #39 ; revue : `docs/revues/lot-9a.md` | livré |
-| 9b | Détails d'écran — issues #26 à #28, #30, #33, #34, #36, #47 à #52 | à faire |
+| 9b | Écrans des morceaux — issues #27, #28, #47 à #52, #58 ; revue : `docs/revues/lot-9b.md` | livré |
+| 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 | à faire |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 | à faire |
 | 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
@@ -87,6 +88,7 @@ Dettes notées au fil des lots :
 ## Reporté
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
+- Revue du lot 9b : à 320 × 568, 568 × 320, 640 × 501 et 1024 × 600, « Écouter » et « Le suivant » sont en partie sous l’écran ; sur tablette, les ronds gardent la taille du téléphone ; téléphone couché avec micro, la note entendue est sous l’écran ; « Au début » apparaît sous l’écran.
 
 Tout ce qui était noté ici est devenu une issue :
 

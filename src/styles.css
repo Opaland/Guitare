@@ -106,6 +106,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .verdict.juste { background: var(--juste-fond); border-color: var(--juste); }
 .verdict.presque, .verdict.loin { background: var(--attention-fond); border-color: #e9b872; }
 .verdict.danger { background: var(--danger-fond); border-color: var(--danger); }
+/* « Stop ! » : le geste entier doit tenir à 360 × 640, le cadran se serre (issue 58). */
+.verdict.danger .cadran { padding: 6px 0 0; }
 .verdict-titre { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 900; line-height: 1.1; }
 .verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
 .verdict.juste .verdict-titre { color: var(--juste); }
@@ -172,7 +174,8 @@ button.touche:active { filter: brightness(0.9); }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
 .fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }
 .fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
-.fil.muet { height: 18px; }
+/* Fines : elles laissent la place au bouton « Écouter » sur un petit téléphone (revue du lot 6). */
+.fil.muet { height: 8px; }
 .fil.muet .fil-trait { opacity: 0.4; }
 .fil.en-avant { background: rgb(255 255 255 / 0.75); box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; animation: appel-fil 1s ease-in-out infinite; }
 @keyframes appel-fil { 50% { box-shadow: inset 0 0 0 7px var(--encre); } }
@@ -230,7 +233,7 @@ button.onglet { font-weight: 700; }
 .partition { row-gap: 20px; }
 /* Au micro, le manche ne se touche pas : plus bas, pour que la note, la corde et « j'écoute » tiennent ensemble. */
 .manche:not(:has(button)) .fil { height: 40px; }
-.manche:not(:has(button)) .fil.muet { height: 10px; }
+.manche:not(:has(button)) .fil.muet { height: 8px; }
 .manche:not(:has(button)) .fil .gommette { width: 36px; font-size: 0.6rem; }
 .clavier:not(:has(button)) { height: 132px; }
 
@@ -238,3 +241,35 @@ button.onglet { font-weight: 700; }
 .curieux { margin-top: 8px; color: var(--encre-douce, #5a5348); font-size: 0.95rem; }
 .curieux summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-decoration: underline; }
 .curieux p { margin: 0 0 8px; }
+
+/* —— Lot 9b : la partition avance, le manche répond —— */
+.partition { overflow: hidden; }
+.lignes { position: relative; display: grid; row-gap: 20px; }
+.lignes:not([data-premiere='0']) { animation: glisse 0.45s ease-out; }
+.ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }
+@keyframes glisse { from { transform: translateY(86px); } }
+@keyframes part { from { opacity: 0.6; } to { opacity: 0; } }
+.fil.en-avant[data-rappel] { outline: 4px solid var(--accent); outline-offset: 1px; }
+.fil.en-avant[data-rappel] { animation: rappel 0.6s ease-out, appel-fil 1s ease-in-out 0.6s infinite; }
+@keyframes rappel { 30% { transform: scale(1.05); box-shadow: inset 0 0 0 7px var(--encre); } }
+/* « Encore ! » et « Le suivant » côte à côte : les deux se voient sans faire défiler (revue globale, P4). */
+.bravo .boutons { width: 100%; }
+/* Texte agrandi : les deux boutons s'empilent au lieu de pousser la page de côté (revue du lot 9b). */
+/* Icône au-dessus du mot : les deux tiennent côte à côte même avec une police large. */
+.bravo .bouton.grand { flex: 1 1 7rem; flex-direction: column; gap: 2px; min-width: min-content; padding: 10px 8px; font-size: 1.15rem; line-height: 1.2; }
+@media (prefers-reduced-motion: reduce) {
+  .lignes:not([data-premiere='0']), .ligne.partie, .fil.en-avant[data-rappel] { animation: none; }
+}
+
+/* Téléphone couché : la partition à gauche, l'instrument et « Écouter » à droite, tout à l'écran
+   (revue du lot 6 ; seuil : HAUTEUR_COUCHE dans src/core/partition.ts). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(> .partition) { max-width: none; grid-template-columns: 1fr 1fr; align-items: start; gap: 8px 12px; padding-top: 8px; }
+  .page:has(> .partition) > * { grid-column: 1 / -1; }
+  .page:has(> .partition) > .partition { grid-column: 1; grid-row: 2 / span 2; }
+  .page:has(> .partition) > .clavier, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
+  .page:has(> .partition) > .boutons.centre { grid-column: 2; grid-row: 3; }
+  .page:has(> .partition) > .bravo { grid-row: 2 / span 2; padding: 10px; gap: 6px; }
+  .page:has(> .partition) > .bravo h2 { font-size: 1.6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 60px; padding-block: 8px; } }
