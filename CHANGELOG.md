@@ -5,6 +5,13 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.21.0] — 2026-12-27 — L'essentiel d'abord
+
+- Le coin des parents est plus court : la séance du jour et la liste restent ouvertes ; les gommettes, les conseils et l'installation se déplient d'un geste.
+- Quand une séance parle des gommettes, le bouton « Voir où coller » ouvre la carte au bon endroit.
+- Application déjà installée ? Elle ne vous propose plus de l'installer.
+- Micro refusé : trois gestes numérotés, les bons selon que l'application est installée ou ouverte dans le navigateur.
+
 ## [0.20.0] — 2026-12-27 — Les paroles, pour chanter avec lui
 
 - « Chantez avec lui », disait l'application, sans donner les paroles. Les voici, pour cinq chansons et pour « Coucou ! » : chaque syllabe est écrite sous sa note, et se souligne quand vient son tour.

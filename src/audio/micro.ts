@@ -28,10 +28,23 @@ export interface Ecoute {
 }
 
 /** Ce qu'on dit à l'écran pour chaque état, sans jargon. */
-export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string }> = {
+export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string; gestes?: { navigateur: string[]; installee: string[]; sinon: string } }> = {
   refuse: {
     titre: 'Le micro est refusé',
-    aide: 'Pour écouter l’instrument, il faut autoriser le micro. Dans le navigateur : touchez le petit cadenas (ou « aA ») à côté de l’adresse en haut de l’écran, puis « Micro » et « Autoriser ». Si l’application est installée sur l’écran d’accueil : ouvrez les Réglages du téléphone, cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android), puis « Micro » et « Autoriser ». Revenez ensuite ici.',
+    aide: 'Pour écouter l’instrument, il faut autoriser le micro :',
+    gestes: {
+      navigateur: [
+        'Touchez le petit cadenas (ou « aA ») à côté de l’adresse, en haut de l’écran.',
+        'Choisissez « Micro », puis « Autoriser ».',
+        'Revenez ici et touchez « Réessayer ».',
+      ],
+      installee: [
+        'Ouvrez les Réglages de l’appareil et cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android).',
+        'Choisissez « Micro », puis « Autoriser ».',
+        'Revenez ici et touchez « Réessayer ».',
+      ],
+      sinon: 'Toujours refusé ? Ouvrez les Réglages de l’appareil, cherchez votre navigateur (Safari ou Chrome), puis « Micro » et « Autoriser ».',
+    },
   },
   absent: {
     titre: 'Pas de micro trouvé',

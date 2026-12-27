@@ -10,6 +10,9 @@ import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
 import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
+import { surAppareilApple } from '../composants/Micro'
+import { montrer, Repli } from '../composants/Repli'
+import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
 
@@ -24,8 +27,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
     onChange?.()
   }
   return (
-    <section className="carte" aria-labelledby="t-gommettes">
-      <h2 id="t-gommettes">Les gommettes</h2>
+    <Repli id="gommettes" titre="Les gommettes" resume="Quelle couleur et quel signe, sur quelle touche et quelle corde ; ou votre piano a déjà les siennes.">
       <p>
         Votre enfant ne lit pas encore : il suit les couleurs. Collez une gommette sur chaque touche blanche du clavier, de Do à Si,
         avec ces sept couleurs. L'application utilise partout les mêmes.
@@ -112,7 +114,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
           </a>
         </div>
       )}
-    </section>
+    </Repli>
   )
 }
 
@@ -237,7 +239,7 @@ function Seances() {
             <li key={e.texte}>
               <span>{insecable(direCouleurs(e.texte))}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => document.getElementById(`t-${e.route!.split('/')[1]}`)?.scrollIntoView() : partirEnSeance}>
+                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : partirEnSeance}>
                   {e.bouton && insecable(e.bouton)}
                 </a>
               )}
@@ -280,8 +282,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
   const [efface, setEfface] = useState(false)
   return (
     <>
-      <section className="carte" aria-labelledby="t-conseils">
-        <h2 id="t-conseils">À 4 ans, ce qui marche</h2>
+      <Repli id="conseils" titre="À 4 ans, ce qui marche" resume="Sept conseils courts, pour vous.">
         <ul>
           <li>Cinq minutes par jour valent mieux qu'une demi-heure le dimanche.</li>
           <li>Vous à côté, toujours : c'est un jeu à deux, pas un devoir.</li>
@@ -296,9 +297,10 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
           </li>
           <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
         </ul>
-      </section>
-      <section className="carte" aria-labelledby="t-installer">
-        <h2 id="t-installer">Sur l'écran d'accueil du téléphone</h2>
+      </Repli>
+      {/* Déjà installée : plus rien à faire, on n'en parle plus (lot 23). */}
+      {!estInstallee() && (
+      <Repli id="installer" titre="Sur l'écran d'accueil du téléphone" resume="À faire une fois, avant de commencer : l'application garde alors ses étoiles.">
         <ul>
           <li>
             <strong>iPhone, iPad :</strong> dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
@@ -312,10 +314,12 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
           dans Safari, l'iPhone peut les effacer après une semaine sans visite — et l'application installée ne reprend pas celles gagnées dans
           Safari.
         </p>
-        <p className="discret">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
-      </section>
+      </Repli>
+      )}
       <section className="carte" aria-labelledby="t-etoiles">
         <h2 id="t-etoiles">Repartir de zéro</h2>
+        {/* L'explication part avec la carte d'installation : l'essentiel reste ici (revue du lot 23, Cédric). */}
+        {estInstallee() && surAppareilApple() && <p className="discret">Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici.</p>}
         <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Pour recommencer avec un petit frère ou une petite sœur : efface les étoiles et les séances cochées.'}</p>
         <div className="boutons">
           <button
@@ -360,7 +364,7 @@ export function Parents({ ancre }: { ancre?: string }) {
     if (!(depuisLEssai && ancre?.startsWith('gommettes'))) finDeSeance()
   }, [depuisLEssai, ancre])
   useEffect(() => {
-    if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
+    if (ancre) montrer(ancre)
   }, [ancre])
   return (
     <Page titre="Coin des parents" retourSeance={false}>
@@ -390,6 +394,7 @@ export function Parents({ ancre }: { ancre?: string }) {
           {JOURNAL.slice(1).map(direVersion)}
         </details>
       </section>
+      <p className="discret centre-texte">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
     </Page>
   )
 }
