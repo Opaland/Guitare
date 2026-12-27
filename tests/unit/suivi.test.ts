@@ -71,6 +71,30 @@ describe('suivre l’enfant qui joue', () => {
     expect(s.fini).toBe(true)
   })
 
+  it('clavier appris : une note tenue qui vacille hors de sa touche ne se revalide pas toute seule', () => {
+    // Un clavier juste, appris : à 45 centièmes du Do, le son ne ressemble à aucune touche.
+    const reconnaitre = (f: number) => {
+      const m = 69 + 12 * Math.log2(f / 440)
+      return Math.abs(m - Math.round(m)) <= 0.4 ? ((Math.round(m) % 12) + 12) % 12 : null
+    }
+    const s = new Suivi([60, 60, 60], 440, false, reconnaitre)
+    jouer(s, [60, 0.3, 4])
+    expect(s.position).toBe(1)
+    // Le même Do, tenu, au même volume, qui sort de sa touche puis y revient, trois fois.
+    for (let i = 0; i < 3; i++) jouer(s, [60.45, 0.3, 3], [60, 0.3, 4])
+    expect(s.position).toBe(1)
+    // Un vrai silence, puis une nouvelle attaque : là, on avance.
+    jouer(s, [null, 0, 3], [60, 0.3, 4])
+    expect(s.position).toBe(2)
+  })
+
+  it('clavier appris : le son faiblit en sortant de sa touche, puis la même touche est rejouée : elle compte', () => {
+    const reconnaitre = (f: number) => (Math.abs(69 + 12 * Math.log2(f / 440) - 60) <= 0.4 ? 0 : null)
+    const s = new Suivi([60, 60, 60], 440, false, reconnaitre)
+    jouer(s, [60, 0.4, 1], [60.45, 0.1, 1], [60, 0.4, 3])
+    expect(s.position).toBe(2)
+  })
+
   it('toucher l’écran avance aussi, et on peut recommencer', () => {
     const s = new Suivi([60, 62])
     s.avancer()

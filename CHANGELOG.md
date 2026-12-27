@@ -5,6 +5,16 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.10.0] — 2026-12-27 — Votre piano tel qu'il est
+
+- Coin des parents, « Les gommettes » : si votre piano porte déjà ses pastilles de couleur, montrez-les une fois (« Mon piano a déjà ses couleurs ») et toute l'application prend ses couleurs — partitions, touches, phrases des séances. Inutile de coller par-dessus.
+- Vérifier le piano, « Contrôler le clavier » : un clavier qui ne se règle pas (piano-jouet, touches décalées) peut maintenant être appris tel qu'il est. Les morceaux reconnaissent alors ses touches au son qu'elles font vraiment.
+- Si vous refaites le contrôle d'un piano déjà appris, l'écran propose d'apprendre le nouveau à la place de l'ancien. Et si le piano ne peut pas être appris (deux touches qui sonnent pareil), il le dit sans vous faire recommencer : votre enfant joue alors sur l'écran.
+- Accordeur : la consigne « Stop ! » est plus courte et plus claire. Le doute « c'est peut-être le micro » ne vaut plus que pour les trois grosses cordes ; pour les fines, on détend.
+- Sur le vrai instrument, les touches et les cordes qui ne sont pas à jouer sont estompées à l'écran : c'est une image, pas un clavier à toucher.
+- Texte agrandi : le nom des notes reste dans les gommettes.
+- Après le contrôle, « Les sept mesures, à copier » : la fréquence de chaque touche, à montrer à quelqu'un qui s'y connaît. Rien n'est envoyé.
+
 ## [0.9.5] — 2026-12-27 — Les mises à jour sans page blanche
 
 - Après une mise à jour, l’application ne peut plus s’ouvrir sur une page blanche.

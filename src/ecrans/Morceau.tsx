@@ -8,9 +8,10 @@ import { Page } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { notesDe, suivant, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, nom, noteLaPlusProche, rang } from '../core/notes'
+import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
 import { ajouterEtoile } from '../core/progres'
-import { lireLa } from '../core/reglages'
+import { reconnaitreTouche } from '../core/instruments'
+import { lireClavier, lireLa } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
 import { estCouche, lignesVisibles, placePourUneLigne } from '../core/partition'
@@ -113,7 +114,11 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
 export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
-  const suivi = useRef(new Suivi(notes.map((n) => n.midi), la, morceau.instrument === 'guitare'))
+  // Un clavier appris tel qu'il est : on reconnaît ses touches, pas les notes justes.
+  const clavierAppris = useMemo(() => (morceau.instrument === 'guitare' ? null : lireClavier()), [morceau.instrument])
+  const suivi = useRef(
+    new Suivi(notes.map((n) => n.midi), la, morceau.instrument === 'guitare', clavierAppris ? (hz) => reconnaitreTouche(clavierAppris, hz) : undefined),
+  )
   const [position, setPosition] = useState(0)
   const [lecture, setLecture] = useState<number | null>(null)
   const [etoiles, setEtoiles] = useState<number | null>(null)
@@ -206,7 +211,9 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
   const courante = lecture ?? position
   const attendue = lecture === null && !fini ? notes[position]! : null
   const prochain = suivant(morceau)
-  const entendue = auMicro && ecoute.hz !== null ? noteLaPlusProche(ecoute.hz, la).midi : null
+  const toucheApprise = clavierAppris && auMicro && ecoute.hz !== null ? reconnaitreTouche(clavierAppris, ecoute.hz) : null
+  const entendue = !auMicro || ecoute.hz === null ? null : clavierAppris ? (toucheApprise === null ? null : 60 + toucheApprise) : noteLaPlusProche(ecoute.hz, la).midi
+  const sonInconnu = clavierAppris !== null && auMicro && ecoute.hz !== null && toucheApprise === null
 
   // Où commence chaque ligne, et laquelle est en cours.
   const debuts = morceau.lignes.map((_, l) => morceau.lignes.slice(0, l).reduce((a, ligne) => a + ligne.length, 0))
@@ -289,6 +296,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
         <>
           {/* Au micro, l'instrument reste dessiné, sans se toucher : la POSITION de la touche ou de
               la corde à jouer est un repère de plus que la couleur (issue 23, étude E6). */}
+          {/* Au micro, ce dessin est une image : ce qui n'est pas à jouer s'estompe (revue du lot 8, Petit Loup). */}
           {morceau.instrument === 'clavier' ? (
             <Clavier
               blanches={6}
@@ -306,7 +314,13 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
                 <strong>J'écoute {morceau.instrument === 'guitare' ? 'la guitare' : 'le clavier'}.</strong> Joue la note entourée.
               </p>
               <p className="discret entendu" data-testid="entendu">
-                {entendue === null ? 'Pour le parent : je n’entends aucune note pour l’instant.' : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
+                {sonInconnu
+                  ? 'Pour le parent : j’entends un son qui ne ressemble à aucune touche de votre clavier.'
+                  : entendue === null
+                    ? 'Pour le parent : je n’entends aucune note pour l’instant.'
+                    : clavierAppris
+                      ? `Pour le parent : j’entends la touche ${nom(entendue)} (${couleur(entendue).nom}) de votre clavier.`
+                      : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
               </p>
             </section>
           )}
@@ -341,7 +355,19 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
-        <p>{morceau.pourLeParent}</p>
+        <p>{direCouleurs(morceau.pourLeParent)}</p>
+        {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
+          <p className="discret" data-testid="vers-controle">
+            Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}
+            <a href={lien('piano/controle')}>contrôlez-le en une minute</a>, l'application peut l'apprendre tel qu'il est.
+          </p>
+        )}
+        {clavierAppris && (
+          <p className="discret" data-testid="clavier-appris">
+            Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
+            tout à fait comme lui. <a href={lien('piano/controle')}>Refaire le contrôle</a>
+          </p>
+        )}
         <div className="boutons">
           {auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>
@@ -359,7 +385,7 @@ export function Morceau({ morceau }: { morceau: TypeMorceau }) {
             : 'D’abord à l’écran pour comprendre le jeu, ensuite sur le vrai instrument : le micro écoute et avance tout seul.'}
         </p>
         {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
-        {auMicro && surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
+        {surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>
     </Page>
   )

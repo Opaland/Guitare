@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { morceau, notesDe } from '../../src/core/morceaux'
 import { CORDES } from '../../src/core/guitare'
-import { couleur } from '../../src/core/notes'
+import { couleur, direCouleurs } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES } from '../../src/core/seances'
 
@@ -12,7 +12,7 @@ describe('les séances de cinq minutes', () => {
     let annonce = ''
     for (const s of SEANCES) {
       // Seul le matériel des séances de guitare compte : les gommettes du clavier ne sont pas sur le chevalet.
-      if (/guitare/i.test(s.materiel)) annonce += ` ${s.materiel}`
+      if (/guitare/i.test(s.materiel)) annonce += ` ${direCouleurs(s.materiel)}`
       for (const e of s.etapes) {
         const m = e.route?.startsWith('morceaux/') ? morceau(e.route.slice('morceaux/'.length)) : undefined
         if (m?.instrument !== 'guitare') continue
@@ -24,7 +24,7 @@ describe('les séances de cinq minutes', () => {
       }
     }
     // Et l'on colle avant de jouer : la séance qui annonce des gommettes a une étape « Voir où coller ».
-    for (const s of SEANCES.filter((x) => /gommettes? (jaunes|de plus)|sept gommettes/.test(x.materiel))) {
+    for (const s of SEANCES.filter((x) => /gommettes? (de couleur|de plus)|sept (gommettes|couleurs)/.test(x.materiel))) {
       expect(s.etapes.some((e) => e.route === (/guitare/i.test(s.materiel) ? 'parents/gommettes-guitare' : 'parents/gommettes')), `séance ${s.numero}`).toBe(true)
     }
   })

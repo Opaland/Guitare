@@ -11,13 +11,14 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   « trop grave », « trop aigu » ou « juste », le geste à faire, et « Stop ! »
   avant qu'une corde ne casse.
 - **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
-  sept touches (juste, décalé, « Transpose » resté activé).
+  sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
+  qui ne se règle pas s'apprend tel qu'il est.
 - **Jouer un morceau** en suivant les couleurs : huit morceaux très courts,
   à l'écran puis sur le vrai instrument — le micro suit l'enfant.
 - **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
   version parent, avec une ronde qui tourne toute seule.
-- **Coin des parents** : gommettes à coller, huit séances de cinq minutes,
-  conseils.
+- **Coin des parents** : gommettes à coller — ou les couleurs que le piano
+  porte déjà —, huit séances de cinq minutes, conseils.
 
 Le journal complet est `CHANGELOG.md` — c'est aussi le « Quoi de neuf ? »
 de l'application. L'avancement par lot est dans `docs/LOTS.md`, les revues

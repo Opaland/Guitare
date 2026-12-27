@@ -24,7 +24,7 @@ export const SEANCES: readonly Seance[] = [
     titre: 'Coucou !',
     materiel: 'Le téléphone ou la tablette, rien d’autre.',
     etapes: [
-      { texte: 'Montrez-lui les ronds de couleur : « bleu, jaune ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+      { texte: 'Montrez-lui les ronds de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
       { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
       { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.' },
     ],
@@ -32,20 +32,20 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 2,
     titre: 'Les gommettes',
-    materiel: 'Le clavier et sept gommettes : rouge, orange, jaune, vert, bleu, violet, rose.',
+    materiel: 'Le clavier et ses sept couleurs ({Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}) : des gommettes à coller, ou les pastilles que le piano porte déjà.',
     etapes: [
-      { texte: 'Collez ensemble les gommettes sur les touches blanches, du Do au Si. C’est lui qui colle, vous qui montrez la touche.', route: 'parents/gommettes', bouton: 'Voir où coller' },
-      { texte: 'Jouez à « trouve le bleu », « trouve le rouge » sur le vrai clavier.' },
+      { texte: 'Collez ensemble les gommettes sur les touches blanches, du Do au Si : il colle, vous montrez la touche. Si le piano a déjà ses pastilles, montrez-les plutôt à l’application.', route: 'parents/gommettes', bouton: 'Voir où coller' },
+      { texte: 'Jouez à « trouve le {Sol} », « trouve le {Do} » sur le vrai clavier.' },
       { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Jouer sur le vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
     ],
   },
   {
     numero: 3,
     titre: 'La grosse voix et la petite voix',
-    materiel: 'La guitare, accordée par vous avant la séance, et deux gommettes jaunes : sur l’une, dessinez deux oreilles (c’est l’ours).',
+    materiel: 'La guitare, accordée par vous avant la séance, et deux gommettes de couleur {Mi} : sur l’une, dessinez deux oreilles (c’est l’ours).',
     etapes: [
       { texte: 'Avant de l’appeler : accordez la guitare, corde par corde (trois minutes).', route: 'guitare', bouton: 'Accorder la guitare' },
-      { texte: 'Collez les deux gommettes jaunes sur le chevalet : l’ours en face de la plus grosse corde, l’autre en face de la plus fine (la souris). Puis, guitare à plat sur ses genoux, il pince l’ours avec le pouce, puis la souris.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
+      { texte: 'Collez les deux gommettes sur le chevalet : l’ours en face de la plus grosse corde, l’autre en face de la plus fine (la souris). Puis, guitare à plat sur ses genoux, il pince l’ours avec le pouce, puis la souris.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
       { texte: 'Jouez le morceau à l’écran, puis sur la vraie guitare.', route: 'morceaux/grosse-voix-petite-voix', bouton: 'Ouvrir le morceau' },
     ],
   },
@@ -54,7 +54,7 @@ export const SEANCES: readonly Seance[] = [
     titre: 'Je descends l’escalier',
     materiel: 'Le clavier avec ses gommettes.',
     etapes: [
-      { texte: 'Trois touches voisines : jaune, orange, rouge. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
+      { texte: 'Trois touches voisines : {Mi}, {Ré}, {Do}. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
       { texte: 'Une ligne à la fois. La troisième va plus vite : tapez dans vos mains pour donner la vitesse.' },
       { texte: 'Terminez par « Coucou ! », qu’il connaît déjà : finir sur une réussite.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
     ],
@@ -62,9 +62,9 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 5,
     titre: 'Trois cordes et un premier accord',
-    materiel: 'La guitare, accordée juste avant, et deux gommettes de plus : bleu et rose (la jaune de la souris se colle à la séance 3).',
+    materiel: 'La guitare, accordée juste avant, et deux gommettes de plus : {Sol} et {Si} (celle de la souris, {Mi}, se colle à la séance 3).',
     etapes: [
-      { texte: 'Collez le bleu et le rose sur le chevalet, à côté du jaune : une gommette en face de chacune des trois cordes fines.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
+      { texte: 'Collez les gommettes de couleur {Sol} et {Si} sur le chevalet, à côté de celle du Mi : une gommette en face de chacune des trois cordes fines.', route: 'parents/gommettes-guitare', bouton: 'Voir où coller' },
       { texte: 'Jouez « L’escalier des trois cordes ».', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
       { texte: 'Il gratte les trois cordes fines d’un seul geste du pouce : c’est déjà un accord, le Mi mineur.', route: 'accords/mim/guitare', bouton: 'Voir le Mi mineur' },
     ],
@@ -83,7 +83,7 @@ export const SEANCES: readonly Seance[] = [
     titre: 'La ronde magique',
     materiel: 'Le clavier. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
     etapes: [
-      { texte: 'Écoutez la ronde : quatre accords qui tournent, rouge, bleu, violet, vert.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+      { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],

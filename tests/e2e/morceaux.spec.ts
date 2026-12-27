@@ -399,6 +399,35 @@ test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher,
   await expect(manche.locator('.fil.en-avant')).toHaveCount(1)
 })
 
+test('sur un piano-jouet appris : « Coucou ! » se joue avec ses touches telles qu’elles sonnent (lot 11)', async ({ page }) => {
+  // Le jouet : la touche Sol sonne 68,2 (presque Sol♯), la touche Mi 64,7 (presque Fa).
+  const jouees = [68.2, 64.7, 68.2, 64.7, 68.2, 68.2, 64.7]
+  await fauxMicro(page, jouees.map((midi, i) => ({ midi, debut: 0.5 + i * 1.1, duree: 0.6 })))
+  await page.goto('./')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.goto('./#/morceaux/coucou')
+  await expect(page.getByTestId('clavier-appris')).toContainText('appris tel qu\'il est')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByTestId('bravo')).toContainText('Bravo !', { timeout: 20_000 })
+})
+
+test('sans clavier appris, les sons du piano-jouet ne font pas avancer « Coucou ! »', async ({ page }) => {
+  await fauxMicro(page, [68.2, 64.7, 68.2].map((midi, i) => ({ midi, debut: 0.5 + i * 1.1, duree: 0.6 })))
+  await page.goto('./#/morceaux/coucou')
+  await expect(page.getByTestId('clavier-appris')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect(page.getByTestId('entendu')).toContainText('j’entends Fa', { timeout: 8000 })
+  await expect(active(page)).toHaveAccessibleName('Sol, bleu')
+  // Le parent n'est pas laissé devant un écran muet : le contrôle du clavier est à un geste (revue de Tonton Marc).
+  await expect(page.getByTestId('vers-controle').getByRole('link', { name: 'contrôlez-le en une minute' })).toHaveAttribute('href', '#/piano/controle')
+  // Au micro, le clavier dessiné est une image : les touches qui ne sont pas à jouer sont estompées (revue du lot 8).
+  const opacites = await page.locator('.clavier .touche.blanche').evaluateAll((ts) => ts.map((t) => [t.classList.contains('en-avant'), getComputedStyle(t).opacity]))
+  expect(opacites.filter(([vif]) => vif)).toEqual([[true, '1']])
+  expect(opacites.filter(([vif]) => !vif).every(([, o]) => o === '0.45')).toBe(true)
+  await page.getByRole('button', { name: 'Revenir à l\'instrument à l\'écran' }).click()
+  expect(await page.locator('.clavier .touche.blanche').first().evaluate((t) => getComputedStyle(t).opacity)).toBe('1')
+})
+
 // —— Lot 9b ——
 
 test('un doigt posé pendant « Écouter » arrête la démonstration et joue : jamais un toucher sans réponse (revue globale, P5)', async ({ page }) => {
@@ -513,4 +542,13 @@ test('à la guitare, pendant « Écouter », un doigt sur une corde fine arrête
   await expect(page.locator('.fil.en-avant')).toHaveAttribute('data-rappel', '1')
   await page.locator('.fil.en-avant').click()
   await expect(page.locator('[data-rappel]')).toHaveCount(0)
+})
+
+test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérification des tests du lot 11)', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/petit-train')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  const opacites = await page.locator('.manche .fil').evaluateAll((fs) => fs.map((f) => [f.classList.contains('en-avant'), getComputedStyle(f).opacity]))
+  expect(opacites.filter(([vif]) => vif)).toEqual([[true, '1']])
+  expect(opacites.filter(([vif]) => !vif).map(([, o]) => o)).toEqual(['0.45', '0.45', '0.45', '0.45', '0.45'])
 })

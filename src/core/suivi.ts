@@ -22,7 +22,19 @@ export class Suivi {
      * note. Faux au clavier : n'importe quel Do fait l'affaire.
      */
     private readonly octaveExacte = false,
+    /**
+     * Un instrument appris tel qu'il est : rend la touche que ce son désigne
+     * (le rang de sa note), ou null s'il ne ressemble à aucune. Sans lui, on
+     * se fie à la note juste la plus proche.
+     */
+    private readonly reconnaitre?: (hz: number) => number | null,
   ) {}
+
+  private entendu(hz: number | null): number | null {
+    if (hz === null) return null
+    if (this.reconnaitre) return this.reconnaitre(hz)
+    return this.cle(Math.round(midiDe(hz, this.la)))
+  }
 
   private cle(midi: number): number {
     return this.octaveExacte ? Math.round(midi) : rang(midi)
@@ -53,7 +65,13 @@ export class Suivi {
   entendre(hz: number | null, volume: number): boolean {
     if (this.fini) return false
     const attendue = this.cle(this.notes[this.position]!)
-    const entendue = hz === null ? null : this.cle(Math.round(midiDe(hz, this.la)))
+    const entendue = this.entendu(hz)
+    // Sur un clavier appris, un son qui ne ressemble à aucune touche n'est pas un silence : une
+    // note tenue qui vacille ne doit pas se revalider toute seule (relecture adverse du lot 11).
+    if (hz !== null && entendue === null) {
+      if (!this.arme) this.volumeBas = Math.min(this.volumeBas, volume)
+      return false
+    }
 
     if (!this.arme) {
       this.volumeBas = Math.min(this.volumeBas, volume)

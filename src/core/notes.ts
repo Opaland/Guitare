@@ -64,8 +64,12 @@ export function noteLaPlusProche(hz: number, la = LA_REFERENCE): NoteEntendue {
 
 /**
  * Une couleur par note, la même sur les gommettes, à l'écran et sur le manche.
- * Les sept couleurs d'un paquet de gommettes ordinaire, dans l'ordre de
- * l'arc-en-ciel : l'enfant qui ne lit pas suit la couleur.
+ *
+ * Par défaut, les sept couleurs d'un paquet de gommettes ordinaire, dans
+ * l'ordre de l'arc-en-ciel. Mais un piano-jouet porte souvent ses propres
+ * pastilles : le parent peut alors dire à l'application quelle couleur est
+ * au-dessus de quelle touche (`attribuer`), et tout l'écran suit. Les
+ * couleurs possibles sont celles de la PALETTE, définies ici une seule fois.
  */
 export interface Couleur {
   nom: string
@@ -77,22 +81,79 @@ export interface Couleur {
 const SOMBRE = '#2b2140'
 const CLAIR = '#ffffff'
 
-export const COULEURS: Readonly<Record<'Do' | 'Ré' | 'Mi' | 'Fa' | 'Sol' | 'La' | 'Si', Couleur>> = {
-  Do: { nom: 'rouge', fond: '#d32f2f', texte: CLAIR },
-  Ré: { nom: 'orange', fond: '#fb8c00', texte: SOMBRE },
-  Mi: { nom: 'jaune', fond: '#fdd835', texte: SOMBRE },
-  Fa: { nom: 'vert', fond: '#2e7d32', texte: CLAIR },
-  Sol: { nom: 'bleu', fond: '#1565c0', texte: CLAIR },
-  La: { nom: 'violet', fond: '#7b1fa2', texte: CLAIR },
-  Si: { nom: 'rose', fond: '#f48fb1', texte: SOMBRE },
+export const PALETTE = {
+  rouge: { nom: 'rouge', fond: '#d32f2f', texte: CLAIR },
+  orange: { nom: 'orange', fond: '#fb8c00', texte: SOMBRE },
+  jaune: { nom: 'jaune', fond: '#fdd835', texte: SOMBRE },
+  vert: { nom: 'vert', fond: '#2e7d32', texte: CLAIR },
+  'bleu-clair': { nom: 'bleu clair', fond: '#4fc3f7', texte: SOMBRE },
+  bleu: { nom: 'bleu', fond: '#1565c0', texte: CLAIR },
+  violet: { nom: 'violet', fond: '#7b1fa2', texte: CLAIR },
+  rose: { nom: 'rose', fond: '#f48fb1', texte: SOMBRE },
+  marron: { nom: 'marron', fond: '#6d4c41', texte: CLAIR },
+  gris: { nom: 'gris', fond: '#bdbdbd', texte: SOMBRE },
+} as const satisfies Record<string, Couleur>
+
+export type IdCouleur = keyof typeof PALETTE
+export const NOTES_BLANCHES = ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'] as const
+export type NoteBlanche = (typeof NOTES_BLANCHES)[number]
+export type Attribution = Readonly<Record<NoteBlanche, IdCouleur>>
+
+/** Les gommettes de l'application, quand l'instrument n'a pas ses propres couleurs. */
+export const ATTRIBUTION_PAR_DEFAUT: Attribution = { Do: 'rouge', Ré: 'orange', Mi: 'jaune', Fa: 'vert', Sol: 'bleu', La: 'violet', Si: 'rose' }
+
+/** Les couleurs par défaut, note par note. */
+export const COULEURS: Readonly<Record<NoteBlanche, Couleur>> = Object.fromEntries(NOTES_BLANCHES.map((n) => [n, PALETTE[ATTRIBUTION_PAR_DEFAUT[n]]])) as Record<NoteBlanche, Couleur>
+
+/** Sept notes, sept couleurs de la palette, toutes différentes. */
+export function attributionValide(a: unknown): a is Attribution {
+  if (typeof a !== 'object' || a === null) return false
+  const ids = NOTES_BLANCHES.map((n) => (a as Record<string, unknown>)[n])
+  return ids.every((id) => typeof id === 'string' && Object.hasOwn(PALETTE, id)) && new Set(ids).size === NOTES_BLANCHES.length
 }
 
-const GRIS: Couleur = { nom: 'gris', fond: '#6b6478', texte: CLAIR }
+let attribution: Attribution = ATTRIBUTION_PAR_DEFAUT
 
-/** La couleur d'une note ; les touches noires n'ont pas de gommette. */
+/** Fixe les couleurs de tout l'écran ; une attribution abîmée ramène celles par défaut. */
+export function attribuer(a: unknown): Attribution {
+  // Sept notes, pas une de plus : une clé en trop ne colore pas une touche noire.
+  attribution = attributionValide(a) ? (Object.fromEntries(NOTES_BLANCHES.map((n) => [n, a[n]])) as Attribution) : ATTRIBUTION_PAR_DEFAUT
+  return attribution
+}
+
+export function attributionCourante(): Attribution {
+  return attribution
+}
+
+export function estParDefaut(a: Attribution): boolean {
+  return NOTES_BLANCHES.every((n) => a[n] === ATTRIBUTION_PAR_DEFAUT[n])
+}
+
+/**
+ * Donne une couleur à une note. Si une autre note la portait, elles échangent :
+ * il reste toujours sept couleurs différentes.
+ */
+export function echanger(a: Attribution, note: NoteBlanche, id: IdCouleur): Attribution {
+  const autre = NOTES_BLANCHES.find((n) => a[n] === id)
+  return { ...a, ...(autre ? { [autre]: a[note] } : {}), [note]: id }
+}
+
+/** Les touches noires n'ont pas de gommette. */
+const SANS_GOMMETTE: Couleur = { nom: 'touche noire', fond: '#6b6478', texte: CLAIR }
+
+/** La couleur d'une note, d'après l'attribution en cours. */
 export function couleur(midi: number): Couleur {
   const n = nom(midi)
-  return n in COULEURS ? COULEURS[n as keyof typeof COULEURS] : GRIS
+  return Object.hasOwn(attribution, n) ? PALETTE[attribution[n as NoteBlanche]] : SANS_GOMMETTE
+}
+
+/**
+ * Écrit les couleurs dans une phrase : « {Sol}, {Mi} » devient « bleu, jaune »
+ * — ou les couleurs du piano de la famille. Aucun texte ne nomme une couleur
+ * en dur (tenu par un test).
+ */
+export function direCouleurs(texte: string): string {
+  return texte.replace(/\{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => PALETTE[attribution[n]].nom)
 }
 
 /**
@@ -107,7 +168,7 @@ export interface Signe {
   trace: string
 }
 
-export const SIGNES: Readonly<Record<keyof typeof COULEURS, Signe>> = {
+export const SIGNES: Readonly<Record<NoteBlanche, Signe>> = {
   Do: { nom: 'rond', trace: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z' },
   Ré: { nom: 'triangle', trace: 'M12 3.5L21.5 20h-19z' },
   Mi: { nom: 'carré', trace: 'M4.5 4.5h15v15h-15z' },
@@ -120,5 +181,5 @@ export const SIGNES: Readonly<Record<keyof typeof COULEURS, Signe>> = {
 /** Le signe d'une note ; les touches noires n'en ont pas. */
 export function signe(midi: number): Signe | null {
   const n = nom(midi)
-  return n in SIGNES ? SIGNES[n as keyof typeof SIGNES] : null
+  return n in SIGNES ? SIGNES[n as NoteBlanche] : null
 }

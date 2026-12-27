@@ -200,6 +200,60 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
 })
 
+test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, le clavier et les phrases les prennent (lot 11)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents/gommettes')
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  // Le piano-jouet : Sol bleu clair, La rose, Si violet.
+  await page.getByRole('button', { name: 'Sol en bleu clair' }).click()
+  await page.getByRole('button', { name: 'La en rose' }).click()
+  await expect(page.getByRole('button', { name: 'La en rose' })).toHaveAttribute('aria-pressed', 'true')
+  // Le rose était au Si : les deux ont échangé, jamais deux notes de la même couleur.
+  await expect(page.getByRole('button', { name: 'Si en violet' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('list', { name: 'Une couleur par note' })).toContainText('bleu clair')
+  for (const b of await page.locator('.echantillon').all()) {
+    const boite = (await b.boundingBox())!
+    expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(48)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  // Après rechargement, tout suit : le morceau, ses touches, sa phrase pour le parent.
+  await page.goto('./#/morceaux/coucou')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sol, bleu clair' })).toBeVisible()
+  await expect(page.getByText('Deux touches seulement : bleu clair, jaune.')).toBeVisible()
+  await page.goto('./#/parents')
+  await page.getByRole('button', { name: /Ouvrir la séance 2,/ }).click()
+  await expect(page.getByTestId('seance-du-jour')).toContainText('rouge, orange, jaune, vert, bleu clair, rose, violet')
+
+  // Et on peut revenir aux gommettes de l'application.
+  await page.goto('./#/parents/gommettes')
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await page.getByRole('button', { name: 'Revenir aux couleurs de l\'application' }).click()
+  await expect(page.getByRole('button', { name: 'Sol en bleu', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  expect(await page.evaluate(() => localStorage.getItem('doremi.couleurs'))).toBeNull()
+})
+
+test('changer une couleur change tout de suite les phrases de la séance, sur la même page (relecture adverse du lot 11)', async ({ page }) => {
+  await page.goto('./#/parents')
+  const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
+  await expect(seance).toContainText('bleu')
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await page.getByRole('button', { name: 'Sol en marron' }).click()
+  await expect(seance).toContainText('marron')
+  await expect(seance).not.toContainText('bleu')
+})
+
+for (const largeur of [320, 360]) {
+  test(`texte agrandi à 200 % (${largeur} px) : sur le clavier d’un morceau, le nom reste dans sa gommette (revue du lot 8, Mamie Odile)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 640 })
+    await page.goto('./#/morceaux/coucou')
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+    for (const g of await page.locator('.clavier .gommette').all()) {
+      expect(await g.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight))).toBeLessThanOrEqual(0)
+    }
+  })
+}
 // —— Lot 9 : textes ——
 
 test('conseils : chanter d’abord, et retirer les gommettes peu à peu (étude, E4 à E12)', async ({ page }) => {
@@ -250,7 +304,7 @@ test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue
   await page.reload()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 3 sur 8')
-  await expect(seance).toContainText('deux gommettes jaunes : sur l’une, dessinez deux oreilles')
+  await expect(seance).toContainText('deux gommettes de couleur jaune : sur l’une, dessinez deux oreilles')
   // « Voir où coller » arrive sur le chevalet de la guitare, pas sur les sept couleurs du clavier.
   await page.setViewportSize({ width: 360, height: 640 })
   await seance.getByRole('link', { name: 'Voir où coller' }).click()

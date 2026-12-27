@@ -89,7 +89,7 @@ describe('verdict sur une corde', () => {
     const v = jugerCorde(frequence(45), corde(6))
     expect(v.titre).toBe('Stop !')
     expect(v.entendue?.numero).toBe(5)
-    expect(v.geste).toMatch(/^Vérifiez d'abord que vous pincez bien la corde 6, la plus grosse/)
+    expect(v.geste).toMatch(/^Vérifiez d'abord que vous pincez bien la corde 6/)
     expect(v.geste.indexOf('Vérifiez')).toBeLessThan(v.geste.indexOf('détendez'))
     // Sans corde voisine à soupçonner, on ne fait pas douter : on détend tout de suite.
     expect(jugerCorde(frequence(42), corde(6)).geste).toMatch(/^Cette corde est beaucoup trop tendue/)
@@ -113,19 +113,43 @@ describe('verdict sur une corde', () => {
     expect(jugerCorde(frequence(44.6), corde(5)).geste).not.toMatch(/demi-ton/)
   })
 
-  it('pile une octave trop haut : « Stop ! » reste, mais le geste dit d’abord comment vérifier que ce n’est pas le micro (issue 21)', () => {
-    for (const c of CORDES) {
+  it('corde grave pile une octave trop haut : « Stop ! » reste, le danger d’abord, puis de quoi vérifier que ce n’est pas le micro (issue 21)', () => {
+    for (const c of CORDES.filter((x) => x.numero >= 4)) {
       for (const ecart of [11.05, 11.5, 12, 12.4, 12.95]) {
         const v = jugerCorde(frequence(c.midi + ecart), c)
         const cas = `corde ${c.numero} +${ecart}`
         expect(v.etat, cas).toBe('danger')
         expect(v.titre, cas).toBe('Stop !')
-        expect(v.geste, cas).toMatch(/^Ne tendez plus\..*une octave trop haut.*micro.*pincez plus doucement.*détendez-la tout de suite/)
-        expect(v.entendue, cas).toBeUndefined()
+        expect(v.geste, cas).toMatch(/^Ne tendez plus\. Touchez la corde \d : si elle est bien plus dure que celle d'à côté, détendez-la tout de suite/)
+        expect(v.geste, cas).toMatch(/Si elle est souple comme les autres, c'est le micro.*une octave trop haut.*Si l'écran le redit, ne tournez plus rien\.$/)
+        // Court : il tient sur un petit écran (revue du lot 8, C2).
+        expect(v.geste.length, cas).toBeLessThanOrEqual(330)
       }
       // Juste à côté (dix demi-tons, quatorze), c'est le « Stop ! » ordinaire.
       for (const ecart of [10.9, 13.1]) expect(jugerCorde(frequence(c.midi + ecart), c).geste, `corde ${c.numero} +${ecart}`).not.toMatch(/octave/)
     }
+  })
+
+  it('cordes fines une octave trop haut : aucun doute sur le micro, on détend (revue du lot 8, Gaspard)', () => {
+    for (const c of CORDES.filter((x) => x.numero <= 3)) {
+      const v = jugerCorde(frequence(c.midi + 12), c)
+      expect(v.titre, `corde ${c.numero}`).toBe('Stop !')
+      expect(v.geste, `corde ${c.numero}`).not.toMatch(/micro|octave/)
+      expect(v.geste, `corde ${c.numero}`).toMatch(/[Dd]étendez-la tout de suite/)
+    }
+  })
+
+  it('corde 6 choisie, Ré pincé un peu haut (+11 demi-tons) : l’autre corde passe avant le doute sur le micro', () => {
+    const v = jugerCorde(frequence(51), corde(6))
+    expect(v.entendue?.numero).toBe(4)
+    expect(v.geste).not.toMatch(/octave/)
+  })
+
+  it('« Stop ! » avec une autre corde entendue : le geste dit « si c’est bien la corde N », jamais « sinon » (revue du lot 8, C1)', () => {
+    const v = jugerCorde(frequence(45), corde(6))
+    expect(v.titre).toBe('Stop !')
+    expect(v.geste).toMatch(/^Vérifiez d'abord que vous pincez bien la corde 6.*j'entends la 5\. Si c'est bien la 6, détendez-la tout de suite, doucement : elle peut casser\.$/)
+    expect(v.geste).not.toMatch(/Sinon/)
   })
 
   it('une corde montée une octave trop haut est un danger, pas une note juste', () => {

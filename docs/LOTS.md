@@ -21,7 +21,8 @@ suivant ; le reste est noté ici.
 | 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 ; revue : `docs/revues/lot-9c.md`. Couleur des ronds d'accord : tranchée, le rond plein prend la couleur de la note qu'il fait sonner (pas celle de la gommette de la corde) | livré |
 | 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Restent les crochets et permissions de `.claude/settings.json` (issue #41), à décider par Cédric | livré en partie |
 | 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
-| 11 | **Mes instruments** : l'application apprend le clavier et la guitare tels qu'ils sont — couleurs du piano au choix, note réelle de chaque corde, fiche de mesures à copier (issue #45) | à faire |
+| 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
+| 11 bis | **Ma guitare telle qu'elle est** : note réelle de chaque corde, guitare-jouet reconnue comme telle, jamais de « tendez » sur une corde inconnue — attend les mesures de la vraie guitare (issue #45) | à faire |
 | 12 | **Jouer sans instrument juste** : jeu libre à l'écran, jeux d'oreille | à faire |
 | 13 | Davantage de morceaux, chaque mélodie vérifiée sur une source | à faire |
 | 14 | Nouvelles personas et seconde revue de l'application entière | à faire |
@@ -55,6 +56,10 @@ L'ordre joué : 7, 8, 11, 12, puis 9, 10, 13, 14 selon le temps.
 
 Dettes notées au fil des lots :
 
+- Lot 11, vérification des tests : aucun test ne regarde que la partition
+  elle-même prend les couleurs choisies (les touches et les phrases, oui), ni
+  que la fiche de mesures ne part pas sur le réseau ; `PART_DU_CHEMIN` et
+  `PAS_MAX` ne sont pas tenus à leur valeur exacte.
 - Lot 7 : le bouton « C'est la corde N que je pince » peut faire valider une
   corde réellement montée jusqu'à la note de sa voisine (relecture adverse) ;
   le titre « Stop ! » et « Vérifiez d'abord » restent devant. À revoir avec
@@ -71,8 +76,28 @@ Dettes notées au fil des lots :
   donc celui du lot 7, et l'octave est traitée au verdict : « Stop ! » reste,
   le geste fait d'abord vérifier que ce n'est pas le micro. Corriger
   l'écoute elle-même demande la vraie guitare (#43) : 8192 échantillons,
-  filtre passe-haut (étude, G2). Les gommettes à 200 % sur 360 px ne sont pas
-  vérifiées (signe + nom dans 34 px).
+  filtre passe-haut (étude, G2). Revue du lot 8 (`docs/revues/lot-8.md`) :
+  bloquant et gênants corrigés au lot 11 ; restent notés le bouton « C'est la
+  corde N » sous l'écran quand le bandeau « accordée sur votre clavier » est
+  affiché, « Écouter » sous l'écran au micro (#50), la ronde sans signes, les
+  accords qui défilent de côté à 200 % (#34).
+- Lot 11 : une seule couleur par note, à toutes les octaves — si le Do aigu
+  du piano porte une autre pastille que le Do grave, l'écran le montre de la
+  couleur du premier (dit dans le coin des parents). Un clavier appris n'est
+  reconnu qu'au micro : « Écouter » et les touches à l'écran jouent les notes
+  justes, pas les sons du jouet. La tolérance (40 centièmes autour de chaque
+  touche apprise) n'est prouvée que sur des sons de synthèse (#43). « Copier
+  les mesures » n'a pas de parcours (le presse-papiers n'est pas ouvert au
+  banc) ; la fiche affichée, elle, est tenue. Relecture adverse : deux
+  touches à moins d'un quart de ton l'une de l'autre ne s'apprennent pas
+  (dit à l'écran) ; un clavier parti du Ré, ou sept touches chromatiques,
+  s'apprennent si le parent confirme sept fois la mauvaise touche ; un
+  clavier électronique appris en « Transpose » puis remis à zéro sans
+  recontrôle est reconnu de travers (seule la ligne « j'entends la touche… »
+  le montre) ; « Tout remettre à zéro » garde couleurs et clavier appris (ce
+  sont des réglages de l'instrument, pas des progrès) ; les accords de
+  genre (« une gommette gris ») ne sont pas faits ; les couleurs choisies sur
+  l'écran des accords et le manche n'ont pas de parcours.
 
 ## Décisions prises au lancement (26/12/2026, réponses de Cédric)
 

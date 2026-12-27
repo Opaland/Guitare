@@ -4,7 +4,8 @@ import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSean
 import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { dateEnFrancais, lireJournal } from '../core/journal'
-import { COULEURS } from '../core/notes'
+import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
+import { ecrireCouleurs } from '../core/reglages'
 import { effacerEtoiles } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, SEANCES } from '../core/seances'
 import { lien } from '../route'
@@ -12,7 +13,13 @@ import { lien } from '../route'
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 const JOURNAL = lireJournal(journalBrut)
 
-export function Gommettes({ depuisLaSeance = false }: { depuisLaSeance?: boolean }) {
+export function Gommettes({ depuisLaSeance = false, onChange }: { depuisLaSeance?: boolean; onChange?: () => void }) {
+  const [couleurs, setCouleurs] = useState(attributionCourante)
+  const choisir = (a: typeof couleurs) => {
+    ecrireCouleurs(a)
+    setCouleurs(attribuer(a))
+    onChange?.()
+  }
   return (
     <section className="carte" aria-labelledby="t-gommettes">
       <h2 id="t-gommettes">Les gommettes</h2>
@@ -21,16 +28,53 @@ export function Gommettes({ depuisLaSeance = false }: { depuisLaSeance?: boolean
         avec ces sept couleurs. L'application utilise partout les mêmes.
       </p>
       <ul className="gamme" aria-label="Une couleur par note">
-        {GAMME.map((m) => (
+        {GAMME.map((m, i) => (
           <li key={m}>
             <Pastille midi={m} taille={44} />
-            <small>{Object.values(COULEURS)[GAMME.indexOf(m)]!.nom}</small>
+            <small>{PALETTE[couleurs[NOTES_BLANCHES[i]!]].nom}</small>
           </li>
         ))}
       </ul>
+      <details className="mes-couleurs">
+        <summary>Mon piano a déjà ses couleurs</summary>
+        <p>
+          Beaucoup de petits pianos portent déjà une pastille de couleur au-dessus de chaque touche. Inutile de coller par-dessus : dites
+          ici quelle couleur est au-dessus de quelle touche, et toute l'application prendra les couleurs de votre piano. Deux notes ne
+          peuvent pas porter la même couleur : si vous en donnez une déjà prise, les deux notes échangent.
+        </p>
+        {NOTES_BLANCHES.map((n) => (
+          <fieldset key={n} className="choix-couleur">
+            <legend>
+              {n} : <strong>{PALETTE[couleurs[n]].nom}</strong>
+            </legend>
+            {(Object.keys(PALETTE) as IdCouleur[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="echantillon"
+                aria-pressed={couleurs[n] === id}
+                aria-label={`${n} en ${PALETTE[id].nom}`}
+                style={{ background: PALETTE[id].fond, color: PALETTE[id].texte }}
+                onClick={() => choisir(echanger(couleurs, n, id))}
+              >
+                {couleurs[n] === id ? '✓' : ''}
+              </button>
+            ))}
+          </fieldset>
+        ))}
+        {!estParDefaut(couleurs) && (
+          <button type="button" className="bouton secondaire" onClick={() => choisir(ATTRIBUTION_PAR_DEFAUT)}>
+            Revenir aux couleurs de l'application
+          </button>
+        )}
+        <p className="discret">
+          Si le dernier Do de votre piano, tout à droite, a une autre couleur que le premier, l'application le montre quand même de la
+          couleur du premier : dites à votre enfant que ce sont « les deux Do ».
+        </p>
+      </details>
       <p className="discret">
-        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même partout dans l'application. Si votre
-        enfant confond des couleurs — le rouge et le vert, le bleu et le violet —, dessinez le signe au feutre sur chaque gommette.
+        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Si votre
+        enfant confond des couleurs proches, dessinez le signe au feutre sur chaque gommette.
       </p>
       <p className="discret">
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
@@ -39,8 +83,9 @@ export function Gommettes({ depuisLaSeance = false }: { depuisLaSeance?: boolean
       <h3 id="t-gommettes-guitare">Sur la guitare</h3>
       <p>
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
-        chacune en face de sa corde : <strong>bleu</strong> pour la 3e corde en partant de la plus fine (Sol), <strong>rose</strong> pour la 2e
-        (Si), <strong>jaune</strong> pour la plus fine (Mi). La plus grosse corde est un Mi aussi : une gommette jaune sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
+        chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
+        <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
+        grosse corde est un Mi aussi : une gommette {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran.
       </p>
       {depuisLaSeance && (
         <div className="boutons">
@@ -153,14 +198,14 @@ function Seances() {
           {montree.titre}
         </h2>
         <p>
-          <strong>Il vous faut :</strong> {montree.materiel}
+          <strong>Il vous faut :</strong> {direCouleurs(montree.materiel)}
         </p>
         <ol className="etapes-seance">
           {montree.etapes.map((e) => (
             // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
             // pas de lien « Revenir à la séance » vers la page où l'on est déjà (revue globale, S4).
             <li key={e.texte}>
-              <span>{e.texte}</span>
+              <span>{direCouleurs(e.texte)}</span>
               {e.route && (
                 <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => document.getElementById(`t-${e.route!.split('/')[1]}`)?.scrollIntoView() : partirEnSeance}>
                   {e.bouton}
@@ -264,6 +309,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
 
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
+  const [, setTeinte] = useState(0)
   useEffect(finDeSeance, [])
   useEffect(() => {
     if (ancre) document.getElementById(`t-${ancre}`)?.scrollIntoView()
@@ -271,7 +317,8 @@ export function Parents({ ancre }: { ancre?: string }) {
   return (
     <Page titre="Coin des parents" retourSeance={false}>
       <Seances key={generation} />
-      <Gommettes depuisLaSeance={ancre?.startsWith('gommettes') ?? false} />
+      {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
+      <Gommettes depuisLaSeance={ancre?.startsWith('gommettes') ?? false} onChange={() => setTeinte((t) => t + 1)} />
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
       <section className="carte" aria-labelledby="t-neuf">
         <h2 id="t-neuf">Quoi de neuf ?</h2>

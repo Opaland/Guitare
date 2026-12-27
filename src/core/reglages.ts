@@ -1,4 +1,5 @@
-import { LA_REFERENCE } from './notes'
+import { profilValide, type ProfilClavier } from './instruments'
+import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
 const CLE_LA = 'doremi.la'
@@ -32,4 +33,46 @@ export function ecrireLa(hz: number, stockage: Pick<Storage, 'setItem' | 'remove
 /** Le La d'un clavier décalé de tant de centièmes par rapport à 440 Hz. */
 export function laDecale(cents: number): number {
   return LA_REFERENCE * 2 ** (cents / 1200)
+}
+
+const CLE_COULEURS = 'doremi.couleurs'
+
+/** Les couleurs que la famille a choisies (celles du piano) ; par défaut, les gommettes de l'application. */
+export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Attribution {
+  try {
+    const brut: unknown = JSON.parse(stockage?.getItem(CLE_COULEURS) ?? 'null')
+    return attributionValide(brut) ? brut : ATTRIBUTION_PAR_DEFAUT
+  } catch {
+    return ATTRIBUTION_PAR_DEFAUT
+  }
+}
+
+export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+  try {
+    if (estParDefaut(a)) stockage?.removeItem(CLE_COULEURS)
+    else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
+  } catch {
+    /* navigation privée : les couleurs ne tiennent que le temps de la page */
+  }
+}
+
+const CLE_CLAVIER = 'doremi.clavier'
+
+/** Le clavier appris tel qu'il est (au contrôle), ou null : un clavier juste n'en a pas besoin. */
+export function lireClavier(stockage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): ProfilClavier | null {
+  try {
+    const brut: unknown = JSON.parse(stockage?.getItem(CLE_CLAVIER) ?? 'null')
+    return profilValide(brut) ? { hz: brut.hz.map(Number) } : null
+  } catch {
+    return null
+  }
+}
+
+export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+  try {
+    if (profil === null) stockage?.removeItem(CLE_CLAVIER)
+    else stockage?.setItem(CLE_CLAVIER, JSON.stringify({ hz: profil.hz.map((f) => Math.round(f * 100) / 100) }))
+  } catch {
+    /* navigation privée : le clavier n'est pas gardé, les morceaux ne le reconnaîtront pas */
+  }
 }
