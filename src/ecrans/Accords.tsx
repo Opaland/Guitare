@@ -29,9 +29,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const la = useMemo(lireLa, [])
   const [qui, setQui] = useState<Qui>('enfant')
   const [ronde, setRonde] = useState(false)
+  /** Dès la première ronde, le dessin reste devant les choix : rien ne saute sous le doigt quand elle s'arrête. */
+  const [dessinDevant, setDessinDevant] = useState(false)
   const [battement, setBattement] = useState(0)
   const minuteur = useRef<number | null>(null)
   const instrumentALEcran = useRef<HTMLDivElement>(null)
+  const accordsALEcran = useRef<HTMLDivElement>(null)
   const a = accord(choisi)
   const teinte = couleur(a.fondamentale)
 
@@ -46,7 +49,13 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   useEffect(() => arreter, [arreter])
   // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
   useEffect(() => {
-    if (ronde) instrumentALEcran.current?.scrollIntoView({ block: 'nearest' })
+    if (!ronde) return
+    const dessin = instrumentALEcran.current?.querySelector('.clavier, .diagramme')
+    const accords = accordsALEcran.current
+    if (!dessin || !accords) return
+    // Jamais au point de cacher les accords, quitte à remonter : « Stop » et l'accord en cours restent à l'écran.
+    const pas = Math.min(Math.max(dessin.getBoundingClientRect().bottom - window.innerHeight, 0), accords.getBoundingClientRect().top - 8)
+    if (pas !== 0) window.scrollBy(0, pas)
   }, [ronde])
 
   const sonner = (id: Accord['id']) => {
@@ -71,6 +80,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     battre()
     minuteur.current = window.setInterval(battre, TEMPS * 1000)
     setRonde(true)
+    setDessinDevant(true)
   }
 
   const choisir = (id: Accord['id']) => {
@@ -86,9 +96,16 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     <div key="choix" className="choix">
       <div className="onglets" role="group" aria-label="Instrument">
         {(['clavier', 'guitare'] as const).map((i) => (
-          <button key={i} className="onglet" aria-pressed={instrument === i} onClick={() => {
+          <button key={i} className="onglet" aria-pressed={instrument === i} onClick={(e) => {
             // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
-            if (i !== instrument) arreter()
+            if (i !== instrument) {
+              // Arrêter la ronde remet les onglets devant le dessin : la page suit, le bouton reste sous le doigt.
+              const bouton = e.currentTarget
+              const avant = bouton.getBoundingClientRect().top
+              arreter()
+              // Le dessin change de hauteur au-dessus des onglets : la page suit.
+              if (dessinDevant) window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
+            }
             setInstrument(i)
           }}>
             {i === 'clavier' ? 'Au clavier' : 'À la guitare'}
@@ -123,7 +140,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     <Page titre="Accords magiques">
       <section className="carte" aria-labelledby="t-ronde">
         <h2 id="t-ronde">La ronde magique</h2>
-        <div className="ronde-magique" role="group" aria-label="Les quatre accords magiques, dans l'ordre">
+        <div ref={accordsALEcran} className="ronde-magique" role="group" aria-label="Les quatre accords magiques, dans l'ordre">
           {TOUR.map((id) => {
             const x = accord(id)
             const c = couleur(x.fondamentale)
@@ -159,8 +176,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
       </section>
 
       {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
-          Pendant la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
-      {ronde ? [dessin, choix] : [choix, dessin]}
+          À partir de la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
+      {dessinDevant ? [dessin, choix] : [choix, dessin]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">

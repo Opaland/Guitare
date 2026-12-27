@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
+import { morceau } from '../../src/core/morceaux'
 
 /** Lot 26 : texte agrandi (Mamie Odile) et petit écran, ce que l'enfant doit toucher reste là. */
 
@@ -61,4 +62,46 @@ test('morceau de guitare au micro : si rien n’avance, le parent a une issue ve
   await expect(aide).toContainText("désaccordée, ou c'est un jouet")
   await aide.getByRole('link', { name: 'accordez-la' }).click()
   await expect(page).toHaveURL(/#\/guitare$/)
+})
+
+// Relecture du lot 26 : à la guitare ou téléphone couché, la page glissait jusqu'à cacher « Stop ».
+for (const [largeur, hauteur, taille, instrument] of [
+  [360, 640, 150, 'À la guitare'],
+  [360, 640, 200, 'À la guitare'],
+  [640, 360, 100, 'Au clavier'],
+  [640, 360, 100, 'À la guitare'],
+  [844, 390, 100, 'Au clavier'],
+] as const) {
+  test(`ronde ${instrument.toLowerCase()}, ${largeur} × ${hauteur} à ${taille} % : « Stop » et l’accord en cours restent à l’écran`, async ({ page }) => {
+    await ouvrir(page, 'accords', taille, largeur, hauteur)
+    await page.getByRole('button', { name: instrument }).click()
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    await expect(page.locator('.accord.choisi')).toBeInViewport({ ratio: 0.98 })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 0.98 })
+    if (instrument === 'Au clavier') await expect(page.locator('.clavier .touche.en-avant')).toBeInViewport({ ratio: 0.9 })
+    // À 200 %, les accords et « Stop » remplissent l'écran : le diagramme suit dessous.
+    else if (taille < 200) await expect(page.locator('.diagramme')).toBeInViewport({ ratio: 0.1 })
+  })
+}
+
+test('changer d’instrument pendant la ronde : le bouton touché reste sous le doigt', async ({ page }) => {
+  await ouvrir(page, 'accords', 150)
+  await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' })
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  const guitare = page.getByRole('button', { name: 'À la guitare' })
+  await guitare.scrollIntoViewIfNeeded()
+  const avant = (await guitare.boundingBox())!.y
+  await guitare.click()
+  await expect(guitare).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => Math.abs((await guitare.boundingBox())!.y - avant)).toBeLessThanOrEqual(2)
+})
+
+test('un morceau de guitare fini au micro ne dit plus que rien n’avance', async ({ page }) => {
+  const notes = morceau('grosse-voix-petite-voix')!.lignes.flat()
+  await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 0.6 + i * 1.1, duree: 0.6 })))
+  await page.goto('./#/morceaux/grosse-voix-petite-voix')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  await expect(page.getByTestId('vers-accordeur')).toBeVisible()
+  await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
