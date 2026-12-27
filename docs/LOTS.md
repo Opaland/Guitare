@@ -107,8 +107,8 @@ Tout ce qui était noté ici est devenu une issue :
   l'impose).
 - Dettes du lot 6 (vérification des tests, 26/12/2026) : la pose du faux micro
   sur le prototype n'est prouvée que par le job WebKit de la CI ; l'alerte
-  « rien n'arrive » n'a pas de parcours sur l'écran du piano ; un refus du
-  micro arrivé après qu'on a quitté l'écran n'a pas de test ; rien de tout
+  « rien n'arrive » sur l'écran du piano et le refus du micro arrivé après
+  qu'on a quitté l'écran ont leur parcours depuis le 27/12 ; rien de tout
   cela n'a été vu sur un vrai iPhone → #43.
 - PR Dependabot #1 et #2 : fusionnées le 26/12/2026.
 

@@ -323,3 +323,33 @@ test('clavier qui sonne plus bas : l’accordeur le dit dans ce sens', async ({ 
   await page.reload()
   await expect(page.getByText(/qui sonne un peu plus haut que la normale/)).toBeVisible()
 })
+
+test('piano : le contexte audio qui n’avance pas est dit là aussi, et le micro rendu (dette du lot 6)', async ({ page }) => {
+  await horlogeGelable(page, true)
+  await fauxMicro(page, [{ midi: 60 }])
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByRole('alert')).toContainText('Le micro est ouvert, mais rien n’arrive', { timeout: 8000 })
+  expect(await etatDuFauxMicro(page)).toBe('ended')
+})
+
+test('micro refusé après qu’on a quitté l’écran : le contexte audio est remis en pause (règle 5, dette du lot 6)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { pauses: number; refuse: boolean }
+    w.pauses = 0
+    w.refuse = false
+    const suspendre = AudioContext.prototype.suspend
+    AudioContext.prototype.suspend = function (this: AudioContext) {
+      w.pauses++
+      return suspendre.call(this)
+    }
+    MediaDevices.prototype.getUserMedia = () =>
+      new Promise((_, refuser) => setTimeout(() => ((w.refuse = true), refuser(new DOMException('refus', 'NotAllowedError'))), 1500))
+  })
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await page.waitForFunction(() => (window as unknown as { refuse: boolean }).refuse)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { pauses: number }).pauses)).toBeGreaterThan(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
