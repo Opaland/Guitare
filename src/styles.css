@@ -137,7 +137,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.noire.en-avant { background: var(--encre); box-shadow: inset 0 0 0 3px #fff; }
 button.touche:active { filter: brightness(0.9); }
 .touche.traversee { pointer-events: none; }
-.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 0.66rem; line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: min(0.66rem, 3.4vw); line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
 /* —— Piano —— */
 .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -201,7 +201,7 @@ button.touche:active { filter: brightness(0.9); }
 .oreille .entendu { grid-column: 1 / -1; }
 
 /* —— Accords —— */
-.ronde-magique { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ronde-magique { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 6px; }
 .accord { min-height: 76px; border-radius: 18px; border: 3px solid transparent; font-weight: 900; font-size: 1.15rem; box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.14); padding: 0 2px; }
 .accord.choisi { border-color: var(--encre); transform: translateY(-4px); box-shadow: 0 4px 0 var(--encre), inset 0 -5px 0 rgb(0 0 0 / 0.14); }
 .accord.bonus { border-style: dashed; border-color: rgb(43 33 64 / 0.5); }
@@ -273,3 +273,24 @@ button.onglet { font-weight: 700; }
   .page:has(> .partition) > .bravo h2 { font-size: 1.6rem; }
 }
 @media (orientation: landscape) and (max-height: 500px) { .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 60px; padding-block: 8px; } }
+/* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
+:where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
+.liste-morceaux > * { min-width: 0; overflow-wrap: anywhere; }
+.entete h1 { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.apercu { flex-wrap: wrap; }
+.liste-morceaux { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+/* « Stop ! » clignote trois fois en entrant (revue globale, G1). */
+.verdict.danger { animation: alerte 0.4s ease-in-out 3; }
+/* Le bord clignote, pas le fond : le titre et le geste restent lisibles pendant l'alerte. */
+@keyframes alerte { 50% { box-shadow: 0 0 0 8px var(--danger); } }
+/* Accords : les deux choix sur une seule rangée, pour que les touches restent à l'écran dessous. */
+.choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.choix .onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.choix .onglet { padding: 6px 2px; font-size: 0.9rem; line-height: 1.15; min-width: 0; }
+/* Écran bas : le dessin d'accord rétrécit pour que les doigts restent visibles (revue du lot 9c). */
+@media (max-height: 700px) { .diagramme { width: min(100%, 200px); } }
+/* Police large et texte agrandi : un mot trop long se coupe plutôt que de pousser la page. */
+body { overflow-wrap: anywhere; }
+.bravo .bouton.grand { overflow-wrap: normal; }
+.onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.onglet { min-width: 0; }

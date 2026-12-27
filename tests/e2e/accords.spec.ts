@@ -49,7 +49,7 @@ test('accords : tout tient et tout se touche sur un téléphone de 360 px', asyn
     expect(b.width).toBeGreaterThanOrEqual(48)
     expect(b.height).toBeGreaterThanOrEqual(64)
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 // —— Revue de personas du lot 4 ——
@@ -68,7 +68,7 @@ test('sur un petit téléphone (360 × 640), les touches de l’accord sont à l
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   const derniere = (await touches.nth(6).boundingBox())!
   expect(derniere.y + derniere.height).toBeLessThanOrEqual(640)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('le Fa est dessiné avec son barré : un seul doigt couché sur deux cordes', async ({ page }) => {

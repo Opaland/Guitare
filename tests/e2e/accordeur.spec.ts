@@ -241,7 +241,7 @@ test('sur un petit téléphone (360 px), les six cordes font encore 48 px de lar
   await ouvrir(page, [])
   const cordes = page.getByRole('group', { name: /six cordes/ }).getByRole('button')
   for (let i = 0; i < 6; i++) expect((await cordes.nth(i).boundingBox())!.width).toBeGreaterThanOrEqual(48)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('micro refusé : l’aide vaut aussi pour l’application installée (sans barre d’adresse)', async ({ page }) => {

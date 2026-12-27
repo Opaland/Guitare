@@ -171,7 +171,7 @@ for (const largeur of [360, 320]) {
     await page.setViewportSize({ width: largeur, height: 640 })
     await page.goto('./')
     await page.addStyleTag({ content: 'html { font-size: 200%; }' })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     for (const tuile of await page.locator('.tuile').all()) {
       expect(await tuile.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeLessThanOrEqual(0)
     }

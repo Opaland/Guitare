@@ -7,6 +7,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
 import { bilan, justesse, lire, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
+import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireLa, laDecale, laValide } from '../core/reglages'
 import { lien } from '../route'
 
@@ -57,8 +58,9 @@ function Controle({ hz }: { hz: number | null }) {
   const [mesures, setMesures] = useState<Mesure[]>([])
   const [doute, setDoute] = useState<number | null>(null)
   const [accordeSur, setAccordeSur] = useState<number | null>(null)
-  const depuis = useRef<number | null>(null)
-  const attendSilence = useRef(false)
+  const tenue = useRef<Tenue | null>(null)
+  // La touche qu'on vient de compter : on attend qu'elle se taise, ou qu'une autre sonne.
+  const attendSilence = useRef<number | null>(null)
 
   const etape = mesures.length
   const fini = etape >= TOUCHES_BLANCHES.length
@@ -67,18 +69,19 @@ function Controle({ hz }: { hz: number | null }) {
   useEffect(() => {
     if (demandee === null) return
     if (hz === null) {
-      attendSilence.current = false
-      depuis.current = null
+      attendSilence.current = null
+      tenue.current = null
       return
     }
-    if (attendSilence.current) return
-    depuis.current ??= performance.now()
-    if (performance.now() - depuis.current < TENUE) return
+    attendSilence.current = toucheEncoreTenue(attendSilence.current, hz)
+    if (attendSilence.current !== null) return
+    tenue.current = tenir(tenue.current, hz, performance.now())
+    if (performance.now() - tenue.current.depuis < TENUE) return
     if (lire({ demandee, hz }).demiTons === 0) {
       setMesures((m) => [...m, { demandee, hz }])
       setDoute(null)
-      attendSilence.current = true
-      depuis.current = null
+      attendSilence.current = rang(noteLaPlusProche(hz).midi)
+      tenue.current = null
       navigator.vibrate?.(60)
     } else {
       setDoute(hz)
@@ -89,14 +92,14 @@ function Controle({ hz }: { hz: number | null }) {
     if (doute === null || demandee === null) return
     setMesures((m) => [...m, { demandee, hz: doute }])
     setDoute(null)
-    attendSilence.current = true
-    depuis.current = null
+    attendSilence.current = rang(noteLaPlusProche(doute).midi)
+    tenue.current = null
   }
   const recommencer = () => {
     setMesures([])
     setDoute(null)
     setAccordeSur(null)
-    attendSilence.current = true
+    attendSilence.current = hz === null ? null : rang(noteLaPlusProche(hz).midi)
   }
 
   const resultat = useMemo(() => (fini ? bilan(mesures) : null), [fini, mesures])

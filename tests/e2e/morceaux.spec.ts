@@ -95,7 +95,7 @@ test('écran de l’enfant : touches, cordes et gros boutons font au moins 48 px
       expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(48)
       expect(Math.max(b.width, b.height), id).toBeGreaterThanOrEqual(64)
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   }
 })
 
@@ -139,7 +139,7 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]
       // « Écouter » est entier à l'écran, et rien ne défile de côté.
       // (À 320 × 568, l'écran est trop court pour le promettre : seul le jeu est tenu.)
       if (hauteur >= 640 || largeur > hauteur) await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${id} : rien ne dépasse en largeur`).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${id} : rien ne dépasse en largeur`).toBeLessThanOrEqual(largeur)
       let pas = 0
       for (; pas < 100 && !(await bravo.isVisible()); pas++) {
         const ou = `${id}, note ${pas + 1}`
@@ -297,7 +297,7 @@ test('Frère Jacques sur un petit téléphone : la note à jouer et sa touche ti
   // La cinquième ligne a six notes : elle tient sur une seule rangée.
   const rangee = (await page.getByTestId('partition').locator('.ligne').first().boundingBox())!
   expect(rangee.height).toBeLessThan(90)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 test('une petite étoile s’allume à chaque ligne terminée', async ({ page }) => {
