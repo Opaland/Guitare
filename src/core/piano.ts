@@ -24,6 +24,9 @@ export const MOT_JUSTESSE: Record<Justesse, string> = {
   'trop-bas': 'Trop bas',
 }
 
+/** Sous « Trop haut » : un clavier n'a pas de mécanique, le geste est d'aller voir s'il convient quand même (règle 3). */
+export const GESTE_TOUCHE_FAUSSE = 'Rien à tourner sur un clavier. Un clavier un peu décalé, ou un jouet, peut très bien servir : le contrôle le dit, et l’application peut l’apprendre tel qu’il est.'
+
 /** Une touche contrôlée : celle qu'on a demandée, et ce que le micro a entendu. */
 export interface Mesure {
   /** Rang de la note demandée (0 = Do … 11 = Si). */

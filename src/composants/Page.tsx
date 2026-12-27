@@ -72,6 +72,7 @@ function venuDe(quoi: '1' | 'essai'): boolean {
 }
 
 export const venuDeLEssai = (): boolean => venuDe('essai')
+export const venuDUneSeance = (): boolean => venuDe('1')
 
 export function Page({ titre, retour = '', retourSeance = true, children }: Props) {
   return (

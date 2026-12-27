@@ -1,6 +1,7 @@
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
 import type { Programme } from '../core/seances'
+import { insecable } from '../core/typographie'
 import { lien } from '../route'
 
 export interface Tuile {
@@ -65,9 +66,6 @@ function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
 }
 
 /** Ce que l'accueil annonce au parent, en deux lignes : quoi faire aujourd'hui. */
-/** Pas de « ! » seul à la ligne quand le texte est agrandi. */
-const insecable = (texte: string) => texte.replace(/ ([!?:])/g, '\u00a0$1')
-
 export function annonce(p: Programme): { titre: string; detail: string } {
   if (p.quoi === 'a-faire') return { titre: 'Séance du jour · 5 minutes', detail: insecable(`n° ${p.seance.numero} — ${p.seance.titre}`) }
   if (p.quoi === 'a-demain') return { titre: 'C’est fait pour aujourd’hui : à demain !', detail: p.prochaine ? insecable(`La prochaine fois : n° ${p.prochaine.numero} — ${p.prochaine.titre}`) : 'Les huit séances sont faites' }

@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gamme small { color: var(--encre-douce); }
 
 .version h3 small { font-weight: 400; color: var(--encre-douce); margin-left: 6px; }
-.version + .version { border-top: 2px solid var(--trait); padding-top: 12px; }
+.version + .version { margin-top: 12px; border-top: 2px solid var(--trait); padding-top: 12px; }
 .version { display: grid; gap: 8px; }
 
 .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 12px 24px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 800; box-shadow: 0 5px 0 #3b2797; text-decoration: none; }
@@ -224,6 +224,8 @@ button.onglet { font-weight: 700; }
 .etapes-seance li { counter-increment: etape; display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; align-items: start; }
 .etapes-seance li::before { content: counter(etape); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; }
 .etapes-seance li .bouton { grid-column: 2; justify-self: start; min-height: 52px; font-size: 1rem; }
+/* Texte agrandi : le bouton prend aussi la place du numéro, « Coucou ! » y tient entier (revue du lot 20). */
+@media (max-width: 480px) { .etapes-seance li .bouton { padding-inline: min(1.2rem, 5vw); grid-column: 1 / -1; margin-left: clamp(0px, 44px - (1rem - 16px) * 44, 44px); } }
 .liste-seances { list-style: none; padding: 0 !important; }
 .liste-seances li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-height: 52px; }
 .liste-seances button { min-height: 48px; min-width: 48px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); font-weight: 700; padding: 0 12px; }
@@ -239,7 +241,7 @@ button.onglet { font-weight: 700; }
 
 /* Les couleurs du piano de la famille (coin des parents). */
 .mes-couleurs { margin: 12px 0; }
-.mes-couleurs summary { padding: 14px 0; min-height: 48px; box-sizing: border-box; font-weight: 800; cursor: pointer; }
+.mes-couleurs summary, .anciennes summary { padding: 14px 0; min-height: 48px; box-sizing: border-box; font-weight: 800; cursor: pointer; }
 .choix-couleur { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .choix-couleur legend { padding: 0; margin-bottom: 4px; }
 .echantillon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(43, 33, 64, 0.35); font-size: 1.3rem; font-weight: 800; cursor: pointer; }
