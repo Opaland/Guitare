@@ -18,7 +18,8 @@ Heures de Paris.
 2. Même numéro dans `package.json` et `CHANGELOG.md`. La dernière entrée a
    exactement 3 points (test) : l'application les montre au toucher de
    l'étiquette de version, en bas de l'accueil.
-3. Après la mise en ligne : tag et release GitHub `vX.Y.Z`.
+3. Après la mise en ligne, le job `etiquette` de la CI pose le tag et la release
+   `vX.Y.Z` avec les trois points ; on vérifie qu’il est vert.
 4. Documentation et issues à jour (description et état).
 5. Ménage des worktrees et des branches déjà fusionnées ; une branche non
    fusionnée n'est pas supprimée sans accord.

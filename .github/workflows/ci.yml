@@ -132,3 +132,34 @@ jobs:
             sleep 10
           done
           echo "::error::La page publiée ne sert pas l'application ($url)"; exit 1
+
+  # L'étiquette et la release vX.Y.Z suivent la version de package.json, une
+  # fois la page en ligne. Une version déjà publiée ne se republie pas.
+  etiquette:
+    needs: [page-publiee, webkit]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Poser l'étiquette et la release de la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/notes-de-version.mjs > "$RUNNER_TEMP/version.txt"
+          version="v$(head -n 1 "$RUNNER_TEMP/version.txt")"
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$version est déjà publiée."
+            exit 0
+          fi
+          tail -n +2 "$RUNNER_TEMP/version.txt" > "$RUNNER_TEMP/notes.md"
+          gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$version" --notes-file "$RUNNER_TEMP/notes.md"
