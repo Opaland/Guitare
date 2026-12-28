@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.26.1] — 2026-12-28 — Petits détails du piano
+
+- Coin des parents : les onze touches se rangent en six puis cinq.
+- « Il était une bergère » dit quel est le Do aigu à l'écran.
+- Un choix de dessins qui n'a pas pu être gardé est signalé.
+
 ## [0.26.0] — 2026-12-28 — Vos instruments à l'écran
 
 - Votre piano et votre guitare-jouet à l'écran. Une vraie guitare ? Dites-le à « La guitare-jouet ».

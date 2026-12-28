@@ -11,7 +11,7 @@ import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
 import { CORDES } from '../core/guitare'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, direCouleurs, nom, noteLaPlusProche, rang } from '../core/notes'
+import { couleur, direCouleurs, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
@@ -455,6 +455,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         ) : (
           <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         )}
+        {/* Le texte du morceau vaut pour les deux réglages : le dessin du Do aigu ne se dit que sur le piano de la famille. */}
+        {morceau.instrument === 'clavier' && reperesCourants() === 'piano' && notesDe(morceau).some((n) => n.midi === 72) && <p>À l’écran, le Do aigu est le rond {couleur(72).nom}.</p>}
         {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">

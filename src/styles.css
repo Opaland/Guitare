@@ -81,6 +81,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gamme { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: 10px; }
 .gamme li { display: grid; justify-items: center; gap: 4px; }
 .gamme small { color: var(--encre-douce); }
+/* Onze touches : six puis cinq, jamais une seule sur sa ligne. */
+.gamme.onze { column-gap: 2px; }
+.gamme.onze li { flex: 0 0 calc((100% - 10px) / 6); min-width: 44px; text-align: center; }
 
 .version h3 small { font-weight: 400; color: var(--encre-douce); margin-left: 6px; }
 .version + .version { margin-top: 12px; border-top: 2px solid var(--trait); padding-top: 12px; }

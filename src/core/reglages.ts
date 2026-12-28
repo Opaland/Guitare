@@ -72,11 +72,12 @@ export function lireReperes(stockage: Pick<Storage, 'getItem'> | undefined = STO
   }
 }
 
-export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): void {
+export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): boolean {
   try {
     stockage?.setItem(CLE_REPERES, r)
+    return true
   } catch {
-    /* navigation privée : le choix ne tient que le temps de la page */
+    return false
   }
 }
 

@@ -1,0 +1,77 @@
+import { expect, test, vraieGuitare } from './banc'
+import { choisirLesGommettes } from './gommettes'
+import { ecouterLesNotes } from './oreilles'
+
+/** Lot 34 (#108, #109) : quatre promesses sans test, et les détails du piano de la famille. */
+
+test('le manifeste est annoncé par la page : sans lui, l’application ne s’installe pas (#108)', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest')
+})
+
+test('une touche de l’écran se joue aussi au clavier d’ordinateur (#108)', async ({ page }) => {
+  const { departs } = await ecouterLesNotes(page)
+  await page.goto('./#/jouer')
+  await page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button').first().press('Enter')
+  await expect.poll(departs).toBe(1)
+})
+
+for (const route of ['jouer', 'morceaux/coucou']) {
+  test(`${route} : le bouton Retour fait au moins 48 px dans les deux sens (#108)`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(`./#/${route}`)
+    const boite = (await page.getByRole('link', { name: 'Retour' }).boundingBox())!
+    expect(boite.width).toBeGreaterThanOrEqual(48)
+    expect(boite.height).toBeGreaterThanOrEqual(48)
+  })
+}
+
+test('l’instrument de l’enfant ne porte que des noms de notes, rien à lire (#108)', async ({ page }) => {
+  await page.goto('./#/jouer')
+  await page.locator('h1').waitFor()
+  const lu = await page.locator('main > :not(header):not(.pour-le-parent)').allInnerTexts()
+  expect(lu.length).toBeGreaterThan(0)
+  const mots = lu.join(' ').split(/\s+/).filter(Boolean)
+  expect(mots.filter((m) => !['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'].includes(m))).toEqual([])
+})
+
+for (const [reglage, mot] of [['piano', 'dessins du piano'], ['gommettes', 'gommettes']] as const) {
+  test(`l’accueil annonce « ${mot} » quand l’écran montre ${reglage === 'piano' ? 'le piano' : 'les gommettes'} (#109)`, async ({ page }) => {
+    if (reglage === 'gommettes') await choisirLesGommettes({ page })
+    await page.goto('./')
+    await expect(page.getByRole('link', { name: /Coin des parents/ })).toContainText(`Séances, ${mot}, conseils`)
+  })
+}
+
+test('un choix de repères que l’appareil refuse de garder est dit (#109)', async ({ page }) => {
+  await vraieGuitare(page)
+  await page.addInitScript(() => {
+    const vrai = Storage.prototype.setItem
+    Storage.prototype.setItem = function (cle: string, valeur: string) {
+      if (cle === 'doremi.reperes') throw new DOMException('plein', 'QuotaExceededError')
+      vrai.call(this, cle, valeur)
+    }
+  })
+  await page.goto('./#/parents/gommettes')
+  await expect(page.getByTestId('reperes-non-gardes')).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Sept gommettes' }).check()
+  await expect(page.getByTestId('reperes-non-gardes')).toContainText('jusqu’à la fermeture')
+})
+
+for (const largeur of [360, 1280]) {
+  test(`à ${largeur} px, les onze repères ne laissent pas une touche seule sur sa ligne (#109)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 800 })
+    await page.goto('./#/parents/gommettes')
+    const rangees = await page.getByRole('list', { name: 'Les touches blanches du piano' }).locator('li').evaluateAll((l) => {
+      const par = new Map<number, number>()
+      for (const e of l) par.set((e as HTMLElement).offsetTop, (par.get((e as HTMLElement).offsetTop) ?? 0) + 1)
+      return [...par.values()]
+    })
+    expect(rangees).toEqual([6, 5])
+  })
+}
+
+test('« Il était une bergère » dit au parent quel est le Do aigu à l’écran (#109)', async ({ page }) => {
+  await page.goto('./#/morceaux/il-etait-une-bergere')
+  await expect(page.locator('main')).toContainText('À l’écran, le Do aigu est le rond rose.')
+})
