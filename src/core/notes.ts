@@ -141,9 +141,66 @@ export function echanger(a: Attribution, note: NoteBlanche, id: IdCouleur): Attr
 /** Les touches noires n'ont pas de gommette. */
 const SANS_GOMMETTE: Couleur = { nom: 'touche noire', fond: '#6b6478', texte: CLAIR }
 
-/** La couleur d'une note, d'après l'attribution en cours. */
+/**
+ * Les repères de l'écran : ceux du piano-jouet de la famille (un rond ou un lapin
+ * de couleur au-dessus de chaque blanche, par défaut), ou les sept gommettes.
+ */
+export type Reperes = 'piano' | 'gommettes'
+export type Forme = 'rond' | 'lapin'
+
+export interface ToucheDuPiano {
+  midi: number
+  couleur: IdCouleur
+  forme: Forme
+}
+
+/** Les onze touches blanches du piano de la famille, relevées de gauche à droite par le propriétaire. */
+export const PIANO_DE_LA_FAMILLE: readonly ToucheDuPiano[] = [
+  { midi: 60, couleur: 'rouge', forme: 'rond' },
+  { midi: 62, couleur: 'orange', forme: 'rond' },
+  { midi: 64, couleur: 'orange', forme: 'lapin' },
+  { midi: 65, couleur: 'jaune', forme: 'rond' },
+  { midi: 67, couleur: 'vert', forme: 'rond' },
+  { midi: 69, couleur: 'vert', forme: 'lapin' },
+  { midi: 71, couleur: 'bleu-clair', forme: 'rond' },
+  { midi: 72, couleur: 'rose', forme: 'rond' },
+  { midi: 74, couleur: 'violet', forme: 'lapin' },
+  { midi: 76, couleur: 'violet', forme: 'rond' },
+  { midi: 77, couleur: 'gris', forme: 'rond' },
+]
+
+/** La touche du piano qui porte cette note ; hors de ses dix-huit touches, la même note dans la première octave. */
+function toucheDuPiano(midi: number): ToucheDuPiano | undefined {
+  const m = Math.round(midi)
+  return PIANO_DE_LA_FAMILLE.find((t) => t.midi === m) ?? PIANO_DE_LA_FAMILLE.find((t) => t.midi === 60 + rang(m))
+}
+
+/** Sur le piano, les dessins rapetissent vers l'aigu : de 1 (le premier) à 0,7 (le dernier). */
+export function echelleDuRepere(midi: number): number {
+  const t = toucheDuPiano(midi)
+  return t ? 1 - PIANO_DE_LA_FAMILLE.indexOf(t) * 0.03 : 1
+}
+
+let reperes: Reperes = 'piano'
+
+export function utiliserReperes(r: Reperes): Reperes {
+  reperes = r
+  return reperes
+}
+
+export function reperesCourants(): Reperes {
+  return reperes
+}
+
+/** La couleur d'une note, d'après les repères en cours ; un lapin le dit dans son nom. */
 export function couleur(midi: number): Couleur {
   const n = nom(midi)
+  if (reperes === 'piano') {
+    const t = toucheDuPiano(midi)
+    if (!t) return SANS_GOMMETTE
+    const c = PALETTE[t.couleur]
+    return t.forme === 'lapin' ? { ...c, nom: `lapin ${c.nom}` } : c
+  }
   return Object.hasOwn(attribution, n) ? PALETTE[attribution[n as NoteBlanche]] : SANS_GOMMETTE
 }
 
@@ -153,7 +210,11 @@ export function couleur(midi: number): Couleur {
  * en dur (tenu par un test).
  */
 export function direCouleurs(texte: string): string {
-  return texte.replace(/\{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => PALETTE[attribution[n]].nom)
+  const dire = (n: NoteBlanche) => couleur(60 + NOMS.indexOf(n)).nom
+  return texte
+    // « de couleur lapin orange » ne se dit pas.
+    .replace(/de couleur \{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => (dire(n).startsWith('lapin ') ? `« ${dire(n)} »` : `de couleur ${dire(n)}`))
+    .replace(/\{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => dire(n))
 }
 
 /**
@@ -178,8 +239,18 @@ export const SIGNES: Readonly<Record<NoteBlanche, Signe>> = {
   Si: { nom: 'croix', trace: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z' },
 }
 
-/** Le signe d'une note ; les touches noires n'en ont pas. */
+/** Les deux dessins du piano de la famille. */
+export const FORMES: Readonly<Record<Forme, Signe>> = {
+  rond: SIGNES.Do,
+  lapin: { nom: 'lapin', trace: 'M8 1a2.4 6 0 1 0 .01 0zM16 1a2.4 6 0 1 0 .01 0zM12 9a7.5 7 0 1 0 .01 0z' },
+}
+
+/** Le signe d'une note (rond ou lapin avec le piano) ; les touches noires n'en ont pas. */
 export function signe(midi: number): Signe | null {
   const n = nom(midi)
+  if (reperes === 'piano') {
+    const t = toucheDuPiano(midi)
+    return t ? FORMES[t.forme] : null
+  }
   return n in SIGNES ? SIGNES[n as NoteBlanche] : null
 }

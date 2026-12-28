@@ -1,5 +1,5 @@
 import { profilValide, type ProfilClavier } from './instruments'
-import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
+import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution, type Reperes } from './notes'
 import { STOCKAGE } from './stockage'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
@@ -59,6 +59,27 @@ export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem'
   }
 }
 
+const CLE_REPERES = 'doremi.reperes'
+
+/** Le piano de la famille par défaut ; un appareil qui avait choisi ses couleurs garde ses gommettes. */
+export function lireReperes(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): Reperes {
+  try {
+    const brut = stockage?.getItem(CLE_REPERES)
+    if (brut === 'piano' || brut === 'gommettes') return brut
+    return brut == null && !estParDefaut(lireCouleurs(stockage)) ? 'gommettes' : 'piano'
+  } catch {
+    return 'piano'
+  }
+}
+
+export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): void {
+  try {
+    stockage?.setItem(CLE_REPERES, r)
+  } catch {
+    /* navigation privée : le choix ne tient que le temps de la page */
+  }
+}
+
 const CLE_CLAVIER = 'doremi.clavier'
 
 /** Le clavier appris tel qu'il est (au contrôle), ou null : un clavier juste n'en a pas besoin. */
@@ -84,20 +105,22 @@ export function ecrireClavier(profil: ProfilClavier | null, stockage: Pick<Stora
 
 const CLE_GUITARE = 'doremi.guitare'
 
-/** Vrai si le parent a dit que la guitare est un jouet qui ne s'accorde pas : on ne lui demande plus de l'accorder. */
+/**
+ * Vrai tant que le parent n'a pas dit « c'est une vraie guitare » : celle de la famille est un jouet,
+ * on ne demande pas de l'accorder. Au moindre doute aussi : rien à tendre (règle 4).
+ */
 export function lireGuitareJouet(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): boolean {
   try {
-    return stockage?.getItem(CLE_GUITARE) === 'jouet'
+    return stockage?.getItem(CLE_GUITARE) !== 'vraie'
   } catch {
-    return false
+    return true
   }
 }
 
 /** Rend vrai si le choix a pu être gardé. */
-export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
+export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): boolean {
   try {
-    if (jouet) stockage?.setItem(CLE_GUITARE, 'jouet')
-    else stockage?.removeItem(CLE_GUITARE)
+    stockage?.setItem(CLE_GUITARE, jouet ? 'jouet' : 'vraie')
     return stockage !== undefined
   } catch {
     return false

@@ -3,10 +3,11 @@ import { useEcoute } from '../audio/micro'
 import { Clavier } from '../composants/Clavier'
 import { ecrireControle } from '../core/essai'
 import { Micro } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang } from '../core/notes'
+import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { bilan, justesse, lire, GESTE_TOUCHE_FAUSSE, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
@@ -55,7 +56,7 @@ function QuelleNote({ hz }: { hz: number | null }) {
             <a href={lien('piano/controle')}>Refaire le contrôle</a>
           </p>
         </section>
-        {touche !== null && <Clavier enAvant={new Set([touche])} etiquette="La touche entendue" />}
+        {touche !== null && <Clavier enAvant={new Set([60 + touche])} etiquette="La touche entendue" />}
       </>
     )
   }
@@ -74,7 +75,7 @@ function QuelleNote({ hz }: { hz: number | null }) {
           </p>
         </details>
       </section>
-      <Clavier enAvant={new Set([rang(note.midi)])} etiquette="La touche entendue" />
+      <Clavier enAvant={new Set([note.midi])} etiquette="La touche entendue" />
       {/* Sous le clavier : la touche entendue reste à l'écran et ne saute pas (relecture du lot 20). */}
       <div aria-live="polite">
         {j !== 'juste' && (
@@ -206,7 +207,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
       {!fini && demandee !== null && (
         <>
           {/* Le clavier d'abord : « la touche entourée » doit se voir avec la consigne (revue du lot 9a). */}
-          <Clavier blanches={7} enAvant={new Set([demandee])} etiquette="La touche à appuyer" />
+          <Clavier blanches={7} enAvant={new Set([60 + demandee])} etiquette="La touche à appuyer" />
           <section className="carte" aria-live="polite" data-testid="consigne">
             <p className="consigne">
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
@@ -230,7 +231,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
       )}
 
       {resultat && (
-        <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan">
+        <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan" ref={montrerLeResultat}>
           <h2>{resultat.titre}</h2>
           {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
           {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && (
@@ -345,6 +346,12 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   const attendSilence = useRef<number | null>(null)
   useEffect(() => () => setMesures([]), [mode])
   const reste = TOUCHES_BLANCHES.length - mesures.length
+  // Au bilan, plus rien à écouter, et plus de bouton pour arrêter : le micro est rendu (#103, règle 5).
+  const { arreter } = ecoute
+  const auBilan = mode === 'controle' && reste <= 0
+  useEffect(() => {
+    if (auBilan) arreter()
+  }, [auBilan, arreter])
   const controle = <Controle hz={ecoute.hz} mesures={mesures} setMesures={setMesures} attendSilence={attendSilence} />
   return (
     <Page titre="Vérifier le piano">
@@ -357,7 +364,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
         </a>
       </nav>
       {/* Le bilan ne dépend plus du micro : il reste à l'écran quoi qu'il arrive. */}
-      {mode === 'controle' && reste <= 0 ? (
+      {auBilan ? (
         controle
       ) : (
         <Micro
@@ -368,13 +375,21 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
               <h2>{mode === 'note' ? 'Savoir quelle note sonne' : mesures.length === 0 ? 'Sept touches, une minute' : `Encore ${reste} touche${reste > 1 ? 's' : ''} : on reprend où vous en étiez`}</h2>
               <p>
                 {mode === 'note'
-                  ? 'Appuyez sur n’importe quelle touche : l’écran affiche son nom, sa couleur de gommette, et si elle est juste.'
+                  ? 'Appuyez sur n’importe quelle touche : l’écran affiche son nom, son repère de couleur, et si elle est juste.'
                   : 'L’écran vous demande les sept touches blanches, de Do à Si, puis vous dit si le clavier est juste, décalé, ou décalé d’une touche (un réglage « Transpose », ou un piano-jouet).'}
               </p>
               <p className="discret">Montez le volume du clavier à moitié et posez le téléphone devant le haut-parleur.</p>
               <p className="discret">
-                Votre piano porte déjà des pastilles de couleur ? <a href={lien('parents/gommettes')}>Montrez-les à l'application</a>, inutile
-                de coller par-dessus.
+                {reperesCourants() === 'piano' ? (
+                  <>
+                    L'écran montre les ronds et les lapins de votre piano. Ce n'est pas le vôtre ? <a href={lien('parents/gommettes')}>Changez de repères</a>.
+                  </>
+                ) : (
+                  <>
+                    Votre piano porte déjà des pastilles de couleur ? <a href={lien('parents/gommettes')}>Montrez-les à l'application</a>, inutile
+                    de coller par-dessus.
+                  </>
+                )}
               </p>
             </section>
           }

@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote, type Timbre } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
+import { DessinGuitare } from '../composants/DessinGuitare'
 import { Page } from '../composants/Page'
+import { reperesCourants } from '../core/notes'
 import { lireLa } from '../core/reglages'
 import { useFenetre } from '../fenetre'
 
@@ -14,7 +16,10 @@ export function Jouer() {
   const [timbre, setTimbre] = useState<Timbre>('clavier')
   const [jouees, setJouees] = useState(0)
   // Sur un téléphone étroit, sept touches (du Do au Si) : à huit, chacune ferait moins de 48 px (règle 7).
-  const blanches = useFenetre().largeur < 400 ? 7 : 8
+  const { largeur } = useFenetre()
+  // Le piano de la famille a onze blanches : sous 600 px, elles tiennent sur deux rangées.
+  const piano = reperesCourants() === 'piano'
+  const blanches = piano ? 11 : largeur < 400 ? 7 : 8
   const la = useMemo(lireLa, [])
   useSilenceEnPartant()
 
@@ -23,6 +28,7 @@ export function Jouer() {
       <div className="clavier-large jeu-libre" data-jouees={jouees}>
         <Clavier
           blanches={blanches}
+          deuxRangees={piano && largeur < 600}
           etiquette="Le clavier à l'écran"
           onJouer={(midi) => {
             jouerNote(midi, 1.4, timbre, 0, la)
@@ -39,11 +45,7 @@ export function Jouer() {
           </svg>
         </button>
         <button className="choix-son" aria-pressed={timbre === 'corde'} aria-label="Son de guitare" onClick={() => setTimbre('corde')}>
-          <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M40 24L56 8M52 6l6 6" />
-            <path d="M38 22c-6-2-10 2-12 6-2 4-8 2-12 6-6 6-4 16 2 20s14 4 20-2c4-4 2-10 6-12 4-2 8-6 6-12" />
-            <circle cx="27" cy="39" r="5" />
-          </svg>
+          <DessinGuitare taille={52} />
         </button>
       </div>
       <section className="carte pour-le-parent">

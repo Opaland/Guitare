@@ -1,4 +1,5 @@
 import { effacerEnsuite, ENSUITE } from './ensuite'
+import { reperesCourants, type Reperes } from './notes'
 import { STOCKAGE, type Stockage } from './stockage'
 
 /**
@@ -28,6 +29,8 @@ export interface Seance {
    * on ne demande jamais d'accorder, la séance garde son idée (revue de Tonton Marc).
    */
   sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
+  /** La même séance avec le piano de la famille : ses dessins sont déjà là, rien à coller sur le clavier. */
+  avecLePiano?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
 }
 
 export const SEANCES: readonly Seance[] = [
@@ -37,7 +40,7 @@ export const SEANCES: readonly Seance[] = [
     materiel: 'Le téléphone ou la tablette, rien d’autre.',
     bref: 'le téléphone suffit',
     etapes: [
-      { texte: 'Montrez-lui les ronds de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+      { texte: 'Montrez-lui les dessins de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
       { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
       { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.' },
     ],
@@ -52,6 +55,16 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Jouez à « trouve le {Sol} », « trouve le {Do} » sur le vrai clavier.' },
       { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Jouer sur le vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
     ],
+    avecLePiano: {
+      titre: 'Les dessins du piano',
+      materiel: 'Le clavier et ses dessins au-dessus des touches blanches ({Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}) : ils sont déjà sur le piano.',
+      bref: 'le clavier',
+      etapes: [
+        { texte: 'Regardez ensemble les dessins au-dessus des touches blanches, et à l’écran : il montre, vous dites le nom.', route: 'parents/gommettes', bouton: 'Voir les dessins' },
+        { texte: 'Jouez à « trouve le {Sol} », « trouve le {Do} » sur le vrai clavier.' },
+        { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Jouer sur le vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+      ],
+    },
   },
   {
     numero: 3,
@@ -77,7 +90,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 4,
     titre: 'Je descends l’escalier',
-    materiel: 'Le clavier avec ses gommettes.',
+    materiel: 'Le clavier et ses repères de couleur.',
     bref: 'clavier',
     etapes: [
       { texte: 'Trois touches voisines : {Mi}, {Ré}, {Do}. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
@@ -110,7 +123,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 6,
     titre: 'Au clair de la lune',
-    materiel: 'Le clavier avec ses gommettes.',
+    materiel: 'Le clavier et ses repères de couleur.',
     bref: 'clavier',
     etapes: [
       { texte: 'Chantez-lui la chanson, puis écoutez-la dans l’application : il la reconnaît.', route: 'morceaux/au-clair-de-la-lune', bouton: 'Ouvrir le morceau' },
@@ -126,7 +139,7 @@ export const SEANCES: readonly Seance[] = [
     bref: 'clavier ; guitare si vous voulez',
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
-      { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
+      { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
     sansGuitare: {
@@ -135,7 +148,7 @@ export const SEANCES: readonly Seance[] = [
       bref: 'clavier ou écran',
       etapes: [
         { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
-        { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
+        { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
         { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
       ],
     },
@@ -165,8 +178,12 @@ export const SEANCES: readonly Seance[] = [
 ]
 
 /** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder. */
-export function seancesPour(guitareJouet: boolean): readonly Seance[] {
-  return guitareJouet ? SEANCES.map((s) => (s.sansGuitare ? { numero: s.numero, ...s.sansGuitare } : s)) : SEANCES
+export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCourants()): readonly Seance[] {
+  if (!guitareJouet && reperes === 'gommettes') return SEANCES
+  return SEANCES.map((s) => {
+    const variante = (guitareJouet ? s.sansGuitare : undefined) ?? (reperes === 'piano' ? s.avecLePiano : undefined)
+    return variante ? { numero: s.numero, ...variante } : s
+  })
 }
 
 const CLE = 'doremi.seances'

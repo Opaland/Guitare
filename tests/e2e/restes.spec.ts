@@ -1,5 +1,7 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 test('accords à la guitare : un doigt et une corde à vide ne se dessinent pas pareil (revue globale, C5)', async ({ page }) => {
   await page.goto('./#/accords/mim/guitare')
@@ -38,6 +40,27 @@ test('« Stop ! » vibre à l’entrée dans le danger, une seule fois (revue gl
   await page.waitForTimeout(1500)
   expect(await page.evaluate(() => (window as unknown as { secousses: unknown[] }).secousses)).toEqual([[200, 100, 200, 100, 200]])
   expect(await verdict.evaluate((e) => getComputedStyle(e).animationName)).toBe('alerte')
+})
+
+test('« Stop ! » ne revibre pas quand l’appareil s’arrête quelques secondes sur la même note (lot 32)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { secousses: unknown[] }
+    w.secousses = []
+    Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
+  })
+  await fauxMicro(page, [{ midi: 70 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Stop !')
+  // Un téléphone chargé : plus rien ne s'exécute pendant plus longtemps que le répit, la corde toujours trop tendue.
+  await page.evaluate(() => {
+    const fin = performance.now() + 4000
+    while (performance.now() < fin) {
+      /* occupé */
+    }
+  })
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => (window as unknown as { secousses: unknown[] }).secousses)).toHaveLength(1)
 })
 
 test('contrôle du clavier : deux touches enchaînées sans silence comptent toutes les deux (issue 36)', async ({ page }) => {

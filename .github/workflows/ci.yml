@@ -23,7 +23,7 @@ concurrency:
 jobs:
   porte:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,7 +66,7 @@ jobs:
   # pas le déploiement, qui suit la porte.
   webkit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,3 +132,43 @@ jobs:
             sleep 10
           done
           echo "::error::La page publiée ne sert pas l'application ($url)"; exit 1
+
+  # L'étiquette et la release vX.Y.Z suivent la version de package.json, une
+  # fois la page en ligne. Une version déjà publiée ne se republie pas.
+  etiquette:
+    needs: [page-publiee, webkit]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Poser l'étiquette et la release de la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="v$(node -p "require('./package.json').version")"
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$version est déjà publiée."
+            exit 0
+          fi
+          # Les tickets de la version sont ceux que ferme la PR fusionnée (une PR par routine).
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].body // ""' > "$RUNNER_TEMP/pr.md"
+          : > "$RUNNER_TEMP/tickets.jsonl"
+          for n in $(node scripts/notes-de-version.mjs --numeros "$RUNNER_TEMP/pr.md"); do
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n" \
+              --jq '{number, title, labels: [.labels[].name]} | @json' >> "$RUNNER_TEMP/tickets.jsonl"
+          done
+          node scripts/notes-de-version.mjs "$RUNNER_TEMP/tickets.jsonl" > "$RUNNER_TEMP/version.txt"
+          tail -n +2 "$RUNNER_TEMP/version.txt" > "$RUNNER_TEMP/notes.md"
+          gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$version" --notes-file "$RUNNER_TEMP/notes.md"

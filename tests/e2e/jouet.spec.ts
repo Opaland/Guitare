@@ -1,5 +1,8 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
+import { choisirLesGommettes } from './gommettes'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 // Une guitare-jouet : toutes les cordes sonnent à peu près pareil, loin de leur note (revue de Tonton Marc).
 test('guitare-jouet : après trois cordes très loin de leur note, l’écran propose d’arrêter de l’accorder — et tout suit', async ({ page }) => {
@@ -29,7 +32,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   const note = page.getByTestId('guitare-jouet')
   // Le « Stop ! » qu'on venait de lire ne se perd pas (règle 4).
   await expect(note).toContainText('Détendez-la d\'abord, doucement')
-  await expect(note).toContainText('L\'application ne vous demandera plus de tendre ses cordes')
+  await expect(note).toContainText('Elle ne vous demandera pas de tendre ses cordes')
   // Plus d'accordeur à l'écran, et le micro est rendu.
   await expect(page.getByTestId('verdict')).toHaveCount(0)
   expect(await etatDuFauxMicro(page)).toBe('ended')
@@ -65,7 +68,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
   await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('vraie')
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await expect(page.getByRole('button', { name: 'Jouer sur la vraie guitare' })).toBeVisible()
 })
@@ -82,6 +85,7 @@ test('une vraie guitare qu’on accorde normalement ne déclenche pas l’alerte
 })
 
 test('vérifier le piano : le chemin vers « mon piano a déjà ses couleurs » est dit avant d’ouvrir le micro', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./#/piano')
   await expect(page.getByRole('link', { name: 'Montrez-les à l\'application' })).toHaveAttribute('href', '#/parents/gommettes')
 })
@@ -151,6 +155,7 @@ test('trois sons brefs, très loin de la note, ne suffisent pas à parler de jou
 })
 
 test('guitare-jouet : plus de gommettes de notes à coller sur ses cordes (audit du lot 25)', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./#/parents/gommettes')
   const cordes = page.getByText(/Quatre gommettes en tout, collées sur le chevalet/)
   await expect(cordes).toBeVisible()

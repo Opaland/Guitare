@@ -180,7 +180,7 @@ describe('le compte rendu', () => {
     const t = compteRendu({ ...ESSAI_VIDE, panne: 'Le micro est refusé' }, { ...CONTEXTE, jouet: true, controle, couleurs: echanger(ATTRIBUTION_PAR_DEFAUT, 'La', 'rose') })
     expect(t).toContain('Contrôle : Le clavier est un peu trop haut partout')
     expect(t.match(/\+30 centièmes/g)).toHaveLength(7)
-    expect(t).toContain('déclarée jouet')
+    expect(t).toContain('notée comme un jouet')
     expect(t).toContain('Clavier appris tel qu’il est : non')
     const u = compteRendu(ESSAI_VIDE, { ...CONTEXTE, la: 446.5, clavier: { hz: controle.map((c) => c.hz) } })
     expect(u).toContain('Clavier appris tel qu’il est : oui')

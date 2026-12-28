@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
 /**
  * Le banc d'essai commun à tous les parcours : quand un test échoue, il rend
@@ -42,5 +42,19 @@ export const test = base.extend<{ temoin: void }>({
     { auto: true },
   ],
 })
+
+/**
+ * La famille a dit que sa guitare est une vraie : sans cela, elle est notée jouet et ne s'accorde pas.
+ * N'écrit que si rien n'est encore choisi : un parcours peut la déclarer jouet ensuite.
+ */
+export async function vraieGuitare(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      if (localStorage.getItem('doremi.guitare') === null) localStorage.setItem('doremi.guitare', 'vraie')
+    } catch {
+      /* stockage interdit : le parcours le dit lui-même */
+    }
+  })
+}
 
 export { expect }

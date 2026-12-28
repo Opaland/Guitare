@@ -2,8 +2,10 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
+import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { Signe } from '../composants/Signe'
@@ -86,7 +88,7 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
         if (!utile) {
           return (
             <span key={c.numero} className="fil muet" aria-hidden="true">
-              <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+              <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
             </span>
           )
         }
@@ -96,7 +98,7 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
               <Signe midi={c.midi} taille={16} />
               {nom(c.midi)}
             </span>
-            <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+            <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
           </>
         )
         const classe = `fil${enAvant === c.midi ? ' en-avant' : ''}`
@@ -141,6 +143,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const minuteurs = useRef<number[]>([])
   const ecoute = useEcoute(morceau.instrument === 'clavier' ? PLAGE_CLAVIER : { hzMin: 60, hzMax: 1400 })
   const { sourdine } = ecoute
+  // Six touches suffisent, sauf au morceau qui monte au Do aigu : une seconde rangée, Si et Do. Jugé sur le morceau
+  // entier, pour que le clavier ne change pas d'une ligne à l'autre.
+  const monteHaut = useMemo(() => entier.instrument === 'clavier' && notesDe(entier).some((n) => n.midi > 69), [entier])
   const timbre = morceau.instrument === 'guitare' ? 'corde' : 'clavier'
   const fini = position >= notes.length
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
@@ -200,6 +205,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const bonne = attendue && (morceau.instrument === 'guitare' ? attendue.midi === midi : rang(attendue.midi) === rang(midi))
     if (bonne) {
       suivi.current.avancer()
+      // Le dernier toucher ne déclenche rien d'autre : la fête arrive sous le doigt (#102).
+      if (suivi.current.fini) avalerLeClicDeCeToucher()
       avancer()
     }
   }
@@ -234,10 +241,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const attendue = lecture === null && !fini ? notes[position]! : null
   useEffect(() => {
     setBloque(false)
-    if (!auMicro || fini) return
+    // Pendant « Écouter », personne n'est censé jouer : on ne compte pas ce temps.
+    if (!auMicro || fini || lecture !== null) return
     const minuteur = window.setTimeout(() => setBloque(true), 8000)
     return () => window.clearTimeout(minuteur)
-  }, [auMicro, fini, position])
+  }, [auMicro, fini, position, lecture])
+  const montrer = useCallback((e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' }), [])
   const prochain = suivant(morceau)
   const toucheApprise = clavierAppris && auMicro && ecoute.hz !== null ? reconnaitreTouche(clavierAppris, ecoute.hz) : null
   const entendue = !auMicro || ecoute.hz === null ? null : clavierAppris ? (toucheApprise === null ? null : 60 + toucheApprise) : noteLaPlusProche(ecoute.hz, la).midi
@@ -338,7 +347,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               ))}
             </p>
           )}
-          <div className="boutons centre">
+          <div className="boutons centre" ref={montrerLeResultat}>
             <button className="bouton grand" onClick={recommencer}>
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 <path d="M5 12a7 7 0 1 1 2.2 5.1M5 18v-5h5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -376,7 +385,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           {morceau.instrument === 'clavier' ? (
             <Clavier
               blanches={6}
-              enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
+              deuxRangees={monteHaut}
+              rangs={[6, 2]}
+              enAvant={attendue ? new Set([attendue.midi]) : undefined}
               onJouer={auMicro ? undefined : toucher}
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
             />
@@ -397,13 +408,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                     : clavierAppris
                       ? `Pour le parent : j’entends la touche ${nom(entendue)} (${couleur(entendue).nom}) de votre clavier.`
                       : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
-                {/* Seulement quand ça bloque, et près de ce qu'on regarde (revue du lot 26). */}
-                {bloque && morceau.instrument === 'guitare' && (
-                  <span data-testid="vers-accordeur">
-                    {' '}
-                    Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
-                  </span>
-                )}
               </p>
             </section>
           )}
@@ -421,6 +425,21 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               </button>
             )}
           </div>
+          {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
+              et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
+          {auMicro && bloque && (morceau.instrument === 'guitare' || !clavierAppris) && (
+            <p className="carte aide-bloque" ref={montrer} role="status">
+              {morceau.instrument === 'guitare' ? (
+                <span data-testid="vers-accordeur">
+                  Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
+                </span>
+              ) : (
+                <span data-testid="vers-controle">
+                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
+                </span>
+              )}
+            </p>
+          )}
         </>
       )}
 
@@ -437,12 +456,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         )}
         {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
-        {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
-          <p className="discret" data-testid="vers-controle">
-            Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}
-            <a href={lien('piano/controle')}>contrôlez-le en une minute</a>, l'application peut l'apprendre tel qu'il est.
-          </p>
-        )}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
@@ -452,7 +465,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         <div className="boutons">
           {guitareJouet ? (
             <p className="discret" data-testid="guitare-jouet">
-              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>Ce n'est plus le cas ?</a>
+              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>C'est une vraie guitare ?</a>
             </p>
           ) : auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>

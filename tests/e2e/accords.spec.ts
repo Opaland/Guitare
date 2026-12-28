@@ -1,7 +1,9 @@
 import { instrumentsPrets } from './oreilles'
 import { expect, test } from './banc'
+import { choisirLesGommettes } from './gommettes'
 
 test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis à la guitare', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./')
   await page.getByRole('link', { name: /Accords magiques/ }).click()
   const chef = page.getByTestId('chef')
@@ -82,6 +84,7 @@ test('le Fa est dessiné avec son barré : un seul doigt couché sur deux cordes
 })
 
 test('la ronde sonne au diapason du clavier quand la guitare a été accordée dessus', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.addInitScript(() => {
     localStorage.setItem('doremi.la', '447.7')
     const w = window as unknown as { frequences: number[]; centiemes: number[] }

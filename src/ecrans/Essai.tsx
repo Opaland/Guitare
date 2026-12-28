@@ -5,10 +5,13 @@ import { Micro } from '../composants/Micro'
 import { finDeSeance, Page, partirEnEssai } from '../composants/Page'
 import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
 import { CORDES, PLAGE_GUITARE } from '../core/guitare'
-import { attributionCourante } from '../core/notes'
+import { attributionCourante, reperesCourants } from '../core/notes'
 import { bilan } from '../core/piano'
 import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { lien } from '../route'
+
+/** La confirmation prend la place du bouton touché : le second toucher d'un doigt pressé ne vaut pas « oui » (#107). */
+const DELAI_DE_CONFIRMATION = 700
 
 type Changer = (suite: (e: EssaiFait) => EssaiFait) => void
 
@@ -193,6 +196,13 @@ export function Essai() {
   const [garde, setGarde] = useState(true)
   const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
   const [vraiment, setVraiment] = useState(false)
+  const [mur, setMur] = useState(false)
+  useEffect(() => {
+    setMur(false)
+    if (!vraiment) return
+    const minuteur = window.setTimeout(() => setMur(true), DELAI_DE_CONFIRMATION)
+    return () => window.clearTimeout(minuteur)
+  }, [vraiment])
   const [generation, setGeneration] = useState(0)
   const [controle, setControle] = useState(lireControle)
   useEffect(finDeSeance, [])
@@ -212,6 +222,7 @@ export function Essai() {
     controle,
     clavier: lireClavier(),
     couleurs: attributionCourante(),
+    reperes: reperesCourants(),
   })
   const copier = () => {
     const presse = navigator.clipboard
@@ -238,14 +249,16 @@ export function Essai() {
           {controle
             ? `Contrôle fait : ${bilan(controle)!.titre.toLowerCase()}. Ses mesures sont dans le compte rendu.`
             : 'Faites le contrôle du clavier : ses mesures viendront toutes seules dans le compte rendu.'}{' '}
-          Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.
+          {reperesCourants() === 'piano'
+            ? 'Regardez aussi si les ronds et les lapins de l’écran sont bien ceux de votre piano.'
+            : 'Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.'}
         </p>
         <div className="boutons">
           <a className="bouton secondaire" href={lien('piano/controle')} onClick={partirEnEssai}>
             {controle ? 'Refaire le contrôle' : 'Contrôler le clavier'}
           </a>
           <a className="bouton secondaire" href={lien('parents/gommettes')} onClick={partirEnEssai}>
-            Donner ses couleurs
+            {reperesCourants() === 'piano' ? 'Voir les repères' : 'Donner ses couleurs'}
           </a>
         </div>
       </section>
@@ -273,8 +286,10 @@ export function Essai() {
           <div className="boutons">
             <button
               className="bouton secondaire"
+              aria-disabled={(vraiment && !mur) || undefined}
               onClick={() => {
                 if (!vraiment) return setVraiment(true)
+                if (!mur) return
                 setVraiment(false)
                 setGeneration((g) => g + 1)
                 effacerControle()
