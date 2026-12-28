@@ -3,6 +3,7 @@ import { useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
 import { Micro, surAppareilApple } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
@@ -170,6 +171,15 @@ export function Accordeur() {
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
 
+  // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104) ; entre « grave » et « aigu », rien ne bouge.
+  const carteVerdict = useRef<HTMLElement>(null)
+  const etatAffiche = affiche?.etat
+  const etatDAvant = useRef(etatAffiche)
+  useEffect(() => {
+    if (etatAffiche && (etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) montrerLeResultat(carteVerdict.current)
+    etatDAvant.current = etatAffiche
+  }, [etatAffiche])
+
   const direJouet = (oui: boolean) => {
     setPasGarde(!ecrireGuitareJouet(oui))
     if (oui) ecoute.arreter()
@@ -276,7 +286,7 @@ export function Accordeur() {
           </p>
         </section>
 
-        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict">
+        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict" ref={carteVerdict}>
           <Cadran verdict={affiche} fige={!verdict} />
           {affiche ? (
             <>
