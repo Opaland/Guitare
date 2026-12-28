@@ -66,7 +66,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lien-seance.faite strong { color: var(--juste); font-size: 1.1rem; }
 .lien-seance.faite small { font-size: 1rem; font-weight: 400; }
 .lien-parents small { font-weight: 400; color: var(--encre-douce); font-size: 0.95rem; }
-.version-appli { color: var(--encre-douce); font-size: 0.95rem; text-align: center; }
+.version-appli { color: var(--encre-douce); font-size: 0.95rem; text-align: center; padding-bottom: 4px; }
 /* Le triangle reste : c'est lui qui dit qu'on peut toucher. */
 .version-appli summary { min-width: 64px; padding: 15px 0; cursor: pointer; }
 .version-appli ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; text-align: left; line-height: 1.4; }
