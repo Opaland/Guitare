@@ -91,6 +91,14 @@ describe('adaptés à 4 ans', () => {
     }
   })
 
+  it('les chansons du lot 31 vont de la plus courte à la plus longue, avant la touche nouvelle', () => {
+    const tailles = MORCEAUX.filter((m) => m.instrument === 'clavier' && m.niveau >= 10 && m.niveau <= 13)
+      .sort((a, b) => a.niveau - b.niveau)
+      .map((m) => notesDe(m).length)
+    expect(tailles).toHaveLength(4)
+    expect(tailles).toEqual([...tailles].sort((a, b) => a - b))
+  })
+
   it('identifiants uniques, niveaux sans trou, et un « suivant » jusqu’au dernier', () => {
     expect(new Set(MORCEAUX.map((m) => m.id)).size).toBe(MORCEAUX.length)
     for (const instrument of ['clavier', 'guitare'] as const) {
@@ -99,7 +107,7 @@ describe('adaptés à 4 ans', () => {
     }
     expect(suivant(morceau('coucou')!)?.id).toBe('mi-re-do')
     expect(suivant(morceau('frere-jacques')!)?.id).toBe('ode-a-la-joie')
-    const lot31 = ['jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert']
+    const lot31 = ['jai-du-bon-tabac', 'dodo-lenfant-do', 'ainsi-font', 'dansons-la-capucine', 'fais-dodo-colas', 'il-etait-une-bergere', 'le-bon-roi-dagobert']
     lot31.slice(1).forEach((id, i) => expect(suivant(morceau(lot31[i]!)!)?.id).toBe(id))
     expect(suivant(morceau('le-bon-roi-dagobert')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')

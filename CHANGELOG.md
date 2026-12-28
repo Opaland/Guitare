@@ -7,8 +7,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [0.26.0] — 2026-12-28 — Vos instruments à l'écran
 
-- L'écran montre votre piano (mêmes ronds et lapins) et votre petite guitare, qui est un jouet : rien à tendre. Avec une vraie guitare, dites-le une fois sur cet écran.
-- Six chansons de plus à jouer et à chanter, de « Fais dodo Colas » au « Bon roi Dagobert ».
+- L'écran montre votre piano (les sept gommettes restent au choix, coin des parents) et votre guitare, un jouet : rien à tendre. Une vraie ? Dites-le sur l'écran « La guitare-jouet ».
+- Six chansons de plus à jouer et à chanter, de « Dodo, l'enfant do » au « Bon roi Dagobert ».
 - Couché ou en gros caractères, « Bravo ! » et les résultats restent à l'écran, et le dernier toucher ne les efface plus.
 
 ## [0.25.0] — 2026-12-27 — De vrais instruments

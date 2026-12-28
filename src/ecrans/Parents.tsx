@@ -55,7 +55,9 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         <>
           <p>
             Votre enfant ne lit pas encore : il suit les couleurs et les dessins. L'écran montre ceux du piano de la famille, un rond ou un
-            lapin au-dessus de chaque touche blanche : rien à coller sur le clavier. Les dessins rapetissent vers l'aigu.
+            lapin au-dessus de chaque touche blanche : rien à coller sur le clavier. Les dessins rapetissent vers l'aigu. Certains
+            enfants confondent le rouge et le vert, sans que personne le sache : Do et Sol sont deux ronds, montrez alors la place, Do est la 1re
+            touche blanche et Sol la 5e.
           </p>
           <ul className="gamme" aria-label="Les touches blanches du piano">
             {PIANO_DE_LA_FAMILLE.map((t) => (
@@ -142,7 +144,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
-        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. {piano ? 'Dessinez sur chaque gommette le rond ou le lapin de sa note.' : 'Là aussi, dessinez sur chaque gommette le signe de sa note.'}
+        grosse corde est un Mi aussi : une gommette {direCouleurs('de couleur {Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. {piano ? 'Dessinez sur chaque gommette le rond ou le lapin de sa note.' : 'Là aussi, dessinez sur chaque gommette le signe de sa note.'}
       </p>
         </>
       )}

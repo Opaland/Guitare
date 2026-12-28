@@ -201,7 +201,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <p>
             {instrument === 'clavier'
               ? qui === 'enfant'
-                ? `L'enfant appuie sur la touche ${teinte.nom} : c'est la note du chef.`
+                ? `L'enfant appuie sur la touche « ${teinte.nom} », celle du dessin ci-contre : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
                 ? consigneEnfant(a)
@@ -214,7 +214,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         <h2 id="t-conseil">Pour le parent</h2>
         <p>
           {instrument === 'clavier'
-            ? 'Au clavier, les quatre accords tiennent sur les sept premières touches blanches. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'
+            ? 'Au clavier, les quatre accords tiennent sur les sept premières touches blanches. À 4 ans, une seule touche suffit : celle qui a la couleur et le dessin de l’accord, pendant que la ronde tourne.'
             : qui === 'enfant'
               ? a.conseil
               : 'Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier.'}

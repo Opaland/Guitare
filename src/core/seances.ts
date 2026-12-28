@@ -40,7 +40,7 @@ export const SEANCES: readonly Seance[] = [
     materiel: 'Le téléphone ou la tablette, rien d’autre.',
     bref: 'le téléphone suffit',
     etapes: [
-      { texte: 'Montrez-lui les ronds de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+      { texte: 'Montrez-lui les dessins de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
       { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
       { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.' },
     ],
@@ -139,7 +139,7 @@ export const SEANCES: readonly Seance[] = [
     bref: 'clavier ; guitare si vous voulez',
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
-      { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
+      { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
     sansGuitare: {
@@ -148,7 +148,7 @@ export const SEANCES: readonly Seance[] = [
       bref: 'clavier ou écran',
       etapes: [
         { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
-        { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur affichée. Une seule touche : c’est lui le chef.' },
+        { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
         { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
       ],
     },

@@ -490,6 +490,8 @@ body { overflow-wrap: anywhere; }
 /* Un morceau qui monte au Do aigu : deux rangées basses, pour garder la partition et « Écouter » à l'écran (lot 31). */
 .page:has(> .partition) > .rangees { gap: 8px; }
 .page:has(> .partition) > .rangees > .clavier { height: clamp(72px, 13vh, 110px); }
+/* La seconde rangée continue vers l'aigu : à droite, comme sur le vrai piano. */
+.page:has(> .partition) > .rangees > .clavier:last-child:not(:first-child) { justify-self: end; }
 /* Noires courtes et repères en bas : sur une rangée basse, une noire ordinaire couvrait le rond. */
 .page:has(> .partition) > .rangees .touche.noire { height: 26%; }
 .page:has(> .partition) > .rangees .touche.blanche { padding-bottom: 3px; }

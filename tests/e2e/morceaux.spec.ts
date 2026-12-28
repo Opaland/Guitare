@@ -865,3 +865,14 @@ test('les morceaux qui tiennent sur six touches gardent une seule rangée', asyn
   await page.goto('./#/morceaux/le-bon-roi-dagobert')
   await expect(page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button')).toHaveCount(6)
 })
+
+test('« Il était une bergère » : la seconde rangée continue à droite, comme sur le piano (revue du lot 31)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux/il-etait-une-bergere')
+  const rangees = page.locator('.rangees > .clavier')
+  await expect(rangees).toHaveCount(2)
+  const haut = (await rangees.first().boundingBox())!
+  const bas = (await rangees.last().boundingBox())!
+  expect(bas.width).toBeLessThan(haut.width)
+  expect(Math.abs(bas.x + bas.width - (haut.x + haut.width))).toBeLessThanOrEqual(2)
+})

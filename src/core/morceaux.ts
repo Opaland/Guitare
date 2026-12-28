@@ -207,36 +207,28 @@ export const MORCEAUX: readonly Morceau[] = [
       'Une ligne par jour suffit. Les petits ronds vont deux fois plus vite : jouez-le d’abord lentement en le chantant. Les quatre dernières lignes sont les mêmes que les quatre premières.',
   },
   {
-    id: 'fais-dodo-colas',
-    titre: 'Fais dodo Colas',
-    instrument: 'clavier',
-    niveau: 10,
-    origine: 'traditionnel',
-    tempo: 80,
-    lignes: lignes(
-      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
-      'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re.', 're. re. sol. fa. mi. re+',
-      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
-    ),
-    paroles: [
-      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
-      'Ma- man est en haut', 'qui fait du gâ- teau,', 'Pa- pa est en bas', 'qui fait du cho- co- lat.',
-      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
-    ],
-    pourLeParent:
-      'Une berceuse : chantez-la doucement. Les trois premières lignes n’ont que trois touches, {Do}, {Ré}, {Mi}, et elles reviennent à la fin. Celles du milieu montent jusqu’au {Sol} : gardez-les pour un autre jour.',
-  },
-  {
     id: 'dodo-lenfant-do',
     titre: 'Dodo, l’enfant do',
     instrument: 'clavier',
-    niveau: 11,
+    niveau: 10,
     origine: 'traditionnel',
     tempo: 60,
     lignes: lignes('re do re. re. do', 're. mi. fa. mi. re. mi. do'),
     paroles: ['Do do l’en- fant do,', 'l’en- fant dor- mi- ra tan- tôt_;'],
     pourLeParent:
       'Deux lignes, très lentes. Quatre touches voisines : {Do}, {Ré}, {Mi}, {Fa}. C’est un bon dernier morceau avant d’aller dormir.',
+  },
+  {
+    id: 'ainsi-font',
+    titre: 'Ainsi font, font, font',
+    instrument: 'clavier',
+    niveau: 11,
+    origine: 'traditionnel',
+    tempo: 100,
+    lignes: lignes('do. mi. sol la sol', 'do. do. re. fa. mi. re. mi. do.', 'do. mi. sol la sol', 'do. do. re. fa. mi. re. do'),
+    paroles: ['Ain- si font, font, font', 'Les pe- ti- tes ma- rion- net- tes,', 'Ain- si font, font, font', 'Trois p’tits tours Et puis s’en vont.'],
+    pourLeParent:
+      'Les six touches servent toutes. Les lignes 1 et 3 sont les mêmes : commencez par elles, en faisant les marionnettes avec les mains.',
   },
   {
     id: 'dansons-la-capucine',
@@ -251,16 +243,24 @@ export const MORCEAUX: readonly Morceau[] = [
       'Les quatre lignes commencent pareil, seule la fin change. Après la dernière note, criez « Youh ! » et accroupissez-vous ensemble, comme dans la ronde.',
   },
   {
-    id: 'ainsi-font',
-    titre: 'Ainsi font, font, font',
+    id: 'fais-dodo-colas',
+    titre: 'Fais dodo Colas',
     instrument: 'clavier',
     niveau: 13,
     origine: 'traditionnel',
-    tempo: 100,
-    lignes: lignes('do. mi. sol la sol', 'do. do. re. fa. mi. re. mi. do.', 'do. mi. sol la sol', 'do. do. re. fa. mi. re. do'),
-    paroles: ['Ain- si font, font, font', 'Les pe- ti- tes ma- rion- net- tes,', 'Ain- si font, font, font', 'Trois p’tits tours Et puis s’en vont.'],
+    tempo: 80,
+    lignes: lignes(
+      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
+      'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re.', 're. re. sol. fa. mi. re+',
+      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
+    ),
+    paroles: [
+      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
+      'Ma- man est en haut', 'qui fait du gâ- teau,', 'Pa- pa est en bas', 'qui fait du cho- co- lat.',
+      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
+    ],
     pourLeParent:
-      'Les six touches servent toutes. Les lignes 1 et 3 sont les mêmes : commencez par elles, en faisant les marionnettes avec les mains.',
+      'Une berceuse : chantez-la doucement. Les trois premières lignes n’ont que trois touches, {Do}, {Ré}, {Mi}, et elles reviennent à la fin. Celles du milieu montent jusqu’au {Sol} : gardez-les pour un autre jour.',
   },
   {
     id: 'il-etait-une-bergere',

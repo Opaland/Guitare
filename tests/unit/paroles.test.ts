@@ -6,7 +6,7 @@ const texte = (id: string) => direParoles(morceau(id)!.paroles!).replace(/\u00a0
 describe('les paroles à chanter (lot 22)', () => {
   it('une syllabe par note, ligne par ligne', () => {
     const chantes = MORCEAUX.filter((m) => m.paroles)
-    expect(chantes.map((m) => m.id)).toEqual(['coucou', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert'])
+    expect(chantes.map((m) => m.id)).toEqual(['coucou', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'dodo-lenfant-do', 'ainsi-font', 'dansons-la-capucine', 'fais-dodo-colas', 'il-etait-une-bergere', 'le-bon-roi-dagobert'])
     for (const m of chantes) {
       expect(m.paroles, m.titre).toHaveLength(m.lignes.length)
       m.lignes.forEach((l, i) => expect(syllabes(m.paroles![i]!), `${m.titre}, ligne ${i + 1}`).toHaveLength(l.length))
