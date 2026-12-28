@@ -21,6 +21,10 @@ describe('journal des changements', () => {
     expect([...dates].sort().reverse()).toEqual(dates)
   })
 
+  it('la dernière version a exactement trois points : ceux de l’étiquette de version', () => {
+    expect(journal[0]!.lignes).toHaveLength(3)
+  })
+
   it('ne parle pas de code aux parents', () => {
     for (const v of journal) for (const l of v.lignes) expect(l).not.toMatch(/\b(PR|commit|refactor|TypeScript|React|CI)\b/)
   })

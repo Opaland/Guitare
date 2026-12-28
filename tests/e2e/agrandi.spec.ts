@@ -118,7 +118,7 @@ test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('vers-controle')).toBeVisible()
+  await expect(page.getByTestId('vers-controle')).toBeVisible({ timeout: 12_000 })
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
 

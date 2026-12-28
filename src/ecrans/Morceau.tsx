@@ -404,6 +404,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                     Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
                   </span>
                 )}
+                {bloque && !clavierAppris && morceau.instrument === 'clavier' && (
+                  <span data-testid="vers-controle">
+                    {' '}
+                    Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
+                  </span>
+                )}
               </p>
             </section>
           )}
@@ -437,12 +443,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         )}
         {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
-        {auMicro && !clavierAppris && morceau.instrument === 'clavier' && (
-          <p className="discret" data-testid="vers-controle">
-            Rien n'avance alors que votre enfant appuie sur la bonne touche ? Le clavier est peut-être décalé, ou c'est un jouet :{' '}
-            <a href={lien('piano/controle')}>contrôlez-le en une minute</a>, l'application peut l'apprendre tel qu'il est.
-          </p>
-        )}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas

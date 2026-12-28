@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.26.0] — 2026-12-28 — La version se lit d'un toucher
+
+- Au piano, si rien n'avance au micro, l'aide apparaît là où vous regardez.
+- En bas de l'accueil, touchez le numéro de version pour voir l'essentiel des nouveautés.
+- Tout le reste marche comme avant, sans rien à réinstaller.
+
 ## [0.25.0] — 2026-12-27 — De vrais instruments
 
 - Le piano et la guitare sont maintenant des instruments enregistrés. Le temps qu'ils se chargent, à la première ouverture, une note simple les remplace.

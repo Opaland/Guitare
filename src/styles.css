@@ -60,6 +60,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lien-seance.faite strong { color: var(--juste); font-size: 1.1rem; }
 .lien-seance.faite small { font-size: 1rem; font-weight: 400; }
 .lien-parents small { font-weight: 400; color: var(--encre-douce); font-size: 0.95rem; }
+.version-appli { color: var(--encre-douce); font-size: 0.95rem; text-align: center; }
+.version-appli summary { min-height: 48px; min-width: 64px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.version-appli ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; text-align: left; line-height: 1.4; }
 
 .carte { background: var(--carte); border: 2px solid var(--trait); border-radius: var(--rayon); padding: 18px; display: grid; gap: 12px; }
 .carte h2 { font-size: 1.25rem; }

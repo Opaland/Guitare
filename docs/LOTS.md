@@ -38,6 +38,7 @@ suivant ; le reste est noté ici.
 | 25 | **La première semaine, sans accroc** : audit de bout en bout, un blocage et sept phrases corrigés ; revue : `docs/revues/lot-25.md` | livré |
 | 26 | **Même en gros caractères** : les quatre trouvailles de la revue de clôture — issues #89 à #92 (tailles XS, M, S, XS) ; revue : `docs/revues/lot-26.md` | livré |
 | 27 | **De vrais instruments** : piano et guitare enregistrés à la place des sons de synthèse (demande de Cédric) — issue #94 (taille L) ; revue : `docs/revues/lot-27.md` | livré |
+| 28 | **Version 0.26.0** : l'aide se voit au piano (#97), étiquette de version avec 3 points (#98), tailles S et S ; revue : `docs/revues/lot-28.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

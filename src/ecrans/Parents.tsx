@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import journalBrut from '../../CHANGELOG.md?raw'
+import { JOURNAL } from '../composants/journal'
 import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai } from '../composants/Page'
 import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
-import { dateEnFrancais, lireJournal } from '../core/journal'
+import { dateEnFrancais } from '../core/journal'
 import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
 import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
@@ -17,7 +17,6 @@ import { insecable } from '../core/typographie'
 import { lien } from '../route'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
-const JOURNAL = lireJournal(journalBrut)
 
 export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'essai' | null; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)

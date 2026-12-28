@@ -417,7 +417,7 @@ test('sans clavier appris, les sons du piano-jouet ne font pas avancer « Coucou
   await expect(page.getByTestId('entendu')).toContainText('j’entends Fa', { timeout: 8000 })
   await expect(active(page)).toHaveAccessibleName('Sol, bleu')
   // Le parent n'est pas laissé devant un écran muet : le contrôle du clavier est à un geste (revue de Tonton Marc).
-  await expect(page.getByTestId('vers-controle').getByRole('link', { name: 'contrôlez-le en une minute' })).toHaveAttribute('href', '#/piano/controle')
+  await expect(page.getByTestId('vers-controle').getByRole('link', { name: 'Contrôlez le clavier' })).toHaveAttribute('href', '#/piano/controle', { timeout: 12_000 })
   // Au micro, le clavier dessiné est une image : les touches qui ne sont pas à jouer sont estompées (revue du lot 8).
   const opacites = await page.locator('.clavier .touche.blanche').evaluateAll((ts) => ts.map((t) => [t.classList.contains('en-avant'), getComputedStyle(t).opacity]))
   expect(opacites.filter(([vif]) => vif)).toEqual([[true, '1']])

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { finDeSeance, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
+import { Version } from '../composants/Version'
 import type { Programme } from '../core/seances'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
@@ -129,6 +130,8 @@ export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils
         Coin des parents
         <small>Séances, gommettes, conseils, nouveautés</small>
       </a>
+
+      <Version />
     </main>
   )
 }
