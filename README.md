@@ -38,6 +38,9 @@ de personas dans `docs/revues/`.
   d'accueil ».
 - **Android** : ouvrir dans Chrome → menu ⋮ → « Installer l'application ».
 
+Quand une nouvelle version est publiée, l'application le dit à l'accueil et au
+coin des parents ; « Recharger » suffit.
+
 Mieux vaut installer avant de commencer : installée, l'application garde les
 étoiles et les séances cochées. Ouverte seulement dans Safari, l'iPhone peut
 les effacer après une semaine sans visite, et l'application installée ne

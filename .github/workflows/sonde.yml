@@ -15,6 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
       - name: La page publiée répond et sert l'application
         run: |
           url="https://opaland.github.io/Guitare/"
@@ -27,3 +33,5 @@ jobs:
             sleep 10
           done
           echo "::error::La page publiée ne sert pas l'application ($url)"; exit 1
+      - name: Manifeste, icônes et chaque fichier gardé hors ligne
+        run: node scripts/verifier-pwa.mjs https://opaland.github.io/Guitare/

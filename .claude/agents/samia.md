@@ -1,6 +1,6 @@
 ---
 name: samia
-description: Samia, l'autre parent, qui découvre l'application. Persona de Do Ré Mi Couleurs (docs/PERSONAS.md). Relit un lot ou l'application à travers son seul critère et rend ce qui lui reste impossible, preuves à l'appui. À lancer entre deux lots depuis revue-personas. Ne modifie rien.
+description: Samia, l'autre parent, qui découvre l'application. Persona de Do Ré Mi Couleurs (docs/PERSONAS.md). Relit un lot ou l'application à travers son seul critère et rend ce qui lui reste impossible, preuves à l'appui. À lancer entre deux lots depuis la compétence revue-lot. Ne modifie rien.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit, WebSearch, WebFetch
 model: sonnet

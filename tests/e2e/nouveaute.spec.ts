@@ -1,0 +1,54 @@
+import { expect, test } from './banc'
+import type { Page } from '@playwright/test'
+
+async function prete(page: Page) {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 50))
+  })
+}
+
+/** Une nouvelle version prend la main : un travailleur d'adresse différente, sur la même portée. */
+const publier = (page: Page) => page.evaluate(() => navigator.serviceWorker.register('./sw.js?suivante'))
+
+const bandeau = (page: Page) => page.getByRole('status').filter({ hasText: 'Il y a du nouveau' })
+
+test('une nouvelle version s’annonce à l’accueil, et « Recharger » recharge la page', async ({ page }) => {
+  await page.goto('./')
+  await prete(page)
+  await expect(bandeau(page)).toHaveCount(0)
+  await page.evaluate(() => ((window as unknown as { avant: boolean }).avant = true))
+  await publier(page)
+  await expect(bandeau(page)).toBeVisible()
+  const bouton = page.getByRole('button', { name: 'Recharger' })
+  expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  await bouton.click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { avant?: boolean }).avant ?? false).catch(() => true)).toBe(false)
+  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  await expect(bandeau(page)).toHaveCount(0)
+})
+
+test('l’écran de l’enfant n’est pas interrompu : l’annonce attend le retour à l’accueil', async ({ page }) => {
+  await page.goto('./')
+  await prete(page)
+  await page.goto('./#/jouer')
+  await publier(page)
+  await page.evaluate(async () => {
+    while (!navigator.serviceWorker.controller?.scriptURL.endsWith('suivante')) await new Promise((r) => setTimeout(r, 50))
+  })
+  await expect(bandeau(page)).toHaveCount(0)
+  await page.evaluate(() => (location.hash = '#/'))
+  await expect(bandeau(page)).toBeVisible()
+})
+
+test('Chromium ne voit rien qui empêche l’installation', async ({ page, context, browserName }) => {
+  await page.goto('./')
+  await prete(page)
+  if (browserName !== 'chromium') return
+  const cdp = await context.newCDPSession(page)
+  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+  // Un contexte de test est une navigation privée : c'est le seul obstacle admis.
+  expect(installabilityErrors.map((e) => e.errorId).filter((e) => e !== 'in-incognito')).toEqual([])
+  const manifest = await (await page.request.get('./manifest.webmanifest')).json()
+  expect(manifest.id).toBe('/Guitare/')
+})

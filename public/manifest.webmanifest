@@ -3,6 +3,7 @@
   "short_name": "Do Ré Mi",
   "description": "Accorder la guitare, vérifier le piano et jouer ses premiers morceaux en couleurs.",
   "lang": "fr",
+  "id": "/Guitare/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
