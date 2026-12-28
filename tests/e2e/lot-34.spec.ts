@@ -30,8 +30,8 @@ test('l’instrument de l’enfant ne porte que des noms de notes, rien à lire 
   await page.goto('./#/jouer')
   await page.locator('h1').waitFor()
   const lu = await page.locator('main > :not(header):not(.pour-le-parent)').allInnerTexts()
-  expect(lu.length).toBeGreaterThan(0)
   const mots = lu.join(' ').split(/\s+/).filter(Boolean)
+  expect(mots.length).toBeGreaterThan(0)
   expect(mots.filter((m) => !['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'].includes(m))).toEqual([])
 })
 
@@ -58,7 +58,7 @@ test('un choix de repères que l’appareil refuse de garder est dit (#109)', as
   await expect(page.getByTestId('reperes-non-gardes')).toContainText('jusqu’à la fermeture')
 })
 
-for (const largeur of [360, 1280]) {
+for (const largeur of [320, 360, 1280]) {
   test(`à ${largeur} px, les onze repères ne laissent pas une touche seule sur sa ligne (#109)`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 800 })
     await page.goto('./#/parents/gommettes')
@@ -75,3 +75,52 @@ test('« Il était une bergère » dit au parent quel est le Do aigu à l’écr
   await page.goto('./#/morceaux/il-etait-une-bergere')
   await expect(page.locator('main')).toContainText('À l’écran, le Do aigu est le rond rose.')
 })
+
+test('un choix bien gardé ne dit rien ; des couleurs refusées sont dites (#109)', async ({ page }) => {
+  await page.goto('./#/parents/gommettes')
+  await page.getByRole('radio', { name: 'Sept gommettes' }).check()
+  await expect(page.getByTestId('reperes-non-gardes')).toHaveCount(0)
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('plein', 'QuotaExceededError')
+    }
+  })
+  await page.locator('summary', { hasText: 'Mon piano a déjà ses couleurs' }).click()
+  await page.getByRole('button', { name: /^Do.*orange/ }).click()
+  await expect(page.getByTestId('reperes-non-gardes')).toBeVisible()
+})
+
+test('ni aux gommettes, ni sur un morceau sans Do aigu, on ne parle du rond rose (#109)', async ({ page }) => {
+  await page.goto('./#/morceaux/coucou')
+  await page.locator('#t-parent').waitFor()
+  await expect(page.locator('main')).not.toContainText('le Do aigu est le rond')
+  await choisirLesGommettes({ page })
+  await page.evaluate(() => localStorage.setItem('doremi.reperes', 'gommettes'))
+  await page.goto('./#/morceaux/il-etait-une-bergere')
+  await page.reload()
+  await page.locator('#t-parent').waitFor()
+  await expect(page.locator('main')).not.toContainText('le Do aigu est le rond')
+})
+
+for (const [largeur, texte] of [[320, 100], [360, 150], [320, 200]] as const) {
+  test(`à ${largeur} px et texte à ${texte} %, aucun nom de couleur n’est coupé au milieu (#109)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 800 })
+    await page.goto('./#/parents/gommettes')
+    await page.addStyleTag({ content: `html { font-size: ${texte}% !important; }` })
+    // Un mot dont les lettres tiennent sur deux lignes est coupé au milieu.
+    const coupes = await page.getByRole('list', { name: 'Les touches blanches du piano' }).locator('small').evaluateAll((l) =>
+      l.flatMap((e) => {
+        const texte = e.firstChild!
+        let debut = 0
+        return (texte.textContent ?? '').split(' ').filter((mot) => {
+          const r = document.createRange()
+          r.setStart(texte, debut)
+          r.setEnd(texte, debut + mot.length)
+          debut += mot.length + 1
+          return r.getClientRects().length > 1
+        })
+      }),
+    )
+    expect(coupes).toEqual([])
+  })
+}

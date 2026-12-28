@@ -31,9 +31,10 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
   }
   const [guitareJouet] = useState(lireGuitareJouet)
   const choisir = (a: typeof couleurs) => {
-    ecrireCouleurs(a)
+    const couleursGardees = ecrireCouleurs(a)
     // Choisir ses couleurs, c'est rester aux gommettes, même après être revenu à celles de l'application.
-    ecrireReperes('gommettes')
+    const reperesGardes = ecrireReperes('gommettes')
+    setNonGarde(!couleursGardees || !reperesGardes)
     setCouleurs(attribuer(a))
     onChange?.()
   }
