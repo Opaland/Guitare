@@ -1,3 +1,4 @@
+import { instrumentsPrets } from './oreilles'
 import { expect, test } from './banc'
 
 test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis à la guitare', async ({ page }) => {
@@ -83,21 +84,26 @@ test('le Fa est dessiné avec son barré : un seul doigt couché sur deux cordes
 test('la ronde sonne au diapason du clavier quand la guitare a été accordée dessus', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('doremi.la', '447.7')
-    const w = window as unknown as { frequences: number[] }
+    const w = window as unknown as { frequences: number[]; centiemes: number[] }
     w.frequences = []
-    const reglage = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value')!
-    Object.defineProperty(AudioParam.prototype, 'value', {
-      ...reglage,
-      set(v: number) {
-        if (v > 100) w.frequences.push(v)
-        reglage.set!.call(this, v)
-      },
-    })
+    w.centiemes = []
+    window.addEventListener('doremi:note', (e) => w.frequences.push((e as CustomEvent<{ hz: number }>).detail.hz))
+    // Et ce que l'enregistrement reçoit vraiment : sa hauteur de lecture, en centièmes de demi-ton.
+    const partir = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...a: [number?]) {
+      if ((this.buffer?.duration ?? 0) > 1) w.centiemes.push(this.detune.value + 1200 * Math.log2(this.playbackRate.value))
+      return partir.apply(this, a)
+    }
   })
   await page.goto('./#/accords')
+  await instrumentsPrets(page)
   await page.getByRole('button', { name: 'La mineur, violet' }).click()
   const frequences = await page.evaluate(() => (window as unknown as { frequences: number[] }).frequences)
-  // Le La de l'accord sonne à 447,7 Hz, pas à 440.
-  expect(frequences.some((f) => Math.abs(f - 447.7) < 0.1)).toBe(true)
-  expect(frequences.some((f) => Math.abs(f - 440) < 0.1)).toBe(false)
+  // Le La de l'accord sonne à la moitié de 447,7 Hz, pas à la moitié de 440.
+  expect(frequences.some((f) => Math.abs(f - 447.7 / 2) < 0.1)).toBe(true)
+  expect(frequences.some((f) => Math.abs(f - 220) < 0.1)).toBe(false)
+  // 447,7 au lieu de 440 : trente centièmes au-dessus, sur chaque enregistrement lu.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { centiemes: number[] }).centiemes.length)).toBeGreaterThan(0)
+  for (const c of await page.evaluate(() => (window as unknown as { centiemes: number[] }).centiemes))
+    expect(Math.abs(c - 100 * Math.round(c / 100) - 30)).toBeLessThan(1)
 })

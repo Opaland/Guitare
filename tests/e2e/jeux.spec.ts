@@ -229,7 +229,7 @@ test('l’ours et l’oiseau : des touchers rapides ne font pas sonner la questi
   }, ours)
   await page.waitForTimeout(900)
   // La fanfare seule : trois notes de trois partiels, aucune question rejouée.
-  expect((await departs()) - avant).toBe(9)
+  expect((await departs()) - avant).toBe(3)
 })
 
 test('l’écho : deux erreurs de suite, et la suite raccourcit (revue du lot 12, Claire)', async ({ page }) => {
@@ -268,7 +268,7 @@ test('jouer librement : chaque touche fait SA note, au son choisi, et tout se ta
   await touches.nth(4).click()
   await page.getByRole('button', { name: 'Son de guitare' }).click()
   await touches.nth(2).click()
-  expect((await notes()).map((n) => [midi(n.hz), n.forme])).toEqual([[60, 'sine'], [67, 'sine'], [64, 'triangle']])
+  expect((await notes()).map((n) => [midi(n.hz), n.timbre])).toEqual([[60, 'clavier'], [67, 'clavier'], [64, 'corde']])
   const avant = await coupures()
   await cacher(page, true)
   expect(await coupures()).toBeGreaterThan(avant)

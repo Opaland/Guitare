@@ -1,29 +1,20 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
-interface Son { hz: number; forme: string }
+interface Son { hz: number; timbre: string }
 
 /** Écoute les notes qui partent, et celles qu'on coupe : c'est le son qu'on veut prouver, pas l'image. */
 export async function ecouterLesNotes(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { sons: { hz: number; forme: string }[]; coupures: number }
+    const w = window as unknown as { sons: { hz: number; timbre: string }[]; coupures: number }
     w.sons = []
     w.coupures = 0
-    const partir = OscillatorNode.prototype.start
-    OscillatorNode.prototype.start = function (...args) {
-      w.sons.push({ hz: this.frequency.value, forme: this.type })
-      return partir.apply(this, args)
-    }
-    const couper = OscillatorNode.prototype.stop
-    OscillatorNode.prototype.stop = function (...args) {
-      if (args.length === 0) w.coupures++
-      return couper.apply(this, args)
-    }
+    window.addEventListener('doremi:note', (e) => w.sons.push((e as CustomEvent).detail))
+    window.addEventListener('doremi:coupure', (e) => (w.coupures += (e as CustomEvent<number>).detail))
   })
   const sons = () => page.evaluate(() => (window as unknown as { sons: Son[] }).sons)
   return {
     departs: async () => (await sons()).length,
-    /** Une note = trois partiels ; le premier est sa hauteur. */
-    notes: async () => (await sons()).filter((_, i) => i % 3 === 0),
+    notes: sons,
     coupures: () => page.evaluate(() => (window as unknown as { coupures: number }).coupures),
   }
 }
@@ -34,3 +25,9 @@ export const cacher = (page: Page, cachee: boolean) =>
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => c })
     document.dispatchEvent(new Event('visibilitychange'))
   }, cachee)
+
+/** Un premier toucher dans le vide, puis les enregistrements branchés : avant, l'application joue ses notes de secours. */
+export async function instrumentsPrets(page: Page) {
+  await page.locator('h1').first().click()
+  await expect(page.locator('html')).toHaveAttribute('data-sons', 'prets')
+}

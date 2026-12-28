@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.25.0] — 2026-12-27 — De vrais instruments
+
+- Le piano et la guitare sont maintenant des instruments enregistrés. Le temps qu'ils se chargent, à la première ouverture, une note simple les remplace.
+- Ils marchent aussi sans réseau, après une première ouverture.
+- D'où viennent ces sons : en bas du coin des parents.
+
 ## [0.24.0] — 2026-12-27 — Même en gros caractères
 
 - Texte agrandi : dans les jeux d'oreille et pendant la ronde magique, ce que votre enfant doit toucher reste à l'écran.

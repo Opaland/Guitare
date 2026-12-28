@@ -40,7 +40,7 @@ test('« Écouter » se tait quand on passe à une autre application', async ({ 
   await cacher(page, true)
   await expect(page.getByRole('button', { name: 'Écouter' })).toBeVisible()
   // Quarante notes étaient programmées d'avance, trois partiels chacune : toutes coupées.
-  expect(await coupures() - avant).toBeGreaterThan(90)
+  expect(await coupures() - avant).toBeGreaterThanOrEqual(30)
 })
 
 test('contrôle du clavier : une notification en route ne fait perdre ni les touches faites, ni le bilan', async ({ page }) => {
@@ -135,11 +135,11 @@ test('les cordes à l’écran répondent au clavier d’ordinateur, une seule f
   await page.keyboard.press('Enter')
   await expect(faites).toHaveCount(1)
   // Une note = trois partiels : la corde n'a sonné qu'une fois.
-  expect(await departs()).toBe(3)
+  expect(await departs()).toBe(1)
   // Au doigt aussi : un appui, une note (le clic qui suit l'appui ne compte pas).
   await page.locator('.fil.en-avant').click()
   await expect(faites).toHaveCount(2)
-  expect(await departs()).toBe(6)
+  expect(await departs()).toBe(2)
 })
 
 test('quitter l’accordeur coupe « Écouter la note juste » et met tout le son en pause (règle 5)', async ({ page }) => {
@@ -161,7 +161,7 @@ test('quitter l’accordeur coupe « Écouter la note juste » et met tout le so
   await page.getByRole('button', { name: 'Écouter la note juste' }).click()
   const avant = await coupures()
   await page.getByRole('link', { name: 'Retour' }).click()
-  await expect.poll(async () => (await coupures()) - avant).toBeGreaterThanOrEqual(3)
+  await expect.poll(async () => (await coupures()) - avant).toBeGreaterThanOrEqual(1)
   // Le contexte du faux micro est l'instrument simulé : ce n'est pas l'application qui le tient.
   const enMarche = () => page.evaluate(() => {
     const w = window as unknown as { contextes: AudioContext[]; fauxContexte?: AudioContext }

@@ -37,6 +37,7 @@ suivant ; le reste est noté ici.
 | 24 | **Choisir sa séance** : le matériel dans la liste, et le concert enchaîne les morceaux ; revue : `docs/revues/lot-24.md` | livré |
 | 25 | **La première semaine, sans accroc** : audit de bout en bout, un blocage et sept phrases corrigés ; revue : `docs/revues/lot-25.md` | livré |
 | 26 | **Même en gros caractères** : les quatre trouvailles de la revue de clôture — issues #89 à #92 (tailles XS, M, S, XS) ; revue : `docs/revues/lot-26.md` | livré |
+| 27 | **De vrais instruments** : piano et guitare enregistrés à la place des sons de synthèse (demande de Cédric) — issue #94 (taille L) ; revue : `docs/revues/lot-27.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -145,6 +146,10 @@ Dettes notées au fil des lots :
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
 - Revue du lot 16 : contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
+- Lot 27, les sons enregistrés : environ 730 Ko dans le préchargement, qui est
+  tout ou rien (un fichier manqué repousse le mode hors ligne), et demandés deux
+  fois à la première visite. Les deux liens de crédit demandent le réseau.
+  Les aigus de guitare restent un peu plus faibles. Rien écouté sur un iPhone.
 - Lot 26, limite de #92 : à 320 px, sept touches ne peuvent pas faire 48 px de
   large (il en faudrait 336) ; elles en font 45, bord à bord. La règle 7 vaut à
   partir de 360 px.

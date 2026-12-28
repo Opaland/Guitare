@@ -1,3 +1,4 @@
+import { chargerLesSons, preparer } from './audio/synthe'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
@@ -21,3 +22,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     })
   })
 }
+
+// Les sons se lisent dès l'ouverture ; les instruments se branchent au premier toucher.
+void chargerLesSons().catch(() => undefined)
+window.addEventListener('pointerdown', () => void preparer().catch(() => undefined), { once: true, capture: true })
