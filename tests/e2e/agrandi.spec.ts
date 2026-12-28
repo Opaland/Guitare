@@ -171,3 +171,18 @@ test('téléphone couché : lancer la ronde ne fait pas sauter « Stop », les c
   expect(hauts).toBe(1)
   expect((await page.locator('.ronde-magique .accord').first().boundingBox())!.width).toBeGreaterThanOrEqual(48)
 })
+
+test('morceau de piano au micro : si rien n’avance, le parent voit comment contrôler le clavier (#97)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  const aide = page.getByTestId('vers-controle')
+  await expect(page.getByTestId('entendu')).toBeVisible()
+  await expect(aide).toHaveCount(0)
+  await expect(aide).toBeVisible({ timeout: 12_000 })
+  // Avant tout clic, qui ferait défiler tout seul.
+  await expect(aide).toBeInViewport({ ratio: 1 })
+  await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
+  await expect(page).toHaveURL(/#\/piano\/controle$/)
+})
