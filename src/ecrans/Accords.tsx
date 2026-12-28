@@ -201,7 +201,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <p>
             {instrument === 'clavier'
               ? qui === 'enfant'
-                ? `L'enfant appuie sur la touche « ${teinte.nom} », celle du dessin ci-contre : c'est la note du chef.`
+                ? `L'enfant appuie sur la touche ${teinte.nom}, celle du dessin ci-contre : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
                 ? consigneEnfant(a)

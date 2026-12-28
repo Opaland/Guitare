@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+import { PALETTE, PIANO_DE_LA_FAMILLE } from '../../src/core/notes'
 
 /** Lot 29 : le piano-jouet de la famille par défaut, les sept gommettes au choix. */
 
@@ -130,4 +131,11 @@ test('avec le piano, le contrôle du clavier montre les onze blanches et entoure
   await expect(dessin.locator('.touche.blanche').first()).toHaveClass(/en-avant/)
   await expect(dessin).toBeInViewport({ ratio: 1 })
   await expect(page.getByTestId('consigne').locator('.consigne')).toBeInViewport({ ratio: 1 })
+})
+
+test('par défaut, chaque touche du jeu libre a le fond de SON repère', async ({ page }) => {
+  await page.goto('./#/jouer')
+  const rgb = (hexa: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hexa.slice(i, i + 2), 16)).join(', ')})`
+  const fonds = await page.locator('.touche.blanche .gommette').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))
+  expect(fonds).toEqual(PIANO_DE_LA_FAMILLE.map((t) => rgb(PALETTE[t.couleur].fond)))
 })

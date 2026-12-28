@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 
 /** Lot 32 (#104) : à son apparition, un résultat ou le bouton attendu est à l'écran. */
@@ -22,6 +22,7 @@ for (const t of TAILLES) {
   // Corde 6 : sa note (Mi, 40), puis très au-dessus.
   for (const [titre, midi] of [['Juste !', 40], ['Stop !', 44]] as const) {
     test(`${t.quand} : « ${titre} » est à l’écran à l’accordeur`, async ({ page }) => {
+      await vraieGuitare(page)
       await fauxMicro(page, [{ midi, debut: 0.8 }])
       await ouvrir(page, 'guitare', t)
       await page.getByRole('button', { name: 'Écouter la guitare' }).click()

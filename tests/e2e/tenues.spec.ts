@@ -1,10 +1,16 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
+import { choisirLesGommettes } from './gommettes'
 import { fauxMicro } from './faux-micro'
 import { cacher, ecouterLesNotes } from './oreilles'
 import { COULEURS } from '../../src/core/notes'
 import { CORDES } from '../../src/core/guitare'
 
 /** Lot 32 (#108) : des promesses qu'on pouvait casser sans qu'aucun test le voie. */
+
+// L'accordeur est celui d'une vraie guitare, et les couleurs celles des sept gommettes :
+// le piano de la famille a ses propres fonds, tenus dans reperes.spec.ts.
+test.beforeEach(choisirLesGommettes)
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 const rgb = (hexa: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hexa.slice(i, i + 2), 16)).join(', ')})`
 const FONDS = Object.fromEntries(Object.entries(COULEURS).map(([n, c]) => [n, rgb(c.fond)]))

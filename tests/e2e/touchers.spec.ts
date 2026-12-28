@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
+import { choisirLesGommettes } from './gommettes'
 
 /** Lot 32 : ce que fait un vrai doigt, que `click()` ne montre pas. */
 
@@ -10,6 +11,7 @@ async function centre(page: Page, nom: string): Promise<{ x: number; y: number }
 
 test.describe('au doigt', () => {
   test.use({ hasTouch: true })
+  test.beforeEach(choisirLesGommettes)
 
   test('téléphone couché : le toucher qui finit le morceau ne touche pas « Encore ! » ni « Le suivant » (#102)', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 })
