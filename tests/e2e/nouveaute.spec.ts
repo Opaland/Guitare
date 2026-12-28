@@ -11,14 +11,29 @@ async function prete(page: Page) {
 /** Une nouvelle version prend la main : un travailleur d'adresse différente, sur la même portée. */
 const publier = (page: Page) => page.evaluate(() => navigator.serviceWorker.register('./sw.js?suivante'))
 
+/**
+ * En vrai, l'adresse du travailleur ne change pas : une fois publié, c'est le neuf
+ * qui est servi. La page rechargée doit donc retrouver « sw.js?suivante » ; sinon
+ * elle réinscrit l'ancien, qui est à son tour une nouveauté (vu sur WebKit).
+ */
+const resterPublie = (page: Page) =>
+  page.addInitScript(() => {
+    const inscrire = ServiceWorkerContainer.prototype.register
+    ServiceWorkerContainer.prototype.register = function (adresse, options) {
+      return inscrire.call(this, sessionStorage.getItem('publie') ? './sw.js?suivante' : adresse, options)
+    }
+  })
+
 const bandeau = (page: Page) => page.getByRole('status').filter({ hasText: 'Il y a du nouveau' })
 
 test('une nouvelle version s’annonce à l’accueil, et « Recharger » recharge la page', async ({ page }) => {
+  await resterPublie(page)
   await page.goto('./')
   await prete(page)
   await expect(bandeau(page)).toHaveCount(0)
   await page.evaluate(() => ((window as unknown as { avant: boolean }).avant = true))
   await publier(page)
+  await page.evaluate(() => sessionStorage.setItem('publie', 'oui'))
   await expect(bandeau(page)).toBeVisible()
   const bouton = page.getByRole('button', { name: 'Recharger' })
   expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(48)
@@ -27,6 +42,9 @@ test('une nouvelle version s’annonce à l’accueil, et « Recharger » rechar
   await bouton.click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { avant?: boolean }).avant ?? false).catch(() => true)).toBe(false)
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  await prete(page)
+  expect(await page.evaluate(() => navigator.serviceWorker.controller!.scriptURL)).toContain('suivante')
+  await page.waitForTimeout(2000) // le temps qu'une fausse nouveauté s'annoncerait
   await expect(bandeau(page)).toHaveCount(0)
 })
 
