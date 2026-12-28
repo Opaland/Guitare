@@ -4,7 +4,7 @@ Heures de Paris.
 
 | Quand | Quoi |
 | --- | --- |
-| Chaque jour, à 3 h 17 UTC (4 h 17 à Paris l’hiver, 5 h 17 l’été) | Lot du jour et release s'il y a quelque chose à livrer |
+| Chaque jour, à 3 h 17 UTC (4 h 17 à Paris l’hiver, 5 h 17 l’été) | Les lots du jour, **en une seule PR**, et une release s’il y a quelque chose à livrer |
 | Le 5 de chaque mois | Maintenance de la CI |
 | Le 15 | Maintenance du code |
 | Le 25 | Maintenance des tests |
