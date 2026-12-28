@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { veille } from '../miseAJour'
-import { useRoute } from '../route'
+import { useAdresse } from '../route'
 
 /**
  * « Il y a du nouveau » : pour le parent, et seulement là où recharger n'interrompt
@@ -8,7 +8,7 @@ import { useRoute } from '../route'
  */
 export function Nouveaute() {
   const prete = useSyncExternalStore(veille.suivre, veille.lire)
-  const route = useRoute()
+  const route = useAdresse()
   const calme = route === '' || route === 'parents' || (route.startsWith('parents/') && route !== 'parents/essai')
   if (!prete || !calme) return null
   return (
