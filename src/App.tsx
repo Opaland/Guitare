@@ -19,16 +19,16 @@ import { useRoute } from './route'
 
 /** Pour l'enfant : on joue. */
 const TUILES: Tuile[] = [
-  { route: 'morceaux', titre: 'Jouer un morceau', sousTitre: 'En suivant les couleurs', dessin: 'morceaux', teinte: '#c9f0d2' },
-  { route: 'jouer', titre: 'Jouer librement', sousTitre: 'L’écran est un piano', dessin: 'libre', teinte: '#ffe9a8' },
-  { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’écho, le tambour', dessin: 'oreille', teinte: '#ffd6e4' },
-  { route: 'accords', titre: 'Accords magiques', sousTitre: 'Pour accompagner les chansons', dessin: 'accords', teinte: '#e6d4fb' },
+  { route: 'morceaux', titre: 'Jouer un morceau', sousTitre: 'En suivant les couleurs', dessin: 'morceaux', teinte: '#cdeadb' },
+  { route: 'jouer', titre: 'Jouer librement', sousTitre: 'L’écran est un piano', dessin: 'libre', teinte: '#d4e2f4' },
+  { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’écho, le tambour', dessin: 'oreille', teinte: '#e2dcf0' },
+  { route: 'accords', titre: 'Accords magiques', sousTitre: 'Pour accompagner les chansons', dessin: 'accords', teinte: '#f2d9b0' },
 ]
 
 /** Pour le parent : on prépare les instruments. */
 const OUTILS: Tuile[] = [
-  { route: 'guitare', titre: 'Accorder la guitare', sousTitre: 'Sans avoir l’oreille', dessin: 'guitare', teinte: '#ffd9a8' },
-  { route: 'piano', titre: 'Vérifier le piano', sousTitre: 'Est-il juste ?', dessin: 'piano', teinte: '#cfe3ff' },
+  { route: 'guitare', titre: 'Accorder la guitare', sousTitre: 'Sans avoir l’oreille', dessin: 'guitare', teinte: '#cdeadb' },
+  { route: 'piano', titre: 'Vérifier le piano', sousTitre: 'Est-il juste ?', dessin: 'piano', teinte: '#ffffff' },
 ]
 
 /** La guitare est un jouet : on ne propose plus de l'accorder, mais l'écran reste là pour changer d'avis. */

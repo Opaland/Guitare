@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.29.0] — 2026-12-28 — Aux couleurs de votre guitare
+
+- Nouvelle allure : le bleu du manche et le bois clair de votre guitare.
+- Sur chaque page, le titre et « Retour » sont dans un bandeau bien visible.
+- En très gros texte, les titres des morceaux ne sont plus coupés.
+
 ## [0.28.0] — 2026-12-28 — Les nouveautés s'annoncent
 
 - Désormais, une nouvelle version s'annonce : « Recharger » suffit.

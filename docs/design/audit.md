@@ -66,6 +66,10 @@ trois.
 - Le rôle de la carte « Guitare » de A quand la guitare est un jouet.
 - Les sept signes des gommettes (seul le mode piano est montré).
 
+## Choix
+
+Cédric a choisi la direction **A** le 28/12/2026.
+
 ## Ensuite
 
 1. Lot 38 : le style seul (`src/styles.css`), et la coupure des mots.
