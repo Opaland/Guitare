@@ -13,8 +13,12 @@ test('l’accueil porte la version, et un toucher montre ses trois points (#98)'
   await expect(liste.first()).toBeHidden()
   const boite = (await etiquette.boundingBox())!
   expect(boite.height).toBeGreaterThanOrEqual(48)
+  // Le triangle dit qu'on peut toucher ; ouverts tout en bas de page, les points se voient.
+  expect(await page.locator('.version-appli summary').evaluate((e) => getComputedStyle(e).display)).toBe('list-item')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await etiquette.click()
   await expect(liste).toHaveCount(3)
+  for (const i of [0, 1, 2]) await expect(liste.nth(i)).toBeInViewport({ ratio: 1 })
   // Les espaces insécables mis à l'affichage ne changent pas les mots.
   expect((await liste.allInnerTexts()).map((t) => t.replace(/\s/g, ' '))).toEqual(points.map((p) => p.replace(/\s/g, ' ')))
 })

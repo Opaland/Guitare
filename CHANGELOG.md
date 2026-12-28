@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Au piano, si rien n'avance au micro, l'aide apparaît là où vous regardez.
 - En bas de l'accueil, touchez le numéro de version pour voir l'essentiel des nouveautés.
-- Tout le reste marche comme avant, sans rien à réinstaller.
+- Au piano comme à la guitare, l'aide arrive sous le bouton « Écouter », sans le pousser ailleurs.
 
 ## [0.25.0] — 2026-12-27 — De vrais instruments
 

@@ -234,10 +234,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const attendue = lecture === null && !fini ? notes[position]! : null
   useEffect(() => {
     setBloque(false)
-    if (!auMicro || fini) return
+    // Pendant « Écouter », personne n'est censé jouer : on ne compte pas ce temps.
+    if (!auMicro || fini || lecture !== null) return
     const minuteur = window.setTimeout(() => setBloque(true), 8000)
     return () => window.clearTimeout(minuteur)
-  }, [auMicro, fini, position])
+  }, [auMicro, fini, position, lecture])
+  const montrer = useCallback((e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' }), [])
   const prochain = suivant(morceau)
   const toucheApprise = clavierAppris && auMicro && ecoute.hz !== null ? reconnaitreTouche(clavierAppris, ecoute.hz) : null
   const entendue = !auMicro || ecoute.hz === null ? null : clavierAppris ? (toucheApprise === null ? null : 60 + toucheApprise) : noteLaPlusProche(ecoute.hz, la).midi
@@ -397,19 +399,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                     : clavierAppris
                       ? `Pour le parent : j’entends la touche ${nom(entendue)} (${couleur(entendue).nom}) de votre clavier.`
                       : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
-                {/* Seulement quand ça bloque, et près de ce qu'on regarde (revue du lot 26). */}
-                {bloque && morceau.instrument === 'guitare' && (
-                  <span data-testid="vers-accordeur">
-                    {' '}
-                    Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
-                  </span>
-                )}
-                {bloque && !clavierAppris && morceau.instrument === 'clavier' && (
-                  <span data-testid="vers-controle">
-                    {' '}
-                    Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
-                  </span>
-                )}
               </p>
             </section>
           )}
@@ -427,6 +416,21 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               </button>
             )}
           </div>
+          {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
+              et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
+          {auMicro && bloque && (morceau.instrument === 'guitare' || !clavierAppris) && (
+            <p className="carte aide-bloque" ref={montrer} role="status">
+              {morceau.instrument === 'guitare' ? (
+                <span data-testid="vers-accordeur">
+                  Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
+                </span>
+              ) : (
+                <span data-testid="vers-controle">
+                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
+                </span>
+              )}
+            </p>
+          )}
         </>
       )}
 
