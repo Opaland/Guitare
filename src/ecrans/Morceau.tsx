@@ -2,6 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
+import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
@@ -200,6 +201,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const bonne = attendue && (morceau.instrument === 'guitare' ? attendue.midi === midi : rang(attendue.midi) === rang(midi))
     if (bonne) {
       suivi.current.avancer()
+      // Le dernier toucher ne déclenche rien d'autre : la fête arrive sous le doigt (#102).
+      if (suivi.current.fini) avalerLeClicDeCeToucher()
       avancer()
     }
   }
