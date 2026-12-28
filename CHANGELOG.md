@@ -5,11 +5,11 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [0.26.1] — 2026-12-28 — Petits détails du piano
+## [0.27.0] — 2026-12-28 — Se reprendre au contrôle
 
-- Coin des parents : les onze touches se rangent en six puis cinq.
-- « Il était une bergère » dit quel est le Do aigu à l'écran.
-- Un choix de dessins qui n'a pas pu être gardé est signalé.
+- Contrôle du piano : on revient d'une touche, ou au Do, sans tout quitter.
+- Coin des parents : les onze touches se rangent bien, même en gros caractères.
+- Le Do aigu de « Il était une bergère » est nommé, un choix non gardé est signalé.
 
 ## [0.26.0] — 2026-12-28 — Vos instruments à l'écran
 

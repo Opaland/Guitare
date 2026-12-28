@@ -142,6 +142,13 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
     attendSilence.current = rang(noteLaPlusProche(doute).midi)
     tenue.current = null
   }
+  // Une touche comptée à tort se refait : la précédente seulement, ou tout depuis le Do.
+  const revenir = () => {
+    setMesures((m) => m.slice(0, -1))
+    setDoute(null)
+    tenue.current = null
+    attendSilence.current = hz === null ? null : rang(noteLaPlusProche(hz).midi)
+  }
   const recommencer = () => {
     setMesures([])
     setDoute(null)
@@ -224,6 +231,16 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
                   </button>
                 </div>
               </>
+            )}
+            {etape > 0 && (
+              <div className="boutons">
+                <button className="bouton secondaire" onClick={revenir}>
+                  Revenir à la touche d’avant
+                </button>
+                <button className="bouton secondaire" onClick={recommencer}>
+                  Recommencer au Do
+                </button>
+              </div>
             )}
           </section>
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
