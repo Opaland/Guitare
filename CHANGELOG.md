@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.26.0] — 2026-12-28 — Vos instruments à l'écran
+
+- Votre piano et votre guitare-jouet à l'écran. Une vraie guitare ? Dites-le à « La guitare-jouet ».
+- Six chansons de plus, dont « Le bon roi Dagobert ».
+- « Bravo ! » et les résultats restent à l'écran, même couché.
+
 ## [0.25.0] — 2026-12-27 — De vrais instruments
 
 - Le piano et la guitare sont maintenant des instruments enregistrés. Le temps qu'ils se chargent, à la première ouverture, une note simple les remplace.

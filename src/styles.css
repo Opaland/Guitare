@@ -12,6 +12,12 @@
   --danger: #b3261e;
   --danger-fond: #fde4e1;
   --rayon: 22px;
+  /* La guitare de la famille (src/core/allure.ts, tenu par un test). */
+  --jouet-manche: #2f6294;
+  --jouet-frette: #6d9ac4;
+  --jouet-corde: #eef1f5;
+  --jouet-rappel: #ffd94a;
+  --jouet-anneau: #ffffff;
   font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   color: var(--encre);
   background: var(--fond);
@@ -60,6 +66,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lien-seance.faite strong { color: var(--juste); font-size: 1.1rem; }
 .lien-seance.faite small { font-size: 1rem; font-weight: 400; }
 .lien-parents small { font-weight: 400; color: var(--encre-douce); font-size: 0.95rem; }
+.version-appli { color: var(--encre-douce); font-size: 0.95rem; text-align: center; padding-bottom: 4px; }
+/* Le triangle reste : c'est lui qui dit qu'on peut toucher. */
+.version-appli summary { min-width: 64px; padding: 15px 0; cursor: pointer; }
+.version-appli ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; text-align: left; line-height: 1.4; }
 
 .carte { background: var(--carte); border: 2px solid var(--trait); border-radius: var(--rayon); padding: 18px; display: grid; gap: 12px; }
 .carte h2 { font-size: 1.25rem; }
@@ -78,7 +88,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 12px 24px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 800; box-shadow: 0 5px 0 #3b2797; text-decoration: none; }
 .bouton:active { transform: translateY(3px); box-shadow: 0 2px 0 #3b2797; }
-.bouton[disabled] { opacity: 0.5; }
+.bouton[disabled], .bouton[aria-disabled] { opacity: 0.5; }
 .bouton.secondaire { background: var(--carte); color: var(--encre); border: 2px solid var(--encre); box-shadow: 0 5px 0 rgb(43 33 64 / 0.25); }
 .boutons { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -174,16 +184,19 @@ button.touche:active { filter: brightness(0.9); }
 @keyframes appel { 50% { transform: scale(1.22); } }
 
 .clavier:has(button) { height: 190px; }
-.manche { display: grid; gap: 0; background: #f3e2c6; border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* Un doigt qui glisse sur l'instrument joue : la page ne part pas avec lui (#105). */
+.clavier:has(button), .manche:has(button) { touch-action: none; }
+.manche { display: grid; gap: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, var(--jouet-frette) 46px 50px, rgb(0 0 0 / 0.3) 50px 52px) var(--jouet-manche); border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
-.fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }
-.fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
+.fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; box-shadow: 0 0 0 3px var(--jouet-anneau), inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: var(--jouet-corde); border-radius: 3px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55); }
 /* Fines : elles laissent la place au bouton « Écouter » sur un petit téléphone (revue du lot 6). */
 .fil.muet { height: 8px; }
-.fil.muet .fil-trait { opacity: 0.4; }
+.fil.muet .fil-trait { opacity: 0.55; }
 .fil.en-avant { background: rgb(255 255 255 / 0.75); box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; animation: appel-fil 1s ease-in-out infinite; }
 @keyframes appel-fil { 50% { box-shadow: inset 0 0 0 7px var(--encre); } }
-.fil:active .fil-trait { background: var(--encre); }
+.fil.en-avant .fil-trait, .fil:active .fil-trait { background: var(--encre); }
+.manche .fil:focus-visible { outline-color: var(--jouet-rappel); }
 
 .oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
 .onde { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
@@ -230,6 +243,7 @@ button.touche:active { filter: brightness(0.9); }
 .onglet[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
 button.onglet { font-weight: 700; }
 .centre-diagramme { justify-items: center; }
+.centre-dessin { display: flex; justify-content: center; }
 .diagramme { width: min(100%, 260px); height: auto; }
 
 /* —— Séances —— */
@@ -268,6 +282,7 @@ button.onglet { font-weight: 700; }
 
 /* Au micro, l'instrument dessiné est une image, pas un instrument : seul ce qui est à jouer reste vif. */
 .page:has(> .partition) > .clavier:not(:has(button)) .touche:not(.en-avant),
+.page:has(> .partition) > .rangees .clavier:not(:has(button)) .touche:not(.en-avant),
 .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
 /* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
 p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13px; font-weight: 800; }
@@ -301,7 +316,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 .ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }
 @keyframes glisse { from { transform: translateY(86px); } }
 @keyframes part { from { opacity: 0.6; } to { opacity: 0; } }
-.fil.en-avant[data-rappel] { outline: 4px solid var(--accent); outline-offset: 1px; }
+.fil.en-avant[data-rappel] { outline: 4px solid var(--jouet-rappel); outline-offset: 1px; }
 .fil.en-avant[data-rappel] { animation: rappel 0.6s ease-out, appel-fil 1s ease-in-out 0.6s infinite; }
 @keyframes rappel { 30% { transform: scale(1.05); box-shadow: inset 0 0 0 7px var(--encre); } }
 /* « Encore ! » et « Le suivant » côte à côte : les deux se voient sans faire défiler (revue globale, P4). */
@@ -319,7 +334,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) { max-width: none; grid-template-columns: 1fr 1fr; align-items: start; gap: 8px 12px; padding-top: 8px; }
   .page:has(> .partition) > * { grid-column: 1 / -1; }
   .page:has(> .partition) > .partition { grid-column: 1; grid-row: 2 / span 2; }
-  .page:has(> .partition) > .clavier, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
+  .page:has(> .partition) > .clavier, .page:has(> .partition) > .rangees, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
   .page:has(> .partition) > .boutons.centre { grid-column: 2; grid-row: 3; }
   /* Au micro, ce que le parent lit passe avant « Écouter » (revue du lot 9b). */
   .page:has(> .partition) > .oreille { grid-column: 2; grid-row: 3; padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
@@ -468,3 +483,25 @@ body { overflow-wrap: anywhere; }
   .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] { padding-inline: 10px; }
 }
+
+/* —— Lot 29 : le piano de la famille —— */
+.rangees { display: grid; gap: 10px; }
+.jeu-libre .rangees .clavier:has(button) { height: min(28vh, 220px); }
+/* Un morceau qui monte au Do aigu : deux rangées basses, pour garder la partition et « Écouter » à l'écran (lot 31). */
+.page:has(> .partition) > .rangees { gap: 8px; }
+.page:has(> .partition) > .rangees > .clavier { height: clamp(72px, 13vh, 110px); }
+/* La seconde rangée continue vers l'aigu : à droite, comme sur le vrai piano. */
+.page:has(> .partition) > .rangees > .clavier:last-child:not(:first-child) { justify-self: end; }
+/* Noires courtes et repères en bas : sur une rangée basse, une noire ordinaire couvrait le rond. */
+.page:has(> .partition) > .rangees .touche.noire { height: 26%; }
+.page:has(> .partition) > .rangees .touche.blanche { padding-bottom: 3px; }
+/* Onze blanches côte à côte : le repère et le nom se resserrent pour rester dans leur rond. */
+@media (max-width: 599px) {
+  .clavier.serre .gommette { font-size: min(0.66rem, 2.6vw); gap: 0; }
+  .clavier.serre .gommette .signe { max-width: 55%; height: auto; }
+}
+.choix-reperes { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-reperes legend { padding: 0; margin-bottom: 4px; font-weight: 800; }
+.choix-reperes label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 2px solid var(--trait); border-radius: 14px; cursor: pointer; }
+.choix-reperes input { width: 22px; height: 22px; accent-color: var(--encre); }
+.accord .signe { display: block; margin: 0 auto 2px; }

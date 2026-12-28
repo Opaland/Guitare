@@ -6,7 +6,7 @@ const texte = (id: string) => direParoles(morceau(id)!.paroles!).replace(/\u00a0
 describe('les paroles à chanter (lot 22)', () => {
   it('une syllabe par note, ligne par ligne', () => {
     const chantes = MORCEAUX.filter((m) => m.paroles)
-    expect(chantes.map((m) => m.id)).toEqual(['coucou', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac'])
+    expect(chantes.map((m) => m.id)).toEqual(['coucou', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'dodo-lenfant-do', 'ainsi-font', 'dansons-la-capucine', 'fais-dodo-colas', 'il-etait-une-bergere', 'le-bon-roi-dagobert'])
     for (const m of chantes) {
       expect(m.paroles, m.titre).toHaveLength(m.lignes.length)
       m.lignes.forEach((l, i) => expect(syllabes(m.paroles![i]!), `${m.titre}, ligne ${i + 1}`).toHaveLength(l.length))
@@ -29,6 +29,18 @@ describe('les paroles à chanter (lot 22)', () => {
     expect(texte('a-la-claire-fontaine')).toBe('À la claire fontaine, M’en allant promener, J’ai trouvé l’eau si belle Que je m’y suis baignée. Il y a longtemps que je t’aime, Jamais je ne t’oublierai !')
     const refrain = 'J’ai du bon tabac dans ma tabatière, J’ai du bon tabac, tu n’en auras pas.'
     expect(texte('jai-du-bon-tabac')).toBe(`${refrain} J’en ai du fin et du bien râpé, Mais ce n’est pas pour ton vilain nez ! ${refrain}`)
+  })
+
+  it('les mots des six chansons du lot 31 sont ceux des partitions', () => {
+    const colas = 'Fais dodo Colas mon p’tit frère, Fais dodo t’auras du lolo.'
+    expect(texte('fais-dodo-colas')).toBe(`${colas} Maman est en haut qui fait du gâteau, Papa est en bas qui fait du chocolat. ${colas}`)
+    expect(texte('dodo-lenfant-do')).toBe('Do do l’enfant do, l’enfant dormira tantôt ;')
+    expect(texte('dansons-la-capucine')).toBe('Dansons la capucine Y’a pas de pain chez nous ! Y’en a chez la voisine Mais ce n’est pas pour nous.')
+    expect(texte('ainsi-font')).toBe('Ainsi font, font, font Les petites marionnettes, Ainsi font, font, font Trois p’tits tours Et puis s’en vont.')
+    // La partition écrit « un ber-gère » pour une syllabe de moins : « un’ bergère » le dit sans faute.
+    expect(texte('il-etait-une-bergere')).toBe('Il était un’ bergère, Et ron ron ron, Petit patapon, Il était un’ bergère Qui gardait ses moutons, ron ron, Qui gardait ses moutons.')
+    expect(texte('le-bon-roi-dagobert')).toBe(
+      'Le bon roi Dagobert Avait sa culotte à l’envers ! Le bon roi Dagobert Avait sa culotte à l’envers ; Le grand Saint Éloi Lui dit : ô mon roi ! Votre Majesté Est mal culotté. « C’est vrai, lui dit le roi, Je vais la remettre à l’endroit. »')
   })
 
   it('« Vive le vent » n’a pas de paroles : les françaises ne sont pas libres de droits, et le parent le lit', () => {

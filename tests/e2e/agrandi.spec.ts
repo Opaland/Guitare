@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
 
@@ -54,6 +54,7 @@ test('accords à 320 px : les touches vont d’un bord à l’autre, sans défil
 
 
 test('morceau de guitare au micro : si rien n’avance, le parent a une issue vers l’accordeur (#89)', async ({ page }) => {
+  await vraieGuitare(page)
   await fauxMicro(page, [{ midi: 64.4, debut: 0.5, duree: 3 }])
   await page.goto('./#/morceaux/petit-train')
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
@@ -103,6 +104,7 @@ test('changer d’instrument pendant la ronde : le bouton touché reste sous le 
 })
 
 test('un morceau de guitare fini au micro ne dit plus que rien n’avance', async ({ page }) => {
+  await vraieGuitare(page)
   const notes = morceau('grosse-voix-petite-voix')!.lignes.flat()
   // Dix secondes sans rien jouer d'abord : l'aide apparaît, puis le morceau se joue.
   await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 10 + i * 1.1, duree: 0.6 })))
@@ -118,7 +120,7 @@ test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('vers-controle')).toBeVisible()
+  await expect(page.getByTestId('vers-controle')).toBeVisible({ timeout: 12_000 })
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
 
@@ -170,4 +172,52 @@ test('téléphone couché : lancer la ronde ne fait pas sauter « Stop », les c
   const hauts = await page.locator('.ronde-magique .accord:not(.choisi)').evaluateAll((l) => new Set(l.map((e) => Math.round(e.getBoundingClientRect().top))).size)
   expect(hauts).toBe(1)
   expect((await page.locator('.ronde-magique .accord').first().boundingBox())!.width).toBeGreaterThanOrEqual(48)
+})
+
+for (const taille of [100, 150]) {
+  test(`morceau de piano au micro, texte à ${taille} % : l’aide se voit et « Écouter » reste à l’écran (#97)`, async ({ page }) => {
+    await fauxMicro(page, [])
+    await ouvrir(page, 'morceaux/coucou', taille, 360, 640)
+    await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    const aide = page.getByTestId('vers-controle')
+    await expect(page.getByTestId('entendu')).toBeVisible()
+    await expect(aide).toHaveCount(0)
+    await expect(aide).toBeVisible({ timeout: 12_000 })
+    // Avant tout clic, qui ferait défiler tout seul.
+    await expect(aide).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Écouter' })).toBeInViewport({ ratio: 0.98 })
+    await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
+    await expect(page).toHaveURL(/#\/piano\/controle$/)
+  })
+}
+
+test('l’aide s’efface dès que l’enfant avance', async ({ page }) => {
+  await vraieGuitare(page)
+  const premiere = morceau('petit-train')!.lignes[0]![0]!
+  await fauxMicro(page, [{ midi: premiere.midi, debut: 11, duree: 0.8 }])
+  await page.goto('./#/morceaux/petit-train')
+  await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
+  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 10_500 })
+  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0, { timeout: 8_000 })
+})
+
+test('pendant « Écouter », le temps ne compte pas : pas d’aide', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/a-la-claire-fontaine')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await page.getByRole('button', { name: 'Écouter' }).click()
+  await page.waitForTimeout(10_000)
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await expect(page.getByTestId('vers-controle')).toHaveCount(0)
+})
+
+test('un clavier déjà appris : pas de « contrôlez le clavier » quand rien n’avance', async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await page.waitForTimeout(9_500)
+  await expect(page.getByTestId('entendu')).toBeVisible()
+  await expect(page.getByTestId('vers-controle')).toHaveCount(0)
 })
