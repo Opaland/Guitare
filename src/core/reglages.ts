@@ -50,12 +50,14 @@ export function lireCouleurs(stockage: Pick<Storage, 'getItem'> | undefined = ST
   }
 }
 
-export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): void {
+export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
   try {
     if (estParDefaut(a)) stockage?.removeItem(CLE_COULEURS)
     else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
+    return true
   } catch {
     /* navigation privée : les couleurs ne tiennent que le temps de la page */
+    return false
   }
 }
 
@@ -72,11 +74,12 @@ export function lireReperes(stockage: Pick<Storage, 'getItem'> | undefined = STO
   }
 }
 
-export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): void {
+export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): boolean {
   try {
     stockage?.setItem(CLE_REPERES, r)
+    return true
   } catch {
-    /* navigation privée : le choix ne tient que le temps de la page */
+    return false
   }
 }
 

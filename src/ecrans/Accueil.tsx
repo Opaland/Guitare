@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { DessinGuitare } from '../composants/DessinGuitare'
+import { reperesCourants } from '../core/notes'
 import { finDeSeance, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
@@ -124,7 +125,7 @@ export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils
 
       <a className="lien-parents" href={lien('parents')}>
         Coin des parents
-        <small>Séances, gommettes, conseils, nouveautés</small>
+        <small>Séances, {reperesCourants() === 'piano' ? 'dessins du piano' : 'gommettes'}, conseils, nouveautés</small>
       </a>
 
       <Version />

@@ -17,5 +17,5 @@ Jouée par `revue-personas` en lisant le code : rien n'a été vu sur un apparei
 avec son parcours).
 
 **Noté :** la marge de l'encoche est comptée deux fois sous le bandeau ; les
-téléphones encore en 0.26.0 n'ont pas le code du bandeau, l'arrivée de la
-0.27.0 ne leur sera donc pas annoncée.
+téléphones encore en 0.27.0 n’ont pas le code du bandeau, l'arrivée de la
+0.28.0 ne leur sera donc pas annoncée.
