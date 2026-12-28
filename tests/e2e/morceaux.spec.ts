@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro, microRefuse } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
 
@@ -173,6 +173,7 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]
 
 for (const [id, bouton] of [['coucou', 'Jouer sur le vrai clavier'], ['petit-train', 'Jouer sur la vraie guitare'], ['frere-jacques', 'Jouer sur le vrai clavier']] as const) {
   test(`au vrai instrument (${id}) : la note à jouer est à l’écran dès que le micro écoute`, async ({ page }) => {
+    await vraieGuitare(page)
     await page.setViewportSize({ width: 360, height: 640 })
     await fauxMicro(page, [])
     await page.goto(`./#/morceaux/${id}`)
@@ -307,6 +308,7 @@ test('une petite étoile s’allume à chaque ligne terminée', async ({ page })
 })
 
 test('à la vraie guitare : la petite corde de Mi ne vaut pas pour la grosse, et le parent lit la note entendue', async ({ page }) => {
+  await vraieGuitare(page)
   await fauxMicro(page, [0, 1, 2, 3].map((i) => ({ midi: 64, debut: 0.4 + i * 1.1, duree: 0.7 })))
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
@@ -381,6 +383,7 @@ test('sur le vrai clavier (360 × 640) : la touche à jouer reste montrée à sa
 })
 
 test('sur la vraie guitare : la corde à pincer reste montrée, sans se toucher, et tout tient à l’écran d’un petit téléphone', async ({ page }) => {
+  await vraieGuitare(page)
   await page.setViewportSize({ width: 360, height: 640 })
   // Grosse voix, petite voix : deux fois la grosse corde, puis la fine.
   await fauxMicro(page, [{ midi: 40, debut: 1.5, duree: 0.7 }, { midi: 40, debut: 2.7, duree: 0.7 }])
@@ -565,6 +568,7 @@ test('liste des morceaux : chaque aperçu porte les signes des notes et tient da
 })
 
 test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérification des tests du lot 11)', async ({ page }) => {
+  await vraieGuitare(page)
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/petit-train')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
@@ -574,6 +578,7 @@ test('au micro, les cordes qui ne sont pas à jouer sont estompées (vérificati
 })
 
 test('accueil et coin des parents : le signe des notes, guitare comprise (revue de Noé)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./')
   await expect(page.locator('main .pastille svg.signe, .page .pastille svg.signe').first()).toBeVisible()
   expect(await page.locator('.pastille').count()).toBe(await page.locator('.pastille svg.signe').count())
@@ -624,6 +629,7 @@ test('tablette tenue droite : les ronds sont plus gros que sur un téléphone (r
 
 for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
   test(`au micro, ${largeur} × ${hauteur} : la touche, ce qu’on entend et « Écouter » tiennent ensemble à l’écran (revue du lot 16)`, async ({ page }) => {
+    await vraieGuitare(page)
     await page.setViewportSize({ width: largeur, height: hauteur })
     await fauxMicro(page, [{ midi: 71, debut: 0.3 }])
     for (const [id, bouton] of [['frere-jacques', 'Jouer sur le vrai clavier'], ['petit-train', 'Jouer sur la vraie guitare']] as const) {
@@ -718,6 +724,7 @@ test('les paroles : la syllabe se souligne, se lit d’avance, suit « Écouter 
 
 for (const [largeur, hauteur] of [[320, 568], [360, 640], [390, 844], [800, 1280]] as const) {
   test(`${largeur} × ${hauteur} : d’une ligne à l’autre, l’instrument ne bouge pas sous le doigt (relecture du lot 22)`, async ({ page }) => {
+    await vraieGuitare(page)
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const id of ['frere-jacques', 'a-la-claire-fontaine', 'jai-du-bon-tabac']) {
       await page.goto('./#/')
@@ -735,6 +742,7 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640], [390, 844], [800, 1280
 
 for (const [id, bouton] of [['coucou', 'Jouer sur le vrai clavier'], ['grosse-voix-petite-voix', 'Jouer sur la vraie guitare']] as const) {
   test(`${id} : fini à l’écran, puis au micro : le morceau repart et gagne sa deuxième étoile (audit du lot 25)`, async ({ page }) => {
+    await vraieGuitare(page)
     // C'est ce que disent les séances 2 et 3 : « à l'écran, puis sur le vrai instrument ».
     const partition = morceau(id)!.lignes.flat()
     await fauxMicro(page, partition.map((n, i) => ({ midi: n.midi, debut: 1.5 + i * 1.1, duree: 0.8 })))

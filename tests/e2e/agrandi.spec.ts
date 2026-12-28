@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
 
@@ -54,6 +54,7 @@ test('accords à 320 px : les touches vont d’un bord à l’autre, sans défil
 
 
 test('morceau de guitare au micro : si rien n’avance, le parent a une issue vers l’accordeur (#89)', async ({ page }) => {
+  await vraieGuitare(page)
   await fauxMicro(page, [{ midi: 64.4, debut: 0.5, duree: 3 }])
   await page.goto('./#/morceaux/petit-train')
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
@@ -103,6 +104,7 @@ test('changer d’instrument pendant la ronde : le bouton touché reste sous le 
 })
 
 test('un morceau de guitare fini au micro ne dit plus que rien n’avance', async ({ page }) => {
+  await vraieGuitare(page)
   const notes = morceau('grosse-voix-petite-voix')!.lignes.flat()
   // Dix secondes sans rien jouer d'abord : l'aide apparaît, puis le morceau se joue.
   await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 10 + i * 1.1, duree: 0.6 })))

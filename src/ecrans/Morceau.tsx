@@ -86,7 +86,7 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
         if (!utile) {
           return (
             <span key={c.numero} className="fil muet" aria-hidden="true">
-              <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+              <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
             </span>
           )
         }
@@ -96,7 +96,7 @@ function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<
               <Signe midi={c.midi} taille={16} />
               {nom(c.midi)}
             </span>
-            <span className="fil-trait" style={{ height: 2 + c.numero * 1.3 }} />
+            <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
           </>
         )
         const classe = `fil${enAvant === c.midi ? ' en-avant' : ''}`
@@ -452,7 +452,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         <div className="boutons">
           {guitareJouet ? (
             <p className="discret" data-testid="guitare-jouet">
-              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>Ce n'est plus le cas ?</a>
+              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>C'est une vraie guitare ?</a>
             </p>
           ) : auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>

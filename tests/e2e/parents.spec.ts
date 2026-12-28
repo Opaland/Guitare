@@ -1,4 +1,4 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { readFileSync } from 'node:fs'
 
 test('première ouverture : la séance du jour est annoncée dès l’accueil, sans matériel, et mène au premier morceau', async ({ page }) => {
@@ -114,6 +114,7 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
 })
 
 test('« Voir où coller » amène sur les gommettes, clavier et guitare', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents/gommettes')
   await expect(page.getByRole('heading', { name: 'Les gommettes' })).toBeInViewport()
   await expect(page.getByText(/sur le chevalet/)).toBeVisible()
@@ -143,6 +144,7 @@ test('tout remettre à zéro efface les étoiles et les séances cochées', asyn
 // —— Revue de personas du lot 4 ——
 
 test('séance 5 : « Voir le Mi mineur » ouvre bien le Mi mineur, à la guitare', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents')
   await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2,3,4]'))
   await page.reload()
@@ -236,6 +238,7 @@ test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, l
 })
 
 test('changer une couleur change tout de suite les phrases de la séance, sur la même page (relecture adverse du lot 11)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents')
   const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
   await expect(seance).toContainText('bleu')
@@ -305,6 +308,7 @@ test('« Voir où coller » depuis la séance : on reste au coin des parents, sa
 })
 
 test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue globale, Cl2)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents')
   await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2]'))
   await page.reload()
@@ -420,6 +424,7 @@ test('texte agrandi à 200 % : aucun guillemet seul sur sa ligne dans les séanc
 })
 
 test('la liste des séances dit ce qu’il faut, sans ouvrir ; avec une guitare-jouet, elle ne demande plus la guitare (lot 24)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents')
   const ligne = (n: number) => page.locator('.liste-seances li').nth(n - 1)
   await expect(ligne(1)).toContainText('le téléphone suffit')
@@ -493,6 +498,7 @@ test('le concert quitté par l’accueil est fini : ensuite, un morceau propose 
 })
 
 test('séance 5 : « accordée juste avant » mène à l’accordeur, et l’accordeur ramène à la séance (audit du lot 25)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
   await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()

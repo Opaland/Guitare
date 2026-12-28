@@ -1,5 +1,7 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { microRefuse } from './faux-micro'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est plié, et tout s’ouvre d’un geste (lot 23)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

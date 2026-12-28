@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { cacher, ecouterLesNotes } from './oreilles'
 
@@ -21,10 +21,15 @@ test('stockage interdit par le navigateur : l’application s’ouvre et se joue
   })
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
-  for (const [route, titre] of [['morceaux/coucou', 'Coucou !'], ['parents', 'Coin des parents'], ['guitare', 'Accorder la guitare'], ['accords', 'Accords magiques'], ['piano', 'Vérifier le piano']]) {
+  for (const [route, titre] of [['morceaux/coucou', 'Coucou !'], ['parents', 'Coin des parents'], ['guitare', 'La guitare-jouet'], ['accords', 'Accords magiques'], ['piano', 'Vérifier le piano']]) {
     await page.goto(`./#/${route}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(titre!)
   }
+  // Sans stockage, la guitare est jouet ; « c’est une vraie » tient le temps de la page, et l’écran le dit.
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accorder la guitare')
+  await expect(page.getByRole('alert')).toContainText('il faudra le redire à la prochaine ouverture')
   await page.goto('./#/morceaux/coucou')
   for (let i = 0; i < 7; i++) await page.locator('.touche.en-avant').click()
   await expect(page.getByTestId('bravo')).toBeVisible()
@@ -80,6 +85,7 @@ test('nouveau contrôle : l’ancien accord sur le clavier est oublié, même si
 })
 
 test('mémoire refusée : la guitare s’accorde quand même sur le clavier, et l’écran dit que ce ne sera pas gardé', async ({ page }) => {
+  await vraieGuitare(page)
   await refuserEcriture(page)
   await fauxMicro(page, gamme(0.3))
   await page.goto('./#/piano/controle')
@@ -109,6 +115,7 @@ test('mémoire refusée : le clavier appris sert jusqu’à la fermeture, et l�
 })
 
 test('mémoire refusée : la guitare-jouet reste un jouet sur les écrans suivants', async ({ page }) => {
+  await vraieGuitare(page)
   await refuserEcriture(page)
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
@@ -143,6 +150,7 @@ test('les cordes à l’écran répondent au clavier d’ordinateur, une seule f
 })
 
 test('quitter l’accordeur coupe « Écouter la note juste » et met tout le son en pause (règle 5)', async ({ page }) => {
+  await vraieGuitare(page)
   await page.addInitScript(() => {
     const w = window as unknown as { contextes: AudioContext[] }
     w.contextes = []

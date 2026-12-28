@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
+import { DessinGuitare } from '../composants/DessinGuitare'
 import { Micro, surAppareilApple } from '../composants/Micro'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
@@ -46,6 +47,10 @@ function Cadran({ verdict, fige }: { verdict: Verdict | null; fige: boolean }) {
       </div>
     </div>
   )
+}
+
+function PasGarde() {
+  return <p role="alert">Ce navigateur refuse de garder ce choix en mémoire (navigation privée ?) : il faudra le redire à la prochaine ouverture.</p>
 }
 
 export function Accordeur() {
@@ -167,22 +172,26 @@ export function Accordeur() {
     return (
       <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : ''}>
         <section className="carte" data-testid="guitare-jouet">
+          <div className="centre-dessin">
+            <DessinGuitare taille={120} />
+          </div>
           <h2>On ne l'accorde pas</h2>
           <p>
-            Vous avez dit que cette guitare ne s'accorde pas. L'application ne vous demandera plus de tendre ses cordes, et les
-            séances de guitare sont remplacées par des jeux d'oreille. Votre enfant peut la gratter telle qu'elle est ; les morceaux de
-            guitare se jouent sur les cordes de l'écran.
+            L'application la traite comme un jouet : <strong>rien à tourner, rien à tendre</strong>. Elle ne vous demandera pas de tendre
+            ses cordes, et les séances de guitare sont remplacées par des jeux d'oreille.
           </p>
+          <h3>Ce que vous faites</h3>
+          <ol>
+            <li>Ne touchez pas aux mécaniques, les six petites clés de la tête.</li>
+            <li>Laissez votre enfant gratter et pincer les cordes comme elles sont.</li>
+            <li>Pour entendre les vraies notes, jouez les morceaux de guitare sur les cordes de l'écran.</li>
+          </ol>
           {/* Un « Stop ! » pouvait être affiché juste avant ce bouton : il ne doit pas se perdre (règle 4). */}
           <p>
             <strong>Une corde très dure, ou l'écran vient de dire « Stop ! » ?</strong> Détendez-la d'abord, doucement, avant de laisser votre
             enfant y toucher.
           </p>
-          {pasGarde && (
-            <p role="alert">
-              Ce navigateur refuse de garder ce choix en mémoire (navigation privée ?) : il faudra le redire à la prochaine ouverture.
-            </p>
-          )}
+          {pasGarde && <PasGarde />}
           <div className="boutons">
             <a className="bouton" href={lien('oreille')}>
               Les jeux d'oreille
@@ -204,6 +213,11 @@ export function Accordeur() {
 
   return (
     <Page titre="Accorder la guitare" retour={venuDUneSeance() ? 'parents' : ''}>
+      {pasGarde && (
+        <section className="carte alerte">
+          <PasGarde />
+        </section>
+      )}
       {la !== LA_REFERENCE && (
         <section className="carte alerte">
           <p>

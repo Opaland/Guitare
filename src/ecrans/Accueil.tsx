@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { DessinGuitare } from '../composants/DessinGuitare'
 import { finDeSeance, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
@@ -19,15 +20,10 @@ const GAMME = [60, 62, 64, 65, 67, 69, 71]
 
 function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
   const trait = { fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+  // La guitare a ses couleurs à elle : celles du jouet de la famille.
+  if (quoi === 'guitare') return <DessinGuitare taille={52} />
   return (
     <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
-      {quoi === 'guitare' && (
-        <>
-          <path {...trait} d="M40 24L56 8M52 6l6 6" />
-          <path {...trait} d="M38 22c-6-2-10 2-12 6-2 4-8 2-12 6-6 6-4 16 2 20s14 4 20-2c4-4 2-10 6-12 4-2 8-6 6-12" />
-          <circle {...trait} cx="27" cy="39" r="5" />
-        </>
-      )}
       {quoi === 'piano' && (
         <>
           <rect {...trait} x="6" y="14" width="52" height="36" rx="5" />

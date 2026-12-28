@@ -277,7 +277,7 @@ export function compteRendu(e: Essai, c: Contexte): string {
     `Navigateur : ${c.appareil}`,
     ...(e.panne ? [`Micro : ${e.panne}`] : []),
     '',
-    `Guitare${c.jouet ? ' (déclarée jouet)' : ''}, telle qu’elle est :`,
+    `Guitare${c.jouet ? ' (notée comme un jouet)' : ''}, telle qu’elle est :`,
     `Longueur de corde : ${e.champs.longueur ? `${e.champs.longueur} cm` : 'pas donnée'}`,
     ...CORDES.map((corde, i) => {
       const m = e.cordes[i]

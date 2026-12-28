@@ -1,5 +1,7 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 test('accords à la guitare : un doigt et une corde à vide ne se dessinent pas pareil (revue globale, C5)', async ({ page }) => {
   await page.goto('./#/accords/mim/guitare')

@@ -1,4 +1,4 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { COULEURS } from '../../src/core/notes'
 import { fauxMicro, type NoteJouee } from './faux-micro'
 
@@ -52,6 +52,7 @@ test('contrôle : un clavier redevenu juste efface l’ancien réglage « guitar
 })
 
 test('contrôle : clavier 30 centièmes trop haut → on accorde la guitare dessus, et l’accordeur le sait', async ({ page }) => {
+  await vraieGuitare(page)
   await fauxMicro(page, gamme(0.3))
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
