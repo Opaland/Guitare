@@ -5,11 +5,11 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
-## [0.26.0] — 2026-12-28 — La version se lit d'un toucher
+## [0.26.0] — 2026-12-28 — Vos instruments à l'écran
 
-- Au piano, si rien n'avance au micro, l'aide apparaît là où vous regardez.
-- En bas de l'accueil, touchez le numéro de version pour voir l'essentiel des nouveautés.
-- Au piano comme à la guitare, l'aide arrive sous le bouton « Écouter », sans le pousser ailleurs.
+- L'écran montre votre piano (mêmes ronds et lapins) et votre petite guitare, qui est un jouet : rien à tendre. Avec une vraie guitare, dites-le une fois sur cet écran.
+- Six chansons de plus à jouer et à chanter, de « Fais dodo Colas » au « Bon roi Dagobert ».
+- Couché ou en gros caractères, « Bravo ! » et les résultats restent à l'écran, et le dernier toucher ne les efface plus.
 
 ## [0.25.0] — 2026-12-27 — De vrais instruments
 

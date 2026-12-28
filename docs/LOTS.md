@@ -39,6 +39,10 @@ suivant ; le reste est noté ici.
 | 26 | **Même en gros caractères** : les quatre trouvailles de la revue de clôture — issues #89 à #92 (tailles XS, M, S, XS) ; revue : `docs/revues/lot-26.md` | livré |
 | 27 | **De vrais instruments** : piano et guitare enregistrés à la place des sons de synthèse (demande de Cédric) — issue #94 (taille L) ; revue : `docs/revues/lot-27.md` | livré |
 | 28 | **Version 0.26.0** : l'aide se voit au piano (#97), étiquette de version avec 3 points (#98), tailles S et S ; revue : `docs/revues/lot-28.md` | livré |
+| 29 | **Le piano de la famille** à l'écran : ronds et lapins (#99) ; revue : `docs/revues/lot-29-a-32.md` | livré |
+| 30 | **La guitare de la famille** : jouet par défaut, dessins à son allure (#100) ; même revue | livré |
+| 31 | **Six chansons de plus** (#101) ; même revue | livré |
+| 32 | **Défauts des audits** : #102 à #107, et six des dix promesses sans test (#108) ; même revue | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -134,6 +138,10 @@ Dettes notées au fil des lots :
 - Pas de clé Anthropic : rien dans l'application n'appelle un serveur.
 
 ## Reporté
+
+- Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
+- Du lot 31 : « dix-huit morceaux » et « onze chansons » du README ne sont tenus par aucun test.
+- De #108 : lien du manifeste, touches au clavier d'ordinateur, largeur du bouton Retour, texte sur l'écran de l'enfant.
 
 - Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
