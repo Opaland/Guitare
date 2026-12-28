@@ -143,13 +143,20 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
     tenue.current = null
   }
   // Une touche comptée à tort se refait : la précédente seulement, ou tout depuis le Do.
+  const dernierRetour = useRef(0)
+  const [effacer, setEffacer] = useState(false)
   const revenir = () => {
+    // Un double toucher ne retire qu'une touche.
+    if (performance.now() - dernierRetour.current < 500) return
+    dernierRetour.current = performance.now()
+    setEffacer(false)
     setMesures((m) => m.slice(0, -1))
     setDoute(null)
     tenue.current = null
     attendSilence.current = hz === null ? null : rang(noteLaPlusProche(hz).midi)
   }
   const recommencer = () => {
+    setEffacer(false)
     setMesures([])
     setDoute(null)
     setAccordeSur(null)
@@ -219,6 +226,30 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
             <p className="consigne">
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
             </p>
+            {etape > 0 && (
+              <div className="boutons">
+                {effacer ? (
+                  // « Non » prend la place de « Recommencer » : le second toucher d'un doigt pressé n'efface rien (#107).
+                  <>
+                    <button className="bouton secondaire" onClick={recommencer}>
+                      Oui, tout effacer
+                    </button>
+                    <button className="bouton secondaire" onClick={() => setEffacer(false)}>
+                      Non, garder
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="bouton secondaire" onClick={revenir}>
+                      Revenir à la touche d’avant
+                    </button>
+                    <button className="bouton secondaire" onClick={() => setEffacer(true)}>
+                      Recommencer au Do
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             {doute !== null && (
               <>
                 <p>
@@ -231,16 +262,6 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
                   </button>
                 </div>
               </>
-            )}
-            {etape > 0 && (
-              <div className="boutons">
-                <button className="bouton secondaire" onClick={revenir}>
-                  Revenir à la touche d’avant
-                </button>
-                <button className="bouton secondaire" onClick={recommencer}>
-                  Recommencer au Do
-                </button>
-              </div>
             )}
           </section>
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
@@ -284,6 +305,9 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
                 {ancien ? 'Apprendre ce clavier à la place de l’ancien' : "Apprendre ce clavier tel qu'il est"}
               </button>
             )}
+            <button className="bouton secondaire" onClick={revenir}>
+              Revenir à la touche d’avant
+            </button>
             <button className="bouton secondaire" onClick={recommencer}>
               Recommencer
             </button>

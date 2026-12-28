@@ -8,7 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ## [0.27.0] — 2026-12-28 — Se reprendre au contrôle
 
 - Contrôle du piano : on revient d'une touche, ou au Do, sans tout quitter.
-- Coin des parents : les onze touches se rangent bien, même en gros caractères.
+- Coin des parents : les onze touches sont mieux rangées, noms entiers.
 - Le Do aigu de « Il était une bergère » est nommé, un choix non gardé est signalé.
 
 ## [0.26.0] — 2026-12-28 — Vos instruments à l'écran

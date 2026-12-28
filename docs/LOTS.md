@@ -45,7 +45,7 @@ suivant ; le reste est noté ici.
 | 32 | **Défauts des audits** : #102 à #107, et six des dix promesses sans test (#108) ; même revue | livré |
 | 34 | **Détails du piano** (#109) et les quatre dernières promesses sans test (#108) ; revue : `docs/revues/lot-34.md` | livré |
 | 35 | Contrôle du piano : revenir d'une touche, ou recommencer au Do, sans changer d'onglet (dette du lot 16) ; revue : `docs/revues/lot-35.md` | livré |
-| 36 | README : douze chansons avec paroles, et non onze ; les nombres du README et la longueur du « Quoi de neuf ? » sont tenus par un test ; revue : `docs/revues/lot-35.md` | livré |
+| 36 | README : douze chansons avec paroles, et non onze ; les nombres de morceaux et de chansons du README, et la longueur du « Quoi de neuf ? » sont tenus par un test ; revue : `docs/revues/lot-35.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
