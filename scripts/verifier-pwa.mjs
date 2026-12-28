@@ -10,7 +10,8 @@ import console from 'node:console'
 import process from 'node:process'
 import { URL } from 'node:url'
 
-const base = new URL(process.argv[2] ?? 'https://opaland.github.io/Guitare/')
+// Sans « / » final, les fichiers seraient cherchés un dossier trop haut.
+const base = new URL((process.argv[2] ?? 'https://opaland.github.io/Guitare/').replace(/\/?$/, '/'))
 const fautes = []
 
 async function lire(chemin) {

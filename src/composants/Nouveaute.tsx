@@ -9,7 +9,8 @@ import { useRoute } from '../route'
 export function Nouveaute() {
   const prete = useSyncExternalStore(veille.suivre, veille.lire)
   const route = useRoute()
-  if (!prete || !(route === '' || route === 'parents' || route === 'parents/gommettes')) return null
+  const calme = route === '' || route === 'parents' || (route.startsWith('parents/') && route !== 'parents/essai')
+  if (!prete || !calme) return null
   return (
     <aside className="nouveaute" role="status">
       <p>Il y a du nouveau.</p>

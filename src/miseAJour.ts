@@ -14,7 +14,7 @@ const CADENCE = 60 * 60_000
 interface Conteneur {
   readonly controller: unknown
   addEventListener(type: 'controllerchange', ecouteur: () => void): void
-  register(adresse: string): Promise<{ update(): Promise<unknown> }>
+  register(adresse: string): Promise<{ update(): Promise<unknown>; active?: unknown }>
 }
 
 export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now) {
@@ -43,27 +43,32 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
       return () => void abonnes.delete(prevenir)
     },
     async inscrire(adresse: string) {
-      inscription = await conteneur?.register(adresse)
+      const faite = await conteneur?.register(adresse)
+      inscription = faite
+      // Rechargement forcé : personne aux commandes de la page, mais une version était déjà là.
+      if (faite?.active) dejaServie = true
       demandee = maintenant()
     },
     async chercher() {
       if (!inscription || maintenant() - demandee < ECART_MINIMAL) return
+      const avant = demandee
       demandee = maintenant()
-      await inscription.update().catch(() => undefined) // sans réseau : la prochaine fois
+      // Sans réseau, l'écart n'est pas consommé : « online » redemandera.
+      await inscription.update().catch(() => void (demandee = avant))
     },
   }
 }
 
 export const veille = creerVeille(typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker : undefined)
 
-export function installer(): void {
+export function installer(v: Pick<ReturnType<typeof creerVeille>, 'inscrire' | 'chercher'> = veille): void {
   window.addEventListener('load', () => {
-    veille.inscrire('./sw.js').catch(() => {
+    v.inscrire('./sw.js').catch(() => {
       /* sans service worker, l'application marche ; seulement pas hors ligne */
     })
   })
   const chercher = () => {
-    if (document.visibilityState === 'visible') void veille.chercher()
+    if (document.visibilityState === 'visible') void v.chercher()
   }
   document.addEventListener('visibilitychange', chercher)
   window.addEventListener('online', chercher)

@@ -22,6 +22,8 @@ test('une nouvelle version s’annonce à l’accueil, et « Recharger » rechar
   await expect(bandeau(page)).toBeVisible()
   const bouton = page.getByRole('button', { name: 'Recharger' })
   expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  // Collé au bas de l'écran : il se voit sans faire défiler.
+  await expect(page.locator('.nouveaute')).toHaveCSS('position', 'sticky')
   await bouton.click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { avant?: boolean }).avant ?? false).catch(() => true)).toBe(false)
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
@@ -39,6 +41,19 @@ test('l’écran de l’enfant n’est pas interrompu : l’annonce attend le re
   await expect(bandeau(page)).toHaveCount(0)
   await page.evaluate(() => (location.hash = '#/'))
   await expect(bandeau(page)).toBeVisible()
+})
+
+test('l’annonce se voit aussi au coin des parents, gommettes de la guitare comprises, pas pendant l’essai', async ({ page }) => {
+  await page.goto('./')
+  await prete(page)
+  await publier(page)
+  await expect(bandeau(page)).toBeVisible()
+  for (const route of ['parents', 'parents/gommettes', 'parents/gommettes-guitare']) {
+    await page.evaluate((r) => (location.hash = `#/${r}`), route)
+    await expect(bandeau(page), route).toBeVisible()
+  }
+  await page.evaluate(() => (location.hash = '#/parents/essai'))
+  await expect(bandeau(page)).toHaveCount(0)
 })
 
 test('Chromium ne voit rien qui empêche l’installation', async ({ page, context, browserName }) => {

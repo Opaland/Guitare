@@ -34,4 +34,9 @@ jobs:
           done
           echo "::error::La page publiée ne sert pas l'application ($url)"; exit 1
       - name: Manifeste, icônes et chaque fichier gardé hors ligne
-        run: node scripts/verifier-pwa.mjs https://opaland.github.io/Guitare/
+        run: |
+          for essai in 1 2 3; do
+            node scripts/verifier-pwa.mjs https://opaland.github.io/Guitare/ && exit 0
+            sleep 30
+          done
+          exit 1
