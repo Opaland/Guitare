@@ -142,6 +142,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: read
+      issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -154,12 +156,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          node scripts/notes-de-version.mjs > "$RUNNER_TEMP/version.txt"
-          version="v$(head -n 1 "$RUNNER_TEMP/version.txt")"
+          version="v$(node -p "require('./package.json').version")"
           if gh release view "$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "$version est déjà publiée."
             exit 0
           fi
+          # Les tickets de la version sont ceux que ferme la PR fusionnée (une PR par routine).
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].body // ""' > "$RUNNER_TEMP/pr.md"
+          : > "$RUNNER_TEMP/tickets.jsonl"
+          for n in $(node scripts/notes-de-version.mjs --numeros "$RUNNER_TEMP/pr.md"); do
+            gh api "repos/$GITHUB_REPOSITORY/issues/$n" \
+              --jq '{number, title, labels: [.labels[].name]} | @json' >> "$RUNNER_TEMP/tickets.jsonl"
+          done
+          node scripts/notes-de-version.mjs "$RUNNER_TEMP/tickets.jsonl" > "$RUNNER_TEMP/version.txt"
           tail -n +2 "$RUNNER_TEMP/version.txt" > "$RUNNER_TEMP/notes.md"
           gh release create "$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$version" --notes-file "$RUNNER_TEMP/notes.md"

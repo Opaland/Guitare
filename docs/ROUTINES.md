@@ -20,6 +20,10 @@ Heures de Paris.
    l'étiquette de version, en bas de l'accueil.
 3. Après la mise en ligne, le job `etiquette` de la CI pose le tag et la release
    `vX.Y.Z` avec les trois points ; on vérifie qu’il est vert.
+   La page de la release range les tickets que la PR ferme (« Closes #n ») :
+   chacun porte `enhancement` (nouveauté) ou `bug` (correction), et `moteur`
+   en plus s’il touche le son, le micro, la détection, les tests ou la
+   publication.
 4. Documentation et issues à jour (description et état).
 5. Ménage des worktrees et des branches déjà fusionnées ; une branche non
    fusionnée n'est pas supprimée sans accord.
