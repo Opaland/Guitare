@@ -43,6 +43,7 @@ suivant ; le reste est noté ici.
 | 30 | **La guitare de la famille** : jouet par défaut, dessins à son allure (#100) ; même revue | livré |
 | 31 | **Six chansons de plus** (#101) ; même revue | livré |
 | 32 | **Défauts des audits** : #102 à #107, et six des dix promesses sans test (#108) ; même revue | livré |
+| 33 | **Les nouveautés s'annoncent, et les agents outillés** : bandeau « Recharger », vérification de la PWA, quatre compétences, garde-fous git ; audit : `docs/AUDIT_AGENTIC.md`, revue : `docs/revues/lot-33.md` (demande de Cédric, version 0.28.0) | en revue |
 | 34 | **Détails du piano** (#109) et les quatre dernières promesses sans test (#108) ; revue : `docs/revues/lot-34.md` | livré |
 | 35 | Contrôle du piano : revenir d'une touche, ou recommencer au Do, sans changer d'onglet (dette du lot 16) ; revue : `docs/revues/lot-35.md` | livré |
 | 36 | README : douze chansons avec paroles, et non onze ; les nombres de morceaux et de chansons du README, et la longueur du « Quoi de neuf ? » sont tenus par un test ; revue : `docs/revues/lot-35.md` | livré |

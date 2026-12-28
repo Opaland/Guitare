@@ -8,6 +8,13 @@ Lire `README.md`, puis `docs/LOTS.md` (où en est-on) avant de reprendre.
   `claire`, `gaspard`, `mamie-odile`, `noe`, `tonton-marc`), `revue-personas` qui les fait passer
   entre deux lots, `relecteur-adverse` et `verificateur-de-tests` avant de
   fusionner. Aucun n'écrit dans le dépôt.
+- Compétences (`.claude/skills/`) : `livrer-un-lot` (l'ordre des opérations),
+  `revue-lot` (les relecteurs en parallèle), `ajouter-un-morceau` (jamais de
+  mémoire), `verifier-pwa` (la distribution).
+- Crochets (`.claude/settings.json`) : au début d'une session dans le nuage,
+  dépendances et `CHROME` ; avant une commande git, ni push forcé, ni push
+  sur `main`, ni `--no-verify`, et pas de commit si le lint ou les types
+  cassent.
 - Avant toute PR : `npm run porte`.
 - Après une revue de personas : ranger le rapport dans
   `docs/revues/lot-N.md`, corriger le bloquant et le gênant dans le lot

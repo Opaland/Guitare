@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.28.0] — 2026-12-28 — Les nouveautés s'annoncent
+
+- Désormais, une nouvelle version s'annonce : « Recharger » suffit.
+- L'application installée regarde s'il y a du neuf quand vous la reprenez.
+- Un morceau ou un jeu n'est jamais interrompu : l'annonce attend.
+
 ## [0.27.0] — 2026-12-28 — Se reprendre au contrôle
 
 - Contrôle du piano : on revient d'une touche, ou au Do, sans tout quitter.

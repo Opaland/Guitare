@@ -511,3 +511,35 @@ body { overflow-wrap: anywhere; }
 .choix-reperes label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 2px solid var(--trait); border-radius: 14px; cursor: pointer; }
 .choix-reperes input { width: 22px; height: 22px; accent-color: var(--encre); }
 .accord .signe { display: block; margin: 0 auto 2px; }
+
+/* « Il y a du nouveau » : collé en bas de l'écran sans rien recouvrir en fin de page. */
+.nouveaute {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: #2b2140;
+  color: #fff;
+}
+/* Ce qu'on amène à l'écran (la liste de la version, une carte dépliée) s'arrête au-dessus du bandeau. */
+html:has(.nouveaute) {
+  scroll-padding-bottom: 6rem;
+}
+.nouveaute p {
+  margin: 0;
+  font-weight: 700;
+}
+.nouveaute button {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe9a8;
+  color: #2b2140;
+  font: inherit;
+  font-weight: 700;
+}
