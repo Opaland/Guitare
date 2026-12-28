@@ -37,15 +37,17 @@ test('micro coupé par l’appareil : l’écran le dit, et « Réessayer » ré
 
 test('micro repris avant même d’être branché : l’écran le dit (#106)', async ({ page }) => {
   await fauxMicro(page, [{ midi: 69 }])
-  await page.addInitScript(() => {
-    const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
-    navigator.mediaDevices.getUserMedia = async (c) => {
-      const flux = await vrai(c)
+  await page.goto('./#/piano')
+  // Sur le prototype : WebKit peut oublier ce qu'on pose sur `navigator.mediaDevices` lui-même.
+  // Et après le chargement : l'ordre de deux scripts posés d'avance n'est pas garanti.
+  await page.evaluate(() => {
+    const vrai = MediaDevices.prototype.getUserMedia
+    MediaDevices.prototype.getUserMedia = async function (contraintes) {
+      const flux = await vrai.call(this, contraintes)
       flux.getTracks().forEach((piste) => piste.stop())
       return flux
     }
   })
-  await page.goto('./#/piano')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await expect(page.getByRole('alert')).toContainText('Le micro s’est arrêté')
 })
