@@ -178,6 +178,8 @@ button.touche:active { filter: brightness(0.9); }
 @keyframes appel { 50% { transform: scale(1.22); } }
 
 .clavier:has(button) { height: 190px; }
+/* Un doigt qui glisse sur l'instrument joue : la page ne part pas avec lui (#105). */
+.clavier:has(button), .manche:has(button) { touch-action: none; }
 .manche { display: grid; gap: 0; background: #f3e2c6; border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
 .fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }

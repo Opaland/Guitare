@@ -30,3 +30,33 @@ test.describe('au doigt', () => {
     await expect(page.getByTestId('bravo')).toHaveCount(0)
   })
 })
+
+test.describe('glisser le doigt', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 640 } })
+  // Le glissé d'un vrai doigt passe par le protocole de Chrome.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'glissé tactile : Chrome seulement')
+
+  async function glisser(page: Page, x: number, y: number): Promise<number> {
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const cdp = await page.context().newCDPSession(page)
+    const point = (dy: number) => ({ touchPoints: [{ x, y: y - dy }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...point(0) })
+    for (let dy = 10; dy <= 100; dy += 10) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...point(dy) })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+    await page.waitForTimeout(500)
+    return page.evaluate(() => window.scrollY)
+  }
+
+  for (const [route, instrument] of [['morceaux/coucou', '.clavier button'], ['morceaux/petit-train', '.manche button'], ['oreille/echo', '.clavier button'], ['accords', '.clavier button']] as const) {
+    test(`${route} : glisser depuis l’instrument ne fait pas défiler, le reste de la page si (#105)`, async ({ page }) => {
+      await page.goto(`./#/${route}`)
+      const touche = page.locator(instrument).first()
+      await expect(touche).toBeInViewport()
+      const boite = (await touche.boundingBox())!
+      expect(await glisser(page, boite.x + boite.width / 2, boite.y + boite.height / 2), 'depuis l’instrument').toBe(0)
+      const titre = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+      expect(await glisser(page, titre.x + titre.width / 2, titre.y + titre.height / 2 + 110), 'ailleurs').toBeGreaterThan(0)
+    })
+  }
+})
