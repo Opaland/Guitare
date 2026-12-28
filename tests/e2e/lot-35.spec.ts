@@ -52,6 +52,7 @@ test('contrôle : en cas de doute, « Revenir » reste en place et efface le dou
   const avant = consigne.getByRole('button', { name: 'Revenir à la touche d’avant' })
   expect((await avant.boundingBox())!.y).toBeLessThan((await oui.boundingBox())!.y)
   await avant.click()
+  await page.waitForTimeout(1500)
   await expect(consigne).toContainText('Appuyez sur le Do')
   await expect(oui).toHaveCount(0)
 })
