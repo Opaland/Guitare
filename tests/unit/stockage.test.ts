@@ -38,7 +38,7 @@ describe('le stockage de l’appareil', () => {
     expect(lireLa()).toBe(440)
     expect(lireCouleurs()).toBeTruthy()
     expect(lireClavier()).toBeNull()
-    expect(lireGuitareJouet()).toBe(false)
+    expect(lireGuitareJouet()).toBe(true)
     expect(lireEtoiles()).toEqual({})
     expect(lireSeancesFaites()).toEqual([])
     expect(lireDerniere()).toBeNull()

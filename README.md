@@ -9,7 +9,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 
 - **Accorder la guitare** corde par corde, sans avoir l'oreille : l'écran dit
   « trop grave », « trop aigu » ou « juste », le geste à faire, et « Stop ! »
-  avant qu'une corde ne casse.
+  avant qu'une corde ne casse. Au départ, la guitare est notée comme un
+  jouet : on ne l'accorde pas, tant que vous n'avez pas dit que c'est une vraie.
 - **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
   qui ne se règle pas s'apprend tel qu'il est.

@@ -12,6 +12,12 @@
   --danger: #b3261e;
   --danger-fond: #fde4e1;
   --rayon: 22px;
+  /* La guitare de la famille (src/core/allure.ts, tenu par un test). */
+  --jouet-manche: #2f6294;
+  --jouet-frette: #6d9ac4;
+  --jouet-corde: #eef1f5;
+  --jouet-rappel: #ffd94a;
+  --jouet-anneau: #ffffff;
   font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   color: var(--encre);
   background: var(--fond);
@@ -178,16 +184,17 @@ button.touche:active { filter: brightness(0.9); }
 @keyframes appel { 50% { transform: scale(1.22); } }
 
 .clavier:has(button) { height: 190px; }
-.manche { display: grid; gap: 0; background: #f3e2c6; border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.manche { display: grid; gap: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, var(--jouet-frette) 46px 50px, rgb(0 0 0 / 0.3) 50px 52px) var(--jouet-manche); border: 2px solid var(--encre); border-radius: 16px; padding: 6px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .fil { position: relative; display: flex; align-items: center; height: 56px; padding: 0 12px; border: none; background: transparent; }
-.fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; }
-.fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: #8c7a5e; border-radius: 3px; }
+.fil .gommette { width: 46px; flex: none; z-index: 1; font-size: 0.7rem; box-shadow: 0 0 0 3px var(--jouet-anneau), inset 0 -3px 0 rgb(0 0 0 / 0.14); }
+.fil-trait { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: var(--jouet-corde); border-radius: 3px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.55); }
 /* Fines : elles laissent la place au bouton « Écouter » sur un petit téléphone (revue du lot 6). */
 .fil.muet { height: 8px; }
-.fil.muet .fil-trait { opacity: 0.4; }
+.fil.muet .fil-trait { opacity: 0.55; }
 .fil.en-avant { background: rgb(255 255 255 / 0.75); box-shadow: inset 0 0 0 3px var(--encre); border-radius: 12px; animation: appel-fil 1s ease-in-out infinite; }
 @keyframes appel-fil { 50% { box-shadow: inset 0 0 0 7px var(--encre); } }
-.fil:active .fil-trait { background: var(--encre); }
+.fil.en-avant .fil-trait, .fil:active .fil-trait { background: var(--encre); }
+.manche .fil:focus-visible { outline-color: var(--jouet-rappel); }
 
 .oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
 .onde { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
@@ -234,6 +241,7 @@ button.touche:active { filter: brightness(0.9); }
 .onglet[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
 button.onglet { font-weight: 700; }
 .centre-diagramme { justify-items: center; }
+.centre-dessin { display: flex; justify-content: center; }
 .diagramme { width: min(100%, 260px); height: auto; }
 
 /* —— Séances —— */
@@ -305,7 +313,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 .ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }
 @keyframes glisse { from { transform: translateY(86px); } }
 @keyframes part { from { opacity: 0.6; } to { opacity: 0; } }
-.fil.en-avant[data-rappel] { outline: 4px solid var(--accent); outline-offset: 1px; }
+.fil.en-avant[data-rappel] { outline: 4px solid var(--jouet-rappel); outline-offset: 1px; }
 .fil.en-avant[data-rappel] { animation: rappel 0.6s ease-out, appel-fil 1s ease-in-out 0.6s infinite; }
 @keyframes rappel { 30% { transform: scale(1.05); box-shadow: inset 0 0 0 7px var(--encre); } }
 /* « Encore ! » et « Le suivant » côte à côte : les deux se voient sans faire défiler (revue globale, P4). */

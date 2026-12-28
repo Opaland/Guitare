@@ -1,7 +1,9 @@
 /** Ce que le README et le journal promettent : une phrase, un test (AGENTS.md règle 10, issue 40). */
 import { morceau } from '../../src/core/morceaux'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 test('l’écran reste allumé pendant qu’on accorde, et le verrou est rendu en quittant', async ({ page }) => {
   await page.addInitScript(() => {

@@ -1,10 +1,11 @@
 import { cacher, ecouterLesNotes } from './oreilles'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { choisirLesGommettes } from './gommettes'
 
 const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440))
 
 test('accueil : quatre jeux pour l’enfant, deux outils pour le parent, tout à portée sur un petit téléphone', async ({ page }) => {
+  await vraieGuitare(page)
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./')
   const jeux = page.getByRole('navigation', { name: 'Activités' }).getByRole('link')

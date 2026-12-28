@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro, microRefuse, type NoteJouee } from './faux-micro'
 
 async function ouvrir(page: Page, notes: NoteJouee[]) {
@@ -57,6 +57,8 @@ async function suivreLesContextes(page: Page) {
   })
 }
 const etatsDesContextes = (page: Page) => page.evaluate(() => (window as unknown as { contextesApp: AudioContext[] }).contextesApp.map((c) => c.state))
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 test('corde de La juste : l’écran dit « Juste ! », coche la corde et propose la suivante', async ({ page }) => {
   await ouvrir(page, [{ midi: 45 }])

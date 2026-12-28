@@ -1,6 +1,8 @@
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+
+test.beforeEach(({ page }) => vraieGuitare(page))
 
 // Une guitare-jouet : toutes les cordes sonnent à peu près pareil, loin de leur note (revue de Tonton Marc).
 test('guitare-jouet : après trois cordes très loin de leur note, l’écran propose d’arrêter de l’accorder — et tout suit', async ({ page }) => {
@@ -30,7 +32,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   const note = page.getByTestId('guitare-jouet')
   // Le « Stop ! » qu'on venait de lire ne se perd pas (règle 4).
   await expect(note).toContainText('Détendez-la d\'abord, doucement')
-  await expect(note).toContainText('L\'application ne vous demandera plus de tendre ses cordes')
+  await expect(note).toContainText('Elle ne vous demandera pas de tendre ses cordes')
   // Plus d'accordeur à l'écran, et le micro est rendu.
   await expect(page.getByTestId('verdict')).toHaveCount(0)
   expect(await etatDuFauxMicro(page)).toBe('ended')
@@ -66,7 +68,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
   await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('vraie')
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await expect(page.getByRole('button', { name: 'Jouer sur la vraie guitare' })).toBeVisible()
 })
