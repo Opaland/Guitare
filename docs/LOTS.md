@@ -139,6 +139,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- 0.26.0 : le coin des parents tient tout juste en quatre écrans sur iPhone (`replis.spec.ts`, WebKit) ; une entrée de journal longue le fait déborder. Plier une carte de plus donnerait de la marge.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
 - Du lot 31 : « dix-huit morceaux » et « onze chansons » du README ne sont tenus par aucun test.
 - De #108 : lien du manifeste, touches au clavier d'ordinateur, largeur du bouton Retour, texte sur l'écran de l'enfant.
