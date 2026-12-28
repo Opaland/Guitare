@@ -43,6 +43,9 @@ suivant ; le reste est noté ici.
 | 30 | **La guitare de la famille** : jouet par défaut, dessins à son allure (#100) ; même revue | livré |
 | 31 | **Six chansons de plus** (#101) ; même revue | livré |
 | 32 | **Défauts des audits** : #102 à #107, et six des dix promesses sans test (#108) ; même revue | livré |
+| 34 | **Détails du piano** (#109) et les quatre dernières promesses sans test (#108) ; revue : `docs/revues/lot-34.md` | livré |
+| 35 | Contrôle du piano : revenir d'une touche, ou recommencer au Do, sans changer d'onglet (dette du lot 16) ; revue : `docs/revues/lot-35.md` | livré |
+| 36 | README : douze chansons avec paroles, et non onze ; les nombres de morceaux et de chansons du README, et la longueur du « Quoi de neuf ? » sont tenus par un test ; revue : `docs/revues/lot-35.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -141,8 +144,7 @@ Dettes notées au fil des lots :
 
 - 0.26.0 : le coin des parents tient tout juste en quatre écrans sur iPhone (`replis.spec.ts`, WebKit) ; une entrée de journal longue le fait déborder. Plier une carte de plus donnerait de la marge.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
-- Du lot 31 : « dix-huit morceaux » et « onze chansons » du README ne sont tenus par aucun test.
-- De #108 : lien du manifeste, touches au clavier d'ordinateur, largeur du bouton Retour, texte sur l'écran de l'enfant.
+- De #109, écarté : Do et Sol gardent le même rond, ce sont les dessins du piano de la famille ; le coin des parents le dit.
 
 - Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
@@ -154,7 +156,6 @@ Dettes notées au fil des lots :
 - Revue du lot 19 : la navigation privée accepte d'écrire puis efface ; l'alerte « refuse de garder » ne la reconnaît pas.
 - Revue du lot 18 : l'essai ne mesure chaque corde qu'une fois ; un son de moins de 0,2 s environ n'est pas reconnu, il est noté « un son, mais aucune note ». La huitième pastille du piano (dernier Do) n'est pas demandée.
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
-- Revue du lot 16 : contrôle interrompu : pour repartir de zéro, il faut changer d'onglet.
 
 - Lot 27, les sons enregistrés : environ 730 Ko dans le préchargement, qui est
   tout ou rien (un fichier manqué repousse le mode hors ligne), et demandés deux

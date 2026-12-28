@@ -81,6 +81,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gamme { list-style: none; padding: 0 !important; display: flex !important; flex-wrap: wrap; gap: 10px; }
 .gamme li { display: grid; justify-items: center; gap: 4px; }
 .gamme small { color: var(--encre-douce); }
+/* Onze touches : six puis cinq, jamais une seule sur sa ligne ; à 320 px, les ronds rapetissent. */
+.gamme.onze { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 2px; }
+.gamme.onze li { text-align: center; }
+/* Six colonnes même en gros caractères : le nom suit la largeur plutôt que de se couper au milieu. */
+.gamme.onze small { font-size: min(0.85rem, 3.6vw); overflow-wrap: normal; hyphens: manual; }
+.gamme.onze .pastille { max-width: 100%; height: auto !important; aspect-ratio: 1; }
 
 .version h3 small { font-weight: 400; color: var(--encre-douce); margin-left: 6px; }
 .version + .version { margin-top: 12px; border-top: 2px solid var(--trait); padding-top: 12px; }
