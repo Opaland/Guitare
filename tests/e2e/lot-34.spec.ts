@@ -62,7 +62,9 @@ for (const largeur of [320, 360, 1280]) {
   test(`à ${largeur} px, les onze repères ne laissent pas une touche seule sur sa ligne (#109)`, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 800 })
     await page.goto('./#/parents/gommettes')
-    const rangees = await page.getByRole('list', { name: 'Les touches blanches du piano' }).locator('li').evaluateAll((l) => {
+    const touches = page.getByRole('list', { name: 'Les touches blanches du piano' }).locator('li')
+    await expect(touches).toHaveCount(11)
+    const rangees = await touches.evaluateAll((l) => {
       const par = new Map<number, number>()
       for (const e of l) par.set((e as HTMLElement).offsetTop, (par.get((e as HTMLElement).offsetTop) ?? 0) + 1)
       return [...par.values()]
