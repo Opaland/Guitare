@@ -12,6 +12,7 @@ import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
 import { surAppareilApple } from '../composants/Micro'
 import { montrer, Repli } from '../composants/Repli'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
@@ -191,6 +192,13 @@ function Seances() {
   // Passé minuit, la séance choisie la veille ne tient plus.
   const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
   const carte = useRef<HTMLElement>(null)
+  // « C'est fait » raccourcit la carte : « C'est noté » resterait au-dessus de l'écran (#104).
+  const vientDeFinir = useRef(false)
+  useEffect(() => {
+    if (!vientDeFinir.current) return
+    vientDeFinir.current = false
+    montrerLeResultat(carte.current)
+  }, [derniere])
   const toutFait = faites.length === SEANCES.length
   const duJour = toutFait ? seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()) : seanceDuJour(faites, SEANCES)
   const ou = programme(faites, derniere, aujourdhui, SEANCES, () => duJour)
@@ -312,6 +320,7 @@ function Seances() {
                 // Le jour est celui du geste, pas celui de l'affichage (page ouverte avant minuit) ;
                 // et il tient en mémoire même si l'appareil refuse de l'enregistrer.
                 const maintenant = jour(new Date())
+                vientDeFinir.current = true
                 setFaites(finirPourAujourdhui(montree.numero, maintenant))
                 setDerniere({ numero: montree.numero, jour: maintenant })
                 setOuverte(null)

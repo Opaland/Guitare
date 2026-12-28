@@ -3,6 +3,7 @@ import { useEcoute } from '../audio/micro'
 import { Clavier } from '../composants/Clavier'
 import { ecrireControle } from '../core/essai'
 import { Micro } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
@@ -230,7 +231,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
       )}
 
       {resultat && (
-        <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan">
+        <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan" ref={montrerLeResultat}>
           <h2>{resultat.titre}</h2>
           {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
           {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && (
@@ -345,6 +346,12 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   const attendSilence = useRef<number | null>(null)
   useEffect(() => () => setMesures([]), [mode])
   const reste = TOUCHES_BLANCHES.length - mesures.length
+  // Au bilan, plus rien à écouter, et plus de bouton pour arrêter : le micro est rendu (#103, règle 5).
+  const { arreter } = ecoute
+  const auBilan = mode === 'controle' && reste <= 0
+  useEffect(() => {
+    if (auBilan) arreter()
+  }, [auBilan, arreter])
   const controle = <Controle hz={ecoute.hz} mesures={mesures} setMesures={setMesures} attendSilence={attendSilence} />
   return (
     <Page titre="Vérifier le piano">
@@ -357,7 +364,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
         </a>
       </nav>
       {/* Le bilan ne dépend plus du micro : il reste à l'écran quoi qu'il arrive. */}
-      {mode === 'controle' && reste <= 0 ? (
+      {auBilan ? (
         controle
       ) : (
         <Micro

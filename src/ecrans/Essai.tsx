@@ -10,6 +10,9 @@ import { bilan } from '../core/piano'
 import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { lien } from '../route'
 
+/** La confirmation prend la place du bouton touché : le second toucher d'un doigt pressé ne vaut pas « oui » (#107). */
+const DELAI_DE_CONFIRMATION = 700
+
 type Changer = (suite: (e: EssaiFait) => EssaiFait) => void
 
 const DIT_ETAT: Record<EtatMesure, string> = {
@@ -193,6 +196,13 @@ export function Essai() {
   const [garde, setGarde] = useState(true)
   const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
   const [vraiment, setVraiment] = useState(false)
+  const [mur, setMur] = useState(false)
+  useEffect(() => {
+    setMur(false)
+    if (!vraiment) return
+    const minuteur = window.setTimeout(() => setMur(true), DELAI_DE_CONFIRMATION)
+    return () => window.clearTimeout(minuteur)
+  }, [vraiment])
   const [generation, setGeneration] = useState(0)
   const [controle, setControle] = useState(lireControle)
   useEffect(finDeSeance, [])
@@ -276,8 +286,10 @@ export function Essai() {
           <div className="boutons">
             <button
               className="bouton secondaire"
+              aria-disabled={(vraiment && !mur) || undefined}
               onClick={() => {
                 if (!vraiment) return setVraiment(true)
+                if (!mur) return
                 setVraiment(false)
                 setGeneration((g) => g + 1)
                 effacerControle()
