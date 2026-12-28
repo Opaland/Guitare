@@ -60,3 +60,23 @@ test.describe('glisser le doigt', () => {
     })
   }
 })
+
+test('essai en famille : un double toucher sur « Recommencer l’essai » n’efface rien (#107)', async ({ page }) => {
+  await page.goto('./')
+  await page.evaluate(() => localStorage.setItem('doremi.essai', JSON.stringify({ cordes: [{ hz: null }], champs: { longueur: '48' }, reponses: {} })))
+  await page.goto('./#/parents/essai')
+  const rendu = page.getByTestId('compte-rendu')
+  await expect(rendu).toContainText('48 cm')
+  const bouton = page.getByRole('button', { name: 'Recommencer l\'essai' })
+  await bouton.scrollIntoViewIfNeeded()
+  const boite = (await bouton.boundingBox())!
+  const x = boite.x + boite.width / 2
+  const y = boite.y + boite.height / 2
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(150)
+  await page.mouse.click(x, y)
+  await expect(rendu).toContainText('48 cm')
+  // La question reste posée, et le parent qui le veut efface.
+  await page.getByRole('button', { name: 'Oui, tout effacer' }).click()
+  await expect(rendu).not.toContainText('48 cm')
+})

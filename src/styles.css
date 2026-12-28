@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 12px 24px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 800; box-shadow: 0 5px 0 #3b2797; text-decoration: none; }
 .bouton:active { transform: translateY(3px); box-shadow: 0 2px 0 #3b2797; }
-.bouton[disabled] { opacity: 0.5; }
+.bouton[disabled], .bouton[aria-disabled] { opacity: 0.5; }
 .bouton.secondaire { background: var(--carte); color: var(--encre); border: 2px solid var(--encre); box-shadow: 0 5px 0 rgb(43 33 64 / 0.25); }
 .boutons { display: flex; flex-wrap: wrap; gap: 12px; }
 
