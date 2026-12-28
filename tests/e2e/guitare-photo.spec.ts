@@ -41,3 +41,8 @@ test('les cordes à toucher et le diagramme ont le manche bleu de la guitare de 
   await expect(page.locator('.diagramme .touche-manche')).toHaveAttribute('fill', ALLURE.manche)
   await expect(page.locator('.diagramme .tete')).toHaveAttribute('fill', ALLURE.tete)
 })
+
+test('la tuile de la guitare, à l’accueil, porte le dessin de la guitare de la famille', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('.dessin-guitare').first()).toBeVisible()
+})

@@ -40,6 +40,7 @@ for (const t of TAILLES) {
   test(`${t.quand} : à la fin d’un morceau, les deux boutons sont à l’écran`, async ({ page }) => {
     await ouvrir(page, 'morceaux/coucou', t)
     for (let i = 0; i < 7; i++) await page.locator('.touche.en-avant').click()
+    await expect(page.getByRole('heading', { name: 'Bravo !' })).toBeInViewport(aLEcran)
     await expect(page.getByRole('button', { name: 'Encore !' })).toBeInViewport(aLEcran)
     await expect(page.getByRole('link', { name: 'Le suivant' })).toBeInViewport(aLEcran)
   })

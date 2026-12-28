@@ -34,3 +34,18 @@ test('micro coupé par l’appareil : l’écran le dit, et « Réessayer » ré
   await expect(page.getByTestId('note')).toContainText('La 3')
   await expect.poll(() => etatDuFauxMicro(page)).toBe('live')
 })
+
+test('micro repris avant même d’être branché : l’écran le dit (#106)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 69 }])
+  await page.addInitScript(() => {
+    const vrai = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const flux = await vrai(c)
+      flux.getTracks().forEach((piste) => piste.stop())
+      return flux
+    }
+  })
+  await page.goto('./#/piano')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByRole('alert')).toContainText('Le micro s’est arrêté')
+})

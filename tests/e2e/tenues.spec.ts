@@ -21,7 +21,7 @@ test('chaque dessin de note a le fond de SA note : clavier, pastilles, partition
     await page.goto(`./#/${route}`)
     await page.locator('h1').waitFor()
     const dessins = await page.evaluate(() =>
-      [...document.querySelectorAll('.gommette, .pastille, .ronde, .doigt')].map((e) => {
+      [...document.querySelectorAll('.gommette, .pastille, .ronde, .doigt, .accord')].map((e) => {
         const doigt = e.classList.contains('doigt')
         // La note est écrite dans le dessin, ou dite au lecteur d'écran quand il est muet.
         const dit = (doigt ? e.nextElementSibling?.textContent : e.getAttribute('aria-label') || e.textContent) ?? ''
@@ -35,7 +35,7 @@ test('chaque dessin de note a le fond de SA note : clavier, pastilles, partition
       vus.add(d.genre)
     }
   }
-  expect([...vus].sort()).toEqual(['doigt', 'gommette', 'pastille', 'ronde'])
+  expect([...vus].sort()).toEqual(['accord', 'doigt', 'gommette', 'pastille', 'ronde'])
 })
 
 test('la ronde magique s’arrête quand l’application passe derrière une autre', async ({ page }) => {
