@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 
 /** Lot 29 : le piano-jouet de la famille par défaut, les sept gommettes au choix. */
@@ -62,6 +63,8 @@ test('le dessin qui ne se touche pas montre les onze blanches ; seule la touche 
 })
 
 test('le coin des parents revient aux sept gommettes, et s’en souvient', async ({ page }) => {
+  // Les gommettes du chevalet ne se proposent qu'à une vraie guitare (lot 30).
+  await vraieGuitare(page)
   await page.goto('./#/parents/gommettes')
   await expect(page.getByRole('heading', { name: 'Les dessins du piano' })).toBeInViewport()
   const liste = page.getByRole('list', { name: 'Les touches blanches du piano' })

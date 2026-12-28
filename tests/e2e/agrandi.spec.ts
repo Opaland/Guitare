@@ -192,6 +192,7 @@ for (const taille of [100, 150]) {
 }
 
 test('l’aide s’efface dès que l’enfant avance', async ({ page }) => {
+  await vraieGuitare(page)
   const premiere = morceau('petit-train')!.lignes[0]![0]!
   await fauxMicro(page, [{ midi: premiere.midi, debut: 11, duree: 0.8 }])
   await page.goto('./#/morceaux/petit-train')
