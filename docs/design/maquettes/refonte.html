@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Ré Mi Couleurs : deux maquettes</title>
+<meta name="claude:search" content="Maquettes cliquables de deux directions graphiques pour une application de musique pour jeune enfant : accueil, coin des parents, accordeur et morceau. On bascule entre la direction A, coffre à jouets, et la direction B, deux portes.">
+<style>
+:root { --encre: #1c2340; --doux: #525a7a; --manche: #2f6294; --bois: #f2d9b0; --menthe: #a9dcc0; --trait: #d5dded;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif; color: var(--encre); }
+* { box-sizing: border-box; margin: 0; }
+body { background: #2b3050; min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 4px solid #ffb300; outline-offset: 2px; }
+.commandes { background: #2b3050; color: #fff; padding: 8px; display: grid; gap: 6px; justify-content: center; }
+.commandes div { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.commandes button { min-height: 48px; padding: 0 14px; border-radius: 12px; color: #fff; border: 2px solid #7d86b3; font-weight: 700; }
+.commandes button[aria-pressed="true"] { background: #fff; color: var(--encre); border-color: #fff; }
+.note { color: #dfe3f5; font-size: .85rem; text-align: center; max-width: 36ch; margin: 0 auto; line-height: 1.35; }
+.telephone { width: min(100%, 390px); min-height: 780px; margin: 0 auto 24px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.ecran { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: 1.5rem; line-height: 1.15; }
+h2 { font-size: 1.1rem; }
+.doux { color: var(--doux); font-size: .95rem; line-height: 1.4; }
+.plein { min-height: 64px; border-radius: 16px; font-weight: 800; font-size: 1.15rem; padding: 0 22px; background: var(--encre); color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.retour { width: 52px; height: 52px; border-radius: 14px; font-size: 1.8rem; font-weight: 800; flex: none; }
+.pion { display: inline-grid; place-items: center; border-radius: 50%; flex: none; box-shadow: inset 0 -4px 0 rgb(0 0 0 / .14); }
+.pion svg { width: 56%; height: 56%; }
+.clav { display: flex; gap: 1px; margin: 0 -16px; background: var(--encre); border-top: 3px solid var(--encre); border-bottom: 3px solid var(--encre); position: relative; }
+.clav button { flex: 1; min-width: 0; height: 170px; background: #fff; border-radius: 0 0 10px 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 8px; }
+.clav button.appel { box-shadow: inset 0 0 0 6px var(--encre); }
+.clav i { position: absolute; top: 0; width: 8%; height: 56%; background: var(--encre); border-radius: 0 0 5px 5px; pointer-events: none; }
+.portee { display: flex; justify-content: center; gap: 14px; }
+.portee span { display: grid; justify-items: center; gap: 4px; }
+details summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; cursor: pointer; list-style: none; }
+details summary::after { content: '+'; font-size: 1.5rem; }
+details[open] summary::after { content: '−'; }
+details p { padding: 0 0 14px; line-height: 1.45; }
+
+/* —— A : le coffre à jouets —— */
+.a { background: #eef4fb; }
+.a .haut { background: var(--manche); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 8px solid var(--bois); }
+.a .haut .retour { background: #fff; color: var(--manche); }
+.a .ecran { padding: 16px; }
+.a .bloc { background: #fff; border-radius: 14px; padding: 4px 16px; }
+.a .bloc.ouvert { padding: 16px; display: grid; gap: 12px; }
+.a .jouets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.a .jouet { min-height: 164px; border-radius: 18px; display: grid; place-items: center; padding: 10px; font-weight: 800; font-size: 1.05rem; text-align: center; }
+.a .activites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr)); gap: 10px; }
+.a .activites button { display: grid; justify-items: center; gap: 6px; font-weight: 700; font-size: .9rem; min-height: 112px; align-content: start; }
+.a .rondo { width: 84px; height: 84px; border-radius: 26px; background: var(--bois); display: grid; place-items: center; font-size: 2.4rem; }
+.a .barre { display: flex; flex-wrap: wrap; background: #fff; border-top: 2px solid var(--trait); }
+.a .barre button { flex: 1 1 auto; padding: 0 6px; min-height: 68px; font-weight: 800; border-top: 6px solid transparent; }
+.a .barre button[aria-current] { border-top-color: var(--manche); color: var(--manche); }
+
+/* —— B : deux portes —— */
+.b { background: #fff; }
+.b .portes { display: flex; flex-wrap: wrap; margin: 12px 16px 0; padding: 4px; gap: 4px; background: #e8edf7; border-radius: 18px; }
+.b .portes button { flex: 1 1 auto; min-height: 52px; border-radius: 14px; font-weight: 800; }
+.b .portes button[aria-pressed="true"] { background: var(--encre); color: #fff; }
+.b .titre { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+.b .ecran { padding: 14px 16px 20px; }
+.b .ligne { display: flex; align-items: center; gap: 14px; min-height: 68px; width: 100%; text-align: left; border-bottom: 2px solid var(--trait); font-weight: 800; font-size: 1.1rem; }
+.b .ligne small { display: block; font-weight: 400; color: var(--doux); font-size: .9rem; }
+.b .ligne::after { content: '›'; margin-left: auto; font-size: 1.6rem; }
+.b details { border-bottom: 2px solid var(--trait); }
+.b .enfant { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
+.b .enfant button { border-radius: 28px; font-size: min(4.6rem, 20vw); min-width: 0; }
+.b .enfant svg { max-width: 90%; height: auto; }
+.b .autocollants { display: flex; justify-content: space-between; }
+
+.jouet-carte { border: 3px solid var(--manche); background: #fff; border-radius: 18px; padding: 14px; display: grid; gap: 8px; }
+.second { min-height: 56px; border-radius: 16px; border: 2px solid var(--encre); font-weight: 800; padding: 0 16px; }
+.verdict { border: 4px solid #b45309; background: #fff1d6; border-radius: 18px; padding: 18px; text-align: center; display: grid; gap: 10px; }
+.verdict strong { font-size: 2.4rem; color: #8a3f05; }
+.piste { height: 26px; border-radius: 13px; background: #fbe0b0; position: relative; }
+.piste::before { content: ''; position: absolute; left: 43%; width: 14%; inset-block: 0; background: #8fd3a5; }
+.piste::after { content: ''; position: absolute; left: 22%; width: 9px; inset-block: -8px; border-radius: 5px; background: #8a3f05; }
+.cordes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.cordes button { min-height: 80px; border-radius: 12px; background: var(--manche); color: #fff; font-weight: 800; display: grid; place-items: center; }
+.cordes button[aria-current] { background: var(--encre); box-shadow: 0 0 0 3px #ffb300; }
+</style>
+</head>
+<body>
+<nav class="commandes" aria-label="Choisir la maquette">
+  <div id="choix-dir">
+    <button data-dir="a">A · Coffre à jouets</button>
+    <button data-dir="b">B · Deux portes</button>
+  </div>
+  <div id="choix-ecran">
+    <button data-ecran="accueil">Accueil</button>
+    <button data-ecran="parents">Parents</button>
+    <button data-ecran="accordeur">Accordeur</button>
+    <button data-ecran="morceau">Morceau</button>
+  </div>
+  <p class="note" id="explication"></p>
+</nav>
+<div id="telephone" class="telephone"></div>
+<script>
+const NOTES = { do: ['#d32f2f', '#fff', 'rond'], re: ['#fb8c00', '#2b2140', 'rond'], mi: ['#fb8c00', '#2b2140', 'lapin'], fa: ['#fdd835', '#2b2140', 'rond'], sol: ['#2e7d32', '#fff', 'rond'], la: ['#2e7d32', '#fff', 'lapin'], si: ['#4fc3f7', '#2b2140', 'rond'] }
+const TRACE = { rond: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z', lapin: 'M8 1a2.4 6 0 1 0 .01 0zM16 1a2.4 6 0 1 0 .01 0zM12 9a7.5 7 0 1 0 .01 0z' }
+const NOM = { do: 'Do', re: 'Ré', mi: 'Mi', fa: 'Fa', sol: 'Sol', la: 'La', si: 'Si' }
+const pion = (n, t = 44, extra = '') => `<span class="pion" role="img" aria-label="${NOM[n]}" style="width:${t}px;height:${t}px;background:${NOTES[n][0]};color:${NOTES[n][1]};${extra}"><svg viewBox="0 0 24 24"><path fill="currentColor" d="${TRACE[NOTES[n][2]]}"/></svg></span>`
+const clavier = (appel) => `<div class="clav">${Object.keys(NOTES).map((n) => `<button class="${n === appel ? 'appel' : ''}" aria-label="${NOM[n]}">${pion(n, 36)}</button>`).join('')}${[1, 2, 4, 5, 6].map((i) => `<i style="left:calc(${(i / 7) * 100}% - 4%)"></i>`).join('')}</div>`
+const guitare = (t) => `<svg viewBox="0 0 64 64" width="${t}" height="${t}" aria-hidden="true"><g transform="rotate(42 32 32)" stroke="#2b2140" stroke-width="1.6" stroke-linejoin="round"><path fill="#f2d9b0" d="M32 25c8 0 12 4 11.5 9-.3 3-2.5 4-2.5 6s6 4 6 11c0 8-6 12-15 12s-15-4-15-12c0-7 6-9 6-11s-2.2-3-2.5-6C20 29 24 25 32 25z"/><path fill="#2f6294" d="M28 13h8v21h-8z"/><path fill="#a9dcc0" d="M27 13l-1-10q6-3 12 0l-1 10z"/><circle cx="32" cy="41" r="4.5" fill="#2b2140"/><path d="M30 12v41M34 12v41" stroke="#fff" stroke-width=".8" fill="none"/></g></svg>`
+const piano = (t) => `<svg viewBox="0 0 64 48" width="${t}" height="${t * .75}" aria-hidden="true"><rect x="2" y="4" width="60" height="40" rx="6" fill="#fff" stroke="#2b2140" stroke-width="3"/><path d="M14 4v40M26 4v40M38 4v40M50 4v40" stroke="#2b2140" stroke-width="2"/><path d="M10 5h8v22h-8zM22 5h8v22h-8zM46 5h8v22h-8z" fill="#2b2140"/><circle cx="8" cy="36" r="4" fill="#d32f2f"/><circle cx="20" cy="36" r="4" fill="#fb8c00"/><circle cx="44" cy="36" r="4" fill="#2e7d32"/></svg>`
+const CHANT = ['sol', 'mi', 'sol', 'mi', 'sol', 'sol', 'mi']
+const SYLLABES = ['Cou-', 'cou,', 'cou-', 'cou,', 'où', 'es-', 'tu ?']
+const notes = (t) => [[0, 1], [2, 3], [4, 5, 6]].map((ligne) => `<div class="portee">${ligne.map((i) => `<span>${pion(CHANT[i], t, (i === 0 ? 'outline:5px solid #1c2340;outline-offset:2px;' : '') + (CHANT[i] === 'mi' ? `width:${t * 1.5}px;border-radius:999px;` : ''))}<small>${SYLLABES[i]}</small></span>`).join('')}</div>`).join('')
+const cordes = () => `<div class="cordes">${['Mi', 'La', 'Ré', 'Sol', 'Si', 'Mi'].map((n, i) => `<button ${i === 1 ? 'aria-current="true"' : ''}>${n}<small>${6 - i}</small></button>`).join('')}</div>`
+const verdict = () => `<div class="verdict" role="status"><strong>Trop grave</strong><div class="piste"></div><p><b>Tendez la corde d’un quart de tour, puis pincez à nouveau.</b></p><p class="doux">Si l’aiguille recule, tournez dans l’autre sens. Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.</p></div>`
+const jouet = (bloc) => `<div class="jouet-carte"><h2>Une guitare-jouet ?</h2><p>On ne l’accorde pas : rien à tourner, rien à tendre.</p><button class="second">C’est un jouet, on arrête</button></div>`
+const autocollants = (t) => `<div class="autocollants" role="img" aria-label="Séances faites : 3 sur 8" style="display:flex;gap:6px;justify-content:space-between">${['do', 're', 'mi', 'fa', 'sol', 'la', 'si', 'do'].map((n, i) => i < 3 ? pion(n, t) : `<span class="pion" style="width:${t}px;height:${t}px;border:3px dashed #9aa6c4;box-shadow:none"></span>`).join('')}</div>`
+const pli = (titre, texte, bloc) => `<div class="${bloc ? 'bloc' : ''}"><details><summary>${titre}</summary><p class="doux">${texte}</p></details></div>`
+
+const teteA = (titre, retour = true) => `<header class="haut">${retour ? '<button class="retour" data-ecran="accueil" aria-label="Retour">‹</button>' : ''}<h1>${titre}</h1></header>`
+const barreA = (ici) => `<nav class="barre">${[['accueil', 'Jouer'], ['accordeur', 'Instruments'], ['parents', 'Parents']].map(([e, t]) => `<button data-ecran="${e}" ${e === ici ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav>`
+const portes = (ici) => `<div class="portes"><button data-ecran="accueil" aria-pressed="${ici === 'enfant'}">Enfant</button><button data-ecran="parents" aria-pressed="${ici === 'parent'}">Parent</button></div>`
+const teteB = (titre, ou) => `<div class="titre"><button class="retour" data-ecran="${ou}" aria-label="Retour">‹</button><h1>${titre}</h1></div>`
+
+const VUES = {
+  a: {
+    pourquoi: 'Les deux jouets de la maison sont à l’accueil, et une barre en bas mène partout. Couleurs du jouet : bleu du manche et bois clair.',
+    accueil: () => `${teteA('Do Ré Mi Couleurs', false)}<div class="ecran">
+      <div class="jouets"><button class="jouet" data-ecran="morceau" style="background:#fff">${piano(130)}Piano</button><button class="jouet" data-ecran="morceau" style="background:var(--menthe)">${guitare(110)}Guitare</button></div>
+      <div class="activites"><button data-ecran="morceau"><span class="rondo">♫</span>Morceaux</button><button><span class="rondo">👂</span>Oreille</button><button><span class="rondo">★</span>Accords</button><button><span class="rondo">✋</span>Libre</button></div>
+      <div class="bloc ouvert"><h2>Aujourd’hui : « Coucou ! »</h2>${autocollants(32)}<button class="plein" data-ecran="parents">Voir les 3 gestes</button></div></div>${barreA('accueil')}`,
+    parents: () => `${teteA('Parents')}<div class="ecran">
+      <div class="bloc ouvert"><h2>Coucou ! · 5 minutes</h2><p>1. Écoutez ensemble.<br>2. À lui : la touche qui bat.</p><p>3. Une étoile, et on s’arrête.</p><button class="plein" data-ecran="morceau">Commencer</button></div>
+      ${pli('Les huit séances', '3 faites sur 8. La liste complète s’ouvre ici.', true)}
+      ${pli('Votre piano et votre guitare', 'Dessins des touches, guitare-jouet ou vraie guitare.', true)}
+      ${pli('À 4 ans, ce qui marche', 'Sept conseils courts.', true)}
+      ${pli('L’application', 'Installer, repartir de zéro, nouveautés, crédits des sons.', true)}</div>${barreA('parents')}`,
+    accordeur: () => `${teteA('Accorder')}<div class="ecran"><button class="second">Vérifier le piano</button>${jouet()}${cordes()}${verdict()}<button class="plein">Écouter la note</button>${pli('Aide', 'Micro, mécaniques, corde qui ne bouge pas.', true)}</div>${barreA('accordeur')}`,
+    morceau: () => `${teteA('Coucou !')}<div class="ecran"><div class="bloc ouvert">${notes(58)}</div>${clavier('sol')}<button class="plein">▶ Écouter</button>${pli('Pour le parent', 'Deux touches : vert et lapin orange. Chantez avec lui. « Coucou, coucou, où es-tu ? »', true)}</div>`,
+  },
+  b: {
+    pourquoi: 'Deux mondes séparés : chez l’enfant, quatre grandes portes sans texte ; chez le parent, une liste calme avec une seule action en tête.',
+    accueil: () => `${portes('enfant')}<div class="ecran"><button class="second" data-ecran="parents">Séance du jour : Coucou !</button><div class="enfant">
+      <button data-ecran="morceau" aria-label="Jouer un morceau" style="background:var(--bois)">♫</button>
+      <button aria-label="Jouer librement" style="background:#c9d8ee">${piano(120)}</button>
+      <button aria-label="Jeux d’oreille" style="background:#ddd6ea">👂</button>
+      <button aria-label="Accords magiques" style="background:var(--menthe)">${guitare(130)}</button></div>${autocollants(36)}</div>`,
+    parents: () => `${portes('parent')}<div class="ecran"><h1>Aujourd’hui : « Coucou ! »</h1><p class="doux">Cinq minutes, le téléphone suffit.</p><button class="plein" data-ecran="morceau">Commencer la séance</button>${autocollants(36)}
+      <div><button class="ligne" data-ecran="accordeur">${guitare(48)}<span>Guitare<small>Accorder, ou la garder en jouet</small></span></button>
+      <button class="ligne">${piano(48)}<span>Piano<small>Est-il juste ?</small></span></button>
+      <button class="ligne"><span>Les huit séances<small>3 faites sur 8</small></span></button>
+      <button class="ligne"><span>Conseils<small>À 4 ans, ce qui marche</small></span></button>
+      <button class="ligne"><span>L’application<small>Installer, nouveautés, remise à zéro</small></span></button></div></div>`,
+    accordeur: () => `${teteB('Accorder', 'parents')}<div class="ecran">${jouet()}${verdict()}${cordes()}<button class="plein">Écouter la note</button>${pli('Aide', 'Micro, mécaniques, corde qui ne bouge pas.')}</div>`,
+    morceau: () => `${teteB('Coucou !', 'accueil')}<div class="ecran"><div style="flex:1;display:grid;align-content:center;gap:14px">${notes(66)}</div><button class="plein">▶ Écouter</button>${clavier('sol')}${pli('Pour le parent', 'Deux touches : vert et lapin orange. Chantez avec lui. « Coucou, coucou, où es-tu ? »')}</div>`,
+  },
+}
+
+let dir = 'a', ecran = 'accueil'
+const hash = /^#([ab])-(accueil|parents|accordeur|morceau)$/.exec(location.hash)
+if (hash) [, dir, ecran] = hash
+function dessiner() {
+  const t = document.getElementById('telephone')
+  t.className = 'telephone ' + dir
+  t.innerHTML = VUES[dir][ecran]()
+  document.getElementById('explication').textContent = VUES[dir].pourquoi
+  for (const b of document.querySelectorAll('.commandes button')) b.setAttribute('aria-pressed', String(b.dataset.dir ? b.dataset.dir === dir : b.dataset.ecran === ecran))
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.dir) dir = b.dataset.dir
+  if (b.dataset.ecran) ecran = b.dataset.ecran
+  if (b.dataset.dir || b.dataset.ecran) { history.replaceState(null, '', `#${dir}-${ecran}`); dessiner() }
+})
+dessiner()
+</script>
+</body>
+</html>
