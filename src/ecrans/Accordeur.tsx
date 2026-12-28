@@ -61,7 +61,9 @@ export function Accordeur() {
   const loinDepuis = useRef<number | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
-  const dernierDanger = useRef(-Infinity)
+  // Vibration : depuis quand l'écran n'entend plus de danger, et si la salve de cette corde est partie.
+  const calmeDepuis = useRef<number | null>(null)
+  const secoue = useRef(false)
   const [la, setLa] = useState(lireLa)
   // « C'est la corde N que je pince » : la corde d'avant reste à vérifier, et le son en cours ne valide rien (lot 19).
   const [doute, setDoute] = useState<Corde | null>(null)
@@ -95,9 +97,6 @@ export function Accordeur() {
       return
     }
     setDernier(verdict)
-    // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
-    // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
-    // ne la relance pas. L'iPhone ne vibre pas depuis le web.
     const maintenant = performance.now()
     // Très loin de sa note (ou revenue tout près), et cela dure : un son qui traîne pendant qu'on
     // change de corde ne compte pas.
@@ -112,8 +111,6 @@ export function Accordeur() {
       if (entendue && designees.get(corde.numero) === entendue.numero && accordees.has(entendue.numero)) {
         setAccordees(new Set([...accordees].filter((n) => n !== entendue.numero)))
       }
-      if (maintenant - dernierDanger.current > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
-      dernierDanger.current = maintenant
     }
     if (verdict.etat === 'juste') {
       fauxDepuis.current = null
@@ -134,6 +131,22 @@ export function Accordeur() {
     }
   }, [verdict, corde, accordees, loin, designees])
 
+  // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
+  // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
+  // ne la relance pas. L'iPhone ne vibre pas depuis le web. Le répit se compte sur du calme entendu,
+  // pas sur le temps écoulé : un téléphone qui se fige sur la même note ne la relance pas (lot 32).
+  useEffect(() => {
+    const maintenant = performance.now()
+    if (verdict?.etat !== 'danger') {
+      calmeDepuis.current ??= maintenant
+      return
+    }
+    const calme = calmeDepuis.current === null ? 0 : maintenant - calmeDepuis.current
+    if (!secoue.current || calme > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
+    secoue.current = true
+    calmeDepuis.current = null
+  }, [verdict, ecoute.trame])
+
   /** `depuis` : la corde qu'on avait choisie, quand le parent dit en pincer une autre. */
   const choisir = (c: Corde, depuis: Corde | null = null) => {
     setCorde(c)
@@ -151,7 +164,7 @@ export function Accordeur() {
     justeDepuis.current = null
     fauxDepuis.current = null
     loinDepuis.current = null
-    dernierDanger.current = -Infinity
+    secoue.current = false
   }
   const suivante = doute ?? CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length

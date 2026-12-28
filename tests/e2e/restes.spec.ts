@@ -40,6 +40,27 @@ test('« Stop ! » vibre à l’entrée dans le danger, une seule fois (revue gl
   expect(await verdict.evaluate((e) => getComputedStyle(e).animationName)).toBe('alerte')
 })
 
+test('« Stop ! » ne revibre pas quand l’appareil s’arrête quelques secondes sur la même note (lot 32)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { secousses: unknown[] }
+    w.secousses = []
+    Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
+  })
+  await fauxMicro(page, [{ midi: 70 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.getByTestId('verdict')).toContainText('Stop !')
+  // Un téléphone chargé : plus rien ne s'exécute pendant plus longtemps que le répit, la corde toujours trop tendue.
+  await page.evaluate(() => {
+    const fin = performance.now() + 4000
+    while (performance.now() < fin) {
+      /* occupé */
+    }
+  })
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => (window as unknown as { secousses: unknown[] }).secousses)).toHaveLength(1)
+})
+
 test('contrôle du clavier : deux touches enchaînées sans silence comptent toutes les deux (issue 36)', async ({ page }) => {
   // Do puis Ré, le second commençant avant que le premier se taise.
   await fauxMicro(page, [{ midi: 60, duree: 2.5 }, { midi: 62, debut: 2.45 }])
