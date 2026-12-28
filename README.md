@@ -14,8 +14,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 - **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
   qui ne se règle pas s'apprend tel qu'il est.
-- **Jouer un morceau** en suivant les couleurs : douze morceaux courts,
-  à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour cinq
+- **Jouer un morceau** en suivant les couleurs : dix-huit morceaux,
+  à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour onze
   chansons, les paroles sont écrites sous les notes.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer

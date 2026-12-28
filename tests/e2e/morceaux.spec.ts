@@ -129,10 +129,10 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
   }
 })
 
-const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
+const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
-// Par quatre : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
-const PAR_QUATRE = [0, 4, 8].map((i) => MORCEAUX.slice(i, i + 4))
+// Par quatre au plus : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
+const PAR_QUATRE = [0, 4, 8, 12, 16].map((i) => MORCEAUX.slice(i, i + 4))
 if (PAR_QUATRE.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
 
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
@@ -832,3 +832,36 @@ for (const [quand, attente] of [['tout de suite', 0], ['après la fête', 2500]]
     await expect(faites).toHaveCount(1, { timeout: 10_000 })
   })
 }
+
+for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360], [568, 320]] as const) {
+  test(`${largeur} × ${hauteur} : « Il était une bergère » a le Do aigu, sur deux rangées de touches assez grandes`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto('./#/morceaux/il-etait-une-bergere')
+    const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
+    // Do à La comme pour les autres morceaux ; Si et Do aigu dessous.
+    await expect(clavier.getByRole('button')).toHaveCount(8)
+    const boites = await Promise.all((await clavier.getByRole('button').all()).map(async (b) => (await b.boundingBox())!))
+    expect(new Set(boites.map((b) => Math.round(b.y))).size).toBe(2)
+    for (const b of boites) {
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(47.9)
+      expect(Math.max(b.width, b.height)).toBeGreaterThanOrEqual(64)
+      // Mêmes largeurs sur les deux rangées, comme sur un vrai clavier.
+      expect(Math.abs(b.width - boites[0]!.width)).toBeLessThan(1)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
+    // Sur des rangées basses, les touches noires ne mangent pas les repères.
+    const couverts = await clavier.evaluate((c) => [...c.querySelectorAll('.clavier')].flatMap((rangee) => {
+      const noires = [...rangee.querySelectorAll('.noire')].map((n) => n.getBoundingClientRect())
+      return [...rangee.querySelectorAll('.gommette')].filter((g) => {
+        const r = g.getBoundingClientRect()
+        return noires.some((n) => r.left < n.right - 1 && r.right > n.left + 1 && r.top < n.bottom - 1)
+      }).map((g) => g.textContent)
+    }))
+    expect(couverts).toEqual([])
+  })
+}
+
+test('les morceaux qui tiennent sur six touches gardent une seule rangée', async ({ page }) => {
+  await page.goto('./#/morceaux/le-bon-roi-dagobert')
+  await expect(page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button')).toHaveCount(6)
+})

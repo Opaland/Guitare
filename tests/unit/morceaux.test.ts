@@ -44,14 +44,14 @@ describe('les mélodies traditionnelles sont les bonnes', () => {
 })
 
 describe('adaptés à 4 ans', () => {
-  it('au clavier : seulement des touches blanches voisines, du Do du milieu au La', () => {
+  it('au clavier : seulement des touches blanches, du Do du milieu au La — jusqu’au Do aigu pour « Il était une bergère »', () => {
     for (const m of MORCEAUX.filter((x) => x.instrument === 'clavier')) {
       for (const n of notesDe(m)) {
         expect(estTouchNoire(n.midi), m.id).toBe(false)
         // Seule exception : le Sol grave de « ding, dang, dong » (revue du lot 3, Claire).
         if (m.id === 'frere-jacques' && n.midi === 55) continue
         expect(n.midi, m.id).toBeGreaterThanOrEqual(60)
-        expect(n.midi, m.id).toBeLessThanOrEqual(69)
+        expect(n.midi, m.id).toBeLessThanOrEqual(m.id === 'il-etait-une-bergere' ? 72 : 69)
       }
     }
   })
@@ -99,7 +99,9 @@ describe('adaptés à 4 ans', () => {
     }
     expect(suivant(morceau('coucou')!)?.id).toBe('mi-re-do')
     expect(suivant(morceau('frere-jacques')!)?.id).toBe('ode-a-la-joie')
-    expect(suivant(morceau('jai-du-bon-tabac')!)).toBeUndefined()
+    const lot31 = ['jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert']
+    lot31.slice(1).forEach((id, i) => expect(suivant(morceau(lot31[i]!)!)?.id).toBe(id))
+    expect(suivant(morceau('le-bon-roi-dagobert')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')
   })
 })

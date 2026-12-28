@@ -280,6 +280,7 @@ button.onglet { font-weight: 700; }
 
 /* Au micro, l'instrument dessiné est une image, pas un instrument : seul ce qui est à jouer reste vif. */
 .page:has(> .partition) > .clavier:not(:has(button)) .touche:not(.en-avant),
+.page:has(> .partition) > .rangees .clavier:not(:has(button)) .touche:not(.en-avant),
 .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
 /* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
 p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13px; font-weight: 800; }
@@ -331,7 +332,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) { max-width: none; grid-template-columns: 1fr 1fr; align-items: start; gap: 8px 12px; padding-top: 8px; }
   .page:has(> .partition) > * { grid-column: 1 / -1; }
   .page:has(> .partition) > .partition { grid-column: 1; grid-row: 2 / span 2; }
-  .page:has(> .partition) > .clavier, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
+  .page:has(> .partition) > .clavier, .page:has(> .partition) > .rangees, .page:has(> .partition) > .manche, .page:has(> .partition) > .bravo { grid-column: 2; grid-row: 2; }
   .page:has(> .partition) > .boutons.centre { grid-column: 2; grid-row: 3; }
   /* Au micro, ce que le parent lit passe avant « Écouter » (revue du lot 9b). */
   .page:has(> .partition) > .oreille { grid-column: 2; grid-row: 3; padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
@@ -484,6 +485,12 @@ body { overflow-wrap: anywhere; }
 /* —— Lot 29 : le piano de la famille —— */
 .rangees { display: grid; gap: 10px; }
 .jeu-libre .rangees .clavier:has(button) { height: min(28vh, 220px); }
+/* Un morceau qui monte au Do aigu : deux rangées basses, pour garder la partition et « Écouter » à l'écran (lot 31). */
+.page:has(> .partition) > .rangees { gap: 8px; }
+.page:has(> .partition) > .rangees > .clavier { height: clamp(72px, 13vh, 110px); }
+/* Noires courtes et repères en bas : sur une rangée basse, une noire ordinaire couvrait le rond. */
+.page:has(> .partition) > .rangees .touche.noire { height: 26%; }
+.page:has(> .partition) > .rangees .touche.blanche { padding-bottom: 3px; }
 /* Onze blanches côte à côte : le repère et le nom se resserrent pour rester dans leur rond. */
 @media (max-width: 599px) {
   .clavier.serre .gommette { font-size: min(0.66rem, 2.6vw); gap: 0; }
