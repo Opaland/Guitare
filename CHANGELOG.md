@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Nouvelle allure : le bleu du manche et le bois clair de votre guitare.
 - Sur chaque page, le titre et « Retour » sont dans un bandeau bien visible.
-- En très gros texte, les titres des morceaux ne sont plus coupés.
+- En très gros texte, la liste des morceaux ne coupe plus les titres.
 
 ## [0.28.0] — 2026-12-28 — Les nouveautés s'annoncent
 

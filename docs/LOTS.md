@@ -49,6 +49,7 @@ suivant ; le reste est noté ici.
 | 36 | README : douze chansons avec paroles, et non onze ; les nombres de morceaux et de chansons du README, et la longueur du « Quoi de neuf ? » sont tenus par un test ; revue : `docs/revues/lot-35.md` | livré |
 | 37 | Refonte graphique, première étape : audit et deux maquettes (`docs/design/`), étude d’une clé d’API (`docs/ETUDE_CLE_API.md`) ; rien de visible ne change ; revue : `docs/revues/lot-37.md`. Direction A choisie par Cédric | livré |
 | 38 | Refonte, le style de la direction A : couleurs du jouet, bandeau des pages, titres des morceaux entiers en gros texte ; revue : `docs/revues/lot-38.md` | en cours |
+| 39 | Refonte : accueil et repérage de la direction A ; et les détails laissés par la revue du lot 38 (bandeau qui ne va pas jusqu’aux bords au-delà de 760 px, titre d’un morceau coupé à la syllabe à 200 %, titres de page coupés à 320 px et 200 %, bouton principal et onglet choisi trop semblables, tuiles « Guitare » et « Morceaux » de même teinte, icône encore crème) | à faire |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

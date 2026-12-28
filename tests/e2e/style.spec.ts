@@ -35,10 +35,40 @@ test('accueil : aucune tuile ne prend la couleur d’une note', async ({ page })
   expect(fonds.filter((f) => notes.includes(f))).toEqual([])
 })
 
-test('les pages portent le bandeau bleu du jouet, titre et « Retour » lisibles', async ({ page }) => {
+for (const route of ['morceaux', 'morceaux/coucou', 'jouer', 'oreille', 'accords', 'guitare', 'piano', 'parents']) {
+  test(`${route} : le bandeau bleu bordé de bois, titre et « Retour » lisibles`, async ({ page }) => {
+    await page.goto(`./#/${route}`)
+    const entete = page.locator('.entete')
+    await expect(entete).toHaveCSS('background-color', rgb('#2f6294'))
+    await expect(entete).toHaveCSS('border-bottom-color', rgb('#f2d9b0'))
+    await expect(entete.locator('h1')).toHaveCSS('color', rgb('#ffffff'))
+    await expect(entete.locator('.retour')).toHaveCSS('background-color', rgb('#ffffff'))
+    // La flèche suit la couleur du texte : blanche sur blanc, elle disparaîtrait.
+    await expect(entete.locator('.retour')).toHaveCSS('color', rgb('#2f6294'))
+  })
+}
+
+test('au clavier, le contour de « Retour » est sombre et dans le bouton (revue du lot 38)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 })
   await page.goto('./#/morceaux')
-  const entete = page.locator('.entete')
-  await expect(entete).toHaveCSS('background-color', rgb('#2f6294'))
-  await expect(entete.locator('h1')).toHaveCSS('color', rgb('#ffffff'))
-  await expect(entete.locator('.retour')).toHaveCSS('background-color', rgb('#ffffff'))
+  const retour = page.locator('.retour')
+  await retour.waitFor()
+  await page.keyboard.press('Tab')
+  await expect(retour).toBeFocused()
+  await expect(retour).toHaveCSS('outline-color', rgb('#2b2140'))
+  await expect(retour).toHaveCSS('outline-offset', '-4px')
+})
+
+test('le fond de la page, celui de l’application installée et la barre du téléphone sont les mêmes', async ({ page, request }) => {
+  await page.goto('./')
+  await expect(page.locator('body')).toHaveCSS('background-color', rgb('#eef4fb'))
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#eef4fb')
+  const manifeste = await (await request.get('./manifest.webmanifest')).json()
+  expect([manifeste.background_color, manifeste.theme_color]).toEqual(['#eef4fb', '#eef4fb'])
+})
+
+test('plus aucune trace de l’ancien violet dans la feuille de style (revue du lot 38)', async ({ page }) => {
+  await page.goto('./')
+  const regles = await page.evaluate(() => [...document.styleSheets].flatMap((f) => [...f.cssRules].map((r) => r.cssText)).join(' '))
+  expect(regles).not.toMatch(/91,? 63,? 214|#5b3fd6/i)
 })

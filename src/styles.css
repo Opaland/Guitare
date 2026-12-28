@@ -37,7 +37,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Le bandeau du jouet : le bleu du manche, bordé de bois clair. Il va jusqu'aux bords de la page. */
 .entete { display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--haut)) calc(-1 * var(--cote)) 0; padding: 8px var(--cote); background: var(--jouet-manche); color: #fff; border-bottom: 6px solid var(--bois); }
-.entete :focus-visible { outline-color: var(--jouet-rappel); }
+/* Dans le bouton blanc : autour, le contour sortirait du bandeau et se perdrait sur le bois. */
+.entete :focus-visible { outline-color: var(--encre); outline-offset: -4px; }
 .entete h1 { font-size: 1.5rem; line-height: 1.2; }
 /* Écran bas : le bandeau se serre, l’instrument garde sa place (« Retour » reste à 48 px). */
 @media (max-height: 700px) {
@@ -214,7 +215,7 @@ button.touche:active { filter: brightness(0.9); }
 
 .oreille { grid-template-columns: auto 1fr; align-items: center; padding: 10px 14px; gap: 4px 12px; }
 .onde { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); animation: onde 1.4s ease-out infinite; }
-@keyframes onde { 0% { box-shadow: 0 0 0 0 rgb(91 63 214 / 0.5); } 100% { box-shadow: 0 0 0 22px rgb(91 63 214 / 0); } }
+@keyframes onde { 0% { box-shadow: 0 0 0 0 rgb(47 98 148 / 0.5); } 100% { box-shadow: 0 0 0 22px rgb(47 98 148 / 0); } }
 
 .bravo { justify-items: center; text-align: center; background: #fff8d6; border-color: #f5b400; }
 .bravo h2 { font-size: 2.4rem; }
