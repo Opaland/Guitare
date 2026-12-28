@@ -17,3 +17,20 @@ test('contrôle du clavier : au bilan le micro est rendu, et « Recommencer » p
   await expect(page.getByTestId('consigne')).toContainText('Appuyez sur le Do')
   await expect.poll(() => etatDuFauxMicro(page)).toBe('live')
 })
+
+test('micro coupé par l’appareil : l’écran le dit, et « Réessayer » réentend la note (#106)', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 69 }])
+  await page.goto('./#/piano')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await expect(page.getByTestId('note')).toContainText('La 3')
+  // Une piste arrêtée par nous ne prévient pas : « ended » est ce qu'envoie l'appareil qui la reprend.
+  await page.evaluate(() => {
+    const piste = (window as unknown as { fauxFlux: MediaStream }).fauxFlux.getTracks()[0]!
+    piste.stop()
+    piste.dispatchEvent(new Event('ended'))
+  })
+  await expect(page.getByRole('alert')).toContainText('Le micro s’est arrêté')
+  await page.getByRole('button', { name: 'Réessayer' }).click()
+  await expect(page.getByTestId('note')).toContainText('La 3')
+  await expect.poll(() => etatDuFauxMicro(page)).toBe('live')
+})

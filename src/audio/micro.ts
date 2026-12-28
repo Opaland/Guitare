@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { aReprendre, contexteFige } from '../core/ecoute'
 import { detecterHauteur, Lissage, volume as mesurerVolume, type OptionsDeDetection } from '../core/hauteur'
 
-export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible' | 'muet'
+export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible' | 'muet' | 'coupe'
 
 /** Les états où l'on explique une panne au lieu d'écouter. */
 export type Panne = Exclude<EtatMicro, 'arret' | 'demande' | 'ecoute'>
@@ -55,6 +55,10 @@ export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string; gestes
   muet: {
     titre: 'Le micro est ouvert, mais rien n’arrive',
     aide: 'L’appareil n’a pas remis le son en route (cela arrive après un appel ou un écran verrouillé). Touchez « Réessayer ». Si cela ne suffit pas, fermez complètement l’application puis rouvrez-la.',
+  },
+  coupe: {
+    titre: 'Le micro s’est arrêté',
+    aide: 'L’appareil a repris le micro (un appel, une autre application, un casque débranché…). Touchez « Réessayer ».',
   },
   indisponible: {
     titre: 'Le micro ne marche pas ici',
@@ -211,6 +215,14 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     // Dernier moment où l'on a vu le contexte avancer : au départ, puis à chaque progrès.
     let vu = { quand: performance.now(), temps: contexte.currentTime }
     ressources.current = r
+    // L'appareil peut reprendre le micro : sans ce mot, l'écran croirait écouter pour toujours (#106).
+    const coupure = () => {
+      if (ressources.current !== r) return
+      noter('piste terminée par l’appareil')
+      arreter()
+      setEtat('coupe')
+    }
+    flux.getTracks().forEach((piste) => piste.addEventListener('ended', coupure))
     // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
     void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
       ?.request('screen')
@@ -252,6 +264,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.boucle = requestAnimationFrame(tourner)
     noter('écoute')
     setEtat('ecoute')
+    // Reprise avant même d'être branchée : « ended » est déjà passé.
+    if (flux.getTracks().some((piste) => piste.readyState === 'ended')) coupure()
   }, [arreter])
 
   const sourdine = useCallback((ms: number) => {
