@@ -345,6 +345,12 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   const attendSilence = useRef<number | null>(null)
   useEffect(() => () => setMesures([]), [mode])
   const reste = TOUCHES_BLANCHES.length - mesures.length
+  // Au bilan, plus rien à écouter, et plus de bouton pour arrêter : le micro est rendu (#103, règle 5).
+  const { arreter } = ecoute
+  const auBilan = mode === 'controle' && reste <= 0
+  useEffect(() => {
+    if (auBilan) arreter()
+  }, [auBilan, arreter])
   const controle = <Controle hz={ecoute.hz} mesures={mesures} setMesures={setMesures} attendSilence={attendSilence} />
   return (
     <Page titre="Vérifier le piano">
@@ -357,7 +363,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
         </a>
       </nav>
       {/* Le bilan ne dépend plus du micro : il reste à l'écran quoi qu'il arrive. */}
-      {mode === 'controle' && reste <= 0 ? (
+      {auBilan ? (
         controle
       ) : (
         <Micro
