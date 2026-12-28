@@ -471,3 +471,17 @@ body { overflow-wrap: anywhere; }
   .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] { padding-inline: 10px; }
 }
+
+/* —— Lot 29 : le piano de la famille —— */
+.rangees { display: grid; gap: 10px; }
+.jeu-libre .rangees .clavier:has(button) { height: min(28vh, 220px); }
+/* Onze blanches côte à côte : le repère et le nom se resserrent pour rester dans leur rond. */
+@media (max-width: 599px) {
+  .clavier.serre .gommette { font-size: min(0.66rem, 2.6vw); gap: 0; }
+  .clavier.serre .gommette .signe { max-width: 55%; height: auto; }
+}
+.choix-reperes { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-reperes legend { padding: 0; margin-bottom: 4px; font-weight: 800; }
+.choix-reperes label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border: 2px solid var(--trait); border-radius: 14px; cursor: pointer; }
+.choix-reperes input { width: 22px; height: 22px; accent-color: var(--encre); }
+.accord .signe { display: block; margin: 0 auto 2px; }

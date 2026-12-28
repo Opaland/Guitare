@@ -22,8 +22,9 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   instrument ni micro.
 - **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
   version parent, avec une ronde qui tourne toute seule.
-- **Coin des parents** : gommettes à coller — ou les couleurs que le piano
-  porte déjà —, huit séances de cinq minutes, puis une
+- **Coin des parents** : les repères du piano de la famille (ronds et lapins
+  de couleur, par défaut) ou sept gommettes à coller — avec, au besoin, les
+  couleurs que le piano porte déjà —, huit séances de cinq minutes, puis une
   séance du jour sans fin, conseils.
 - **L'essai en famille** : dix minutes pour mesurer vos vrais instruments, et un
   compte rendu à copier.

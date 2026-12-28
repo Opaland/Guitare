@@ -1,5 +1,6 @@
 import { expect, test } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
+import { choisirLesGommettes } from './gommettes'
 
 // Une guitare-jouet : toutes les cordes sonnent à peu près pareil, loin de leur note (revue de Tonton Marc).
 test('guitare-jouet : après trois cordes très loin de leur note, l’écran propose d’arrêter de l’accorder — et tout suit', async ({ page }) => {
@@ -82,6 +83,7 @@ test('une vraie guitare qu’on accorde normalement ne déclenche pas l’alerte
 })
 
 test('vérifier le piano : le chemin vers « mon piano a déjà ses couleurs » est dit avant d’ouvrir le micro', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./#/piano')
   await expect(page.getByRole('link', { name: 'Montrez-les à l\'application' })).toHaveAttribute('href', '#/parents/gommettes')
 })
@@ -151,6 +153,7 @@ test('trois sons brefs, très loin de la note, ne suffisent pas à parler de jou
 })
 
 test('guitare-jouet : plus de gommettes de notes à coller sur ses cordes (audit du lot 25)', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./#/parents/gommettes')
   const cordes = page.getByText(/Quatre gommettes en tout, collées sur le chevalet/)
   await expect(cordes).toBeVisible()

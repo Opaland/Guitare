@@ -5,7 +5,7 @@ import { Micro } from '../composants/Micro'
 import { finDeSeance, Page, partirEnEssai } from '../composants/Page'
 import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
 import { CORDES, PLAGE_GUITARE } from '../core/guitare'
-import { attributionCourante } from '../core/notes'
+import { attributionCourante, reperesCourants } from '../core/notes'
 import { bilan } from '../core/piano'
 import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { lien } from '../route'
@@ -212,6 +212,7 @@ export function Essai() {
     controle,
     clavier: lireClavier(),
     couleurs: attributionCourante(),
+    reperes: reperesCourants(),
   })
   const copier = () => {
     const presse = navigator.clipboard
@@ -238,14 +239,16 @@ export function Essai() {
           {controle
             ? `Contrôle fait : ${bilan(controle)!.titre.toLowerCase()}. Ses mesures sont dans le compte rendu.`
             : 'Faites le contrôle du clavier : ses mesures viendront toutes seules dans le compte rendu.'}{' '}
-          Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.
+          {reperesCourants() === 'piano'
+            ? 'Regardez aussi si les ronds et les lapins de l’écran sont bien ceux de votre piano.'
+            : 'Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.'}
         </p>
         <div className="boutons">
           <a className="bouton secondaire" href={lien('piano/controle')} onClick={partirEnEssai}>
             {controle ? 'Refaire le contrôle' : 'Contrôler le clavier'}
           </a>
           <a className="bouton secondaire" href={lien('parents/gommettes')} onClick={partirEnEssai}>
-            Donner ses couleurs
+            {reperesCourants() === 'piano' ? 'Voir les repères' : 'Donner ses couleurs'}
           </a>
         </div>
       </section>

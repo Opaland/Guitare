@@ -1,6 +1,10 @@
 import { expect, test } from './banc'
 import { COULEURS } from '../../src/core/notes'
 import { fauxMicro, type NoteJouee } from './faux-micro'
+import { choisirLesGommettes } from './gommettes'
+
+// Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
+test.beforeEach(choisirLesGommettes)
 
 const BLANCHES = [60, 62, 64, 65, 67, 69, 71]
 

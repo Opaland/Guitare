@@ -1,5 +1,9 @@
 import { expect, test } from './banc'
 import { readFileSync } from 'node:fs'
+import { choisirLesGommettes } from './gommettes'
+
+// Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
+test.beforeEach(choisirLesGommettes)
 
 test('première ouverture : la séance du jour est annoncée dès l’accueil, sans matériel, et mène au premier morceau', async ({ page }) => {
   await page.goto('./')

@@ -3,6 +3,7 @@ import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote, type Timbre } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
+import { reperesCourants } from '../core/notes'
 import { lireLa } from '../core/reglages'
 import { useFenetre } from '../fenetre'
 
@@ -14,7 +15,10 @@ export function Jouer() {
   const [timbre, setTimbre] = useState<Timbre>('clavier')
   const [jouees, setJouees] = useState(0)
   // Sur un téléphone étroit, sept touches (du Do au Si) : à huit, chacune ferait moins de 48 px (règle 7).
-  const blanches = useFenetre().largeur < 400 ? 7 : 8
+  const { largeur } = useFenetre()
+  // Le piano de la famille a onze blanches : sous 600 px, elles tiennent sur deux rangées.
+  const piano = reperesCourants() === 'piano'
+  const blanches = piano ? 11 : largeur < 400 ? 7 : 8
   const la = useMemo(lireLa, [])
   useSilenceEnPartant()
 
@@ -23,6 +27,7 @@ export function Jouer() {
       <div className="clavier-large jeu-libre" data-jouees={jouees}>
         <Clavier
           blanches={blanches}
+          deuxRangees={piano && largeur < 600}
           etiquette="Le clavier à l'écran"
           onJouer={(midi) => {
             jouerNote(midi, 1.4, timbre, 0, la)

@@ -5,8 +5,8 @@ import { useJour } from '../jour'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
 import { dateEnFrancais } from '../core/journal'
-import { attribuer, attributionCourante, direCouleurs, echanger, estParDefaut, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, type IdCouleur } from '../core/notes'
-import { ecrireCouleurs, lireGuitareJouet } from '../core/reglages'
+import { attribuer, attributionCourante, couleur, direCouleurs, echanger, estParDefaut, reperesCourants, utiliserReperes, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, PIANO_DE_LA_FAMILLE, type IdCouleur, type Reperes } from '../core/notes'
+import { ecrireCouleurs, ecrireReperes, lireGuitareJouet } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
 import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
@@ -20,74 +20,115 @@ const GAMME = [60, 62, 64, 65, 67, 69, 71]
 
 export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'essai' | null; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
+  const [reperes, setReperes] = useState(reperesCourants)
+  const piano = reperes === 'piano'
+  const changerReperes = (r: Reperes) => {
+    ecrireReperes(r)
+    setReperes(utiliserReperes(r))
+    onChange?.()
+  }
   const [guitareJouet] = useState(lireGuitareJouet)
   const choisir = (a: typeof couleurs) => {
     ecrireCouleurs(a)
+    // Choisir ses couleurs, c'est rester aux gommettes, même après être revenu à celles de l'application.
+    ecrireReperes('gommettes')
     setCouleurs(attribuer(a))
     onChange?.()
   }
   return (
-    <Repli id="gommettes" titre="Les gommettes" resume={`Quelle couleur et quel signe, sur quelle touche${guitareJouet ? '' : ' et quelle corde'} ; ou votre piano a déjà les siennes.`}>
-      <p>
-        Votre enfant ne lit pas encore : il suit les couleurs. Collez une gommette sur chaque touche blanche du clavier, de Do à Si,
-        avec ces sept couleurs. L'application utilise partout les mêmes.
-      </p>
-      <ul className="gamme" aria-label="Une couleur par note">
-        {GAMME.map((m, i) => (
-          <li key={m}>
-            <Pastille midi={m} taille={44} />
-            <small>{PALETTE[couleurs[NOTES_BLANCHES[i]!]].nom}</small>
-          </li>
-        ))}
-      </ul>
-      <details className="mes-couleurs">
-        <summary>Mon piano a déjà ses couleurs</summary>
-        <p>
-          Beaucoup de petits pianos portent déjà une pastille de couleur au-dessus de chaque touche. Inutile de coller par-dessus : dites
-          ici quelle couleur est au-dessus de quelle touche, et toute l'application prendra les couleurs de votre piano. Deux notes ne
-          peuvent pas porter la même couleur : si vous en donnez une déjà prise, les deux notes échangent.
-        </p>
-        {NOTES_BLANCHES.map((n) => (
-          <fieldset key={n} className="choix-couleur">
-            <legend>
-              {n} : <strong>{PALETTE[couleurs[n]].nom}</strong>
-            </legend>
-            {(Object.keys(PALETTE) as IdCouleur[]).map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="echantillon"
-                aria-pressed={couleurs[n] === id}
-                aria-label={`${n} en ${PALETTE[id].nom}`}
-                style={{ background: PALETTE[id].fond, color: PALETTE[id].texte }}
-                onClick={() => choisir(echanger(couleurs, n, id))}
-              >
-                {couleurs[n] === id ? '✓' : ''}
-              </button>
-            ))}
-          </fieldset>
-        ))}
-        {!estParDefaut(couleurs) && !guitareJouet && (
-          <p data-testid="recoller">
-            Les cordes de la guitare suivent les mêmes couleurs. Si des gommettes y sont déjà collées, changez-les : {direCouleurs('{Sol}')} pour
-            le Sol, {direCouleurs('{Si}')} pour le Si, {direCouleurs('{Mi}')} pour les deux Mi.
+    <Repli
+      id="gommettes"
+      titre={piano ? 'Les dessins du piano' : 'Les gommettes'}
+      resume={piano ? `Les ronds et les lapins de votre piano${guitareJouet ? '' : ', les gommettes de la guitare'} ; ou sept gommettes.` : `Quelle couleur et quel signe, sur quelle touche${guitareJouet ? '' : ' et quelle corde'} ; ou votre piano a déjà les siennes.`}
+    >
+      <fieldset className="choix-reperes">
+        <legend>Les repères à l'écran</legend>
+        <label>
+          <input type="radio" name="reperes" checked={piano} onChange={() => changerReperes('piano')} /> Mon piano : ronds et lapins
+        </label>
+        <label>
+          <input type="radio" name="reperes" checked={!piano} onChange={() => changerReperes('gommettes')} /> Sept gommettes
+        </label>
+      </fieldset>
+      {piano ? (
+        <>
+          <p>
+            Votre enfant ne lit pas encore : il suit les couleurs et les dessins. L'écran montre ceux du piano de la famille, un rond ou un
+            lapin au-dessus de chaque touche blanche : rien à coller sur le clavier. Les dessins rapetissent vers l'aigu.
           </p>
-        )}
-        {!estParDefaut(couleurs) && (
-          <button type="button" className="bouton secondaire" onClick={() => choisir(ATTRIBUTION_PAR_DEFAUT)}>
-            Revenir aux couleurs de l'application
-          </button>
-        )}
-        <p className="discret">
-          Si le dernier Do de votre piano, tout à droite, a une autre couleur que le premier, l'application le montre quand même de la
-          couleur du premier : dites à votre enfant que ce sont « les deux Do ».
+          <ul className="gamme" aria-label="Les touches blanches du piano">
+            {PIANO_DE_LA_FAMILLE.map((t) => (
+              <li key={t.midi}>
+                <Pastille midi={t.midi} taille={44} />
+                <small>{couleur(t.midi).nom}</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p>
+          Votre enfant ne lit pas encore : il suit les couleurs. Collez une gommette sur chaque touche blanche du clavier, de Do à Si,
+          avec ces sept couleurs. L'application utilise partout les mêmes.
         </p>
-      </details>
-      <p className="discret">
-        Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Dessinez
-        le signe au feutre sur chaque gommette, même si votre enfant semble bien voir les couleurs : certains confondent le rouge et le
-        vert, ou le bleu et le violet, sans que personne le sache encore.
-      </p>
+        <ul className="gamme" aria-label="Une couleur par note">
+          {GAMME.map((m, i) => (
+            <li key={m}>
+              <Pastille midi={m} taille={44} />
+              <small>{PALETTE[couleurs[NOTES_BLANCHES[i]!]].nom}</small>
+            </li>
+          ))}
+        </ul>
+        <details className="mes-couleurs">
+          <summary>Mon piano a déjà ses couleurs</summary>
+          <p>
+            Beaucoup de petits pianos portent déjà une pastille de couleur au-dessus de chaque touche. Inutile de coller par-dessus : dites
+            ici quelle couleur est au-dessus de quelle touche, et toute l'application prendra les couleurs de votre piano. Deux notes ne
+            peuvent pas porter la même couleur : si vous en donnez une déjà prise, les deux notes échangent.
+          </p>
+          {NOTES_BLANCHES.map((n) => (
+            <fieldset key={n} className="choix-couleur">
+              <legend>
+                {n} : <strong>{PALETTE[couleurs[n]].nom}</strong>
+              </legend>
+              {(Object.keys(PALETTE) as IdCouleur[]).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="echantillon"
+                  aria-pressed={couleurs[n] === id}
+                  aria-label={`${n} en ${PALETTE[id].nom}`}
+                  style={{ background: PALETTE[id].fond, color: PALETTE[id].texte }}
+                  onClick={() => choisir(echanger(couleurs, n, id))}
+                >
+                  {couleurs[n] === id ? '✓' : ''}
+                </button>
+              ))}
+            </fieldset>
+          ))}
+          {!estParDefaut(couleurs) && !guitareJouet && (
+            <p data-testid="recoller">
+              Les cordes de la guitare suivent les mêmes couleurs. Si des gommettes y sont déjà collées, changez-les : {direCouleurs('{Sol}')} pour
+              le Sol, {direCouleurs('{Si}')} pour le Si, {direCouleurs('{Mi}')} pour les deux Mi.
+            </p>
+          )}
+          {!estParDefaut(couleurs) && (
+            <button type="button" className="bouton secondaire" onClick={() => choisir(ATTRIBUTION_PAR_DEFAUT)}>
+              Revenir aux couleurs de l'application
+            </button>
+          )}
+          <p className="discret">
+            Si le dernier Do de votre piano, tout à droite, a une autre couleur que le premier, l'application le montre quand même de la
+            couleur du premier : dites à votre enfant que ce sont « les deux Do ».
+          </p>
+        </details>
+        <p className="discret">
+          Chaque note a aussi son signe (rond, triangle, carré, étoile, cœur, lune, croix), le même sur la partition, les touches et les cordes. Dessinez
+          le signe au feutre sur chaque gommette, même si votre enfant semble bien voir les couleurs : certains confondent le rouge et le
+          vert, ou le bleu et le violet, sans que personne le sache encore.
+        </p>
+        </>
+      )}
       <p className="discret">
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
@@ -100,7 +141,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         Quatre gommettes en tout, collées sur le chevalet (la barre où les cordes sont attachées, sur le corps de la guitare),
         chacune en face de sa corde : <strong>{direCouleurs('{Sol}')}</strong> pour la 3e corde en partant de la plus fine (Sol),{' '}
         <strong>{direCouleurs('{Si}')}</strong> pour la 2e (Si), <strong>{direCouleurs('{Mi}')}</strong> pour la plus fine (Mi). La plus
-        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. Là aussi, dessinez sur chaque gommette le signe de sa note.
+        grosse corde est un Mi aussi : une gommette de couleur {direCouleurs('{Mi}')} sur laquelle vous dessinez deux oreilles — c'est « l'ours », comme à l'écran. {piano ? 'Dessinez sur chaque gommette le rond ou le lapin de sa note.' : 'Là aussi, dessinez sur chaque gommette le signe de sa note.'}
       </p>
         </>
       )}
@@ -127,7 +168,8 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
 const CONCERT = 8
 
 function Seances() {
-  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet()), [])
+  const reperes = reperesCourants()
+  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet(), reperes), [reperes])
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [derniere, setDerniere] = useState(lireDerniere)
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
@@ -309,7 +351,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
           </li>
           <li>Chantez le morceau avec lui avant de le jouer : une chanson qu'on a dans l'oreille se retrouve souvent mieux sous les doigts.</li>
           <li>
-            Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux et laissez-le chercher la touche à l'oreille.
+            {reperesCourants() === 'piano' ? 'Les dessins sont un départ : quand un morceau est su, cachez-en un ou deux avec un papier' : 'Les gommettes sont un départ : quand un morceau est su, retirez-en une ou deux'} et laissez-le chercher la touche à l'oreille.
           </li>
           <li>Rangez les instruments à sa hauteur : il y retournera tout seul.</li>
         </ul>

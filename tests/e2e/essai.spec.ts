@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
+import { choisirLesGommettes } from './gommettes'
 
 const rendu = (page: Page) => page.getByTestId('compte-rendu')
 const mesurees = (page: Page) => page.getByTestId('cordes-mesurees').getByRole('listitem')
@@ -57,6 +58,7 @@ test('essai en famille : une corde muette se passe, une voix se confirme, une co
 })
 
 test('essai en famille : le contrôle du piano arrive tout seul dans le compte rendu, et on revient à l’essai', async ({ page }) => {
+  await choisirLesGommettes({ page })
   test.slow()
   await fauxMicro(page, [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi, debut: 0.5 + i * 1.3, duree: 0.9 })))
   await page.goto('./#/parents/essai')

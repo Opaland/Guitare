@@ -1,10 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { ATTRIBUTION_PAR_DEFAUT, attribuer, attributionValide, COULEURS, couleur, direCouleurs, ecartEnCents, echanger, estParDefaut, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave, PALETTE, signe, SIGNES } from '../../src/core/notes'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { ATTRIBUTION_PAR_DEFAUT, attribuer, attributionValide, COULEURS, couleur, direCouleurs, ecartEnCents, echanger, estParDefaut, frequence, midiDe, nom, nomComplet, noteLaPlusProche, octave, PALETTE, signe, SIGNES, utiliserReperes } from '../../src/core/notes'
 import { MORCEAUX, notesDe } from '../../src/core/morceaux'
 import { ecrireCouleurs, lireCouleurs } from '../../src/core/reglages'
 import { SEANCES } from '../../src/core/seances'
 import { CORDES } from '../../src/core/guitare'
 import { accord, RONDE } from '../../src/core/accords'
+
+// Ces tests portent sur les sept gommettes ; le piano de la famille est dans reperes.test.ts.
+beforeAll(() => utiliserReperes('gommettes'))
 
 describe('couleurs abîmées dans le stockage (relecture adverse du lot 11)', () => {
   it('un nom de couleur hérité (« constructor ») ou une clé en trop ne passent pas', async () => {

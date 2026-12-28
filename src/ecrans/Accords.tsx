@@ -5,8 +5,9 @@ import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
+import { Signe } from '../composants/Signe'
 import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
-import { couleur, nom, rang } from '../core/notes'
+import { couleur, nom, reperesCourants } from '../core/notes'
 import { lireGuitareJouet, lireLa } from '../core/reglages'
 
 type Instrument = 'clavier' | 'guitare'
@@ -130,7 +131,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const dessin =
     instrument === 'clavier' ? (
       <div key="dessin" ref={instrumentALEcran} className="clavier-large">
-        <Clavier blanches={7} enAvant={new Set(jouees.map(rang))} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
+        <Clavier blanches={7} enAvant={new Set(jouees)} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
       </div>
     ) : (
       <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
@@ -159,6 +160,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
                 aria-label={`${x.nomComplet}, ${c.nom}`}
                 onClick={() => choisir(id)}
               >
+                {/* Avec le piano de la famille, deux accords sont verts : le rond ou le lapin les sépare. */}
+                {reperesCourants() === 'piano' && <Signe midi={x.fondamentale} taille={18} />}
                 {x.nom}
               </button>
             )
@@ -211,7 +214,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         <h2 id="t-conseil">Pour le parent</h2>
         <p>
           {instrument === 'clavier'
-            ? 'Au clavier, les quatre accords tiennent sur les sept touches à gommettes. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'
+            ? 'Au clavier, les quatre accords tiennent sur les sept premières touches blanches. À 4 ans, une seule touche suffit : celle de la couleur de l’accord, pendant que la ronde tourne.'
             : qui === 'enfant'
               ? a.conseil
               : 'Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier.'}
