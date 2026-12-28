@@ -176,7 +176,11 @@ export function Accordeur() {
   const etatAffiche = affiche?.etat
   const etatDAvant = useRef(etatAffiche)
   useEffect(() => {
-    if (etatAffiche && (etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) montrerLeResultat(carteVerdict.current)
+    if (etatAffiche && (etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) {
+      // Le geste, puis le titre : s'ils ne tiennent pas ensemble, c'est le titre qui reste. Déjà à l'écran, rien ne bouge.
+      montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-geste') ?? null)
+      montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre') ?? null)
+    }
     etatDAvant.current = etatAffiche
   }, [etatAffiche])
 
