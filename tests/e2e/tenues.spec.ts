@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
 import { cacher, ecouterLesNotes } from './oreilles'
