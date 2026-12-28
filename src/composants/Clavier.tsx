@@ -11,8 +11,10 @@ interface Props {
   /** Si présent, les touches sont des boutons. */
   onJouer?: (midi: number) => void
   etiquette?: string
-  /** Sur deux rangées (les graves, puis les aigus) : onze blanches côte à côte seraient trop étroites pour un doigt. */
+  /** Sur deux rangées (les graves, puis les aigus) : trop de blanches côte à côte seraient trop étroites pour un doigt. */
   deuxRangees?: boolean
+  /** Nombre de blanches de chaque rangée. */
+  rangs?: readonly [number, number]
 }
 
 /** Les touches d'un clavier : ses blanches et les noires entre elles. */
@@ -28,11 +30,11 @@ function touchesDe(debut: number, blanches: number): number[] {
 }
 
 /** Un bout de clavier avec ses repères : le même dessin que sur le vrai. */
-export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette = 'Clavier', deuxRangees = false }: Props) {
+export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4] }: Props) {
   const piano = reperesCourants() === 'piano'
   // Un dessin qui ne se touche pas montre les onze blanches du piano de la famille.
   const nombre = piano && !onJouer && debut === 60 ? 11 : blanches
-  const touches = touchesDe(debut, deuxRangees ? 11 : nombre)
+  const touches = touchesDe(debut, deuxRangees ? rangs[0] + rangs[1] : nombre)
   const montrees = new Set([...(enAvant ?? [])].map((n) => (touches.includes(n) ? n : touches.find((m) => rang(m) === rang(n)))))
 
   const rangee = (lesTouches: number[], nombreDeBlanches: number) => {
@@ -70,13 +72,16 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
 
   const classeClavier = `clavier${piano && touches.length > 12 ? ' serre' : ''}`
   if (deuxRangees) {
-    const graves = touches.filter((m) => m < 72)
-    const aigus = touches.filter((m) => m >= 72)
+    const coupure = touches.filter((m) => !estTouchNoire(m))[rangs[0]]!
+    const graves = touches.filter((m) => m < coupure)
+    // Pas de touche noire au bout de la rangée.
+    while (estTouchNoire(graves[graves.length - 1]!)) graves.pop()
+    const aigus = touches.filter((m) => m >= coupure)
     return (
       <div className="rangees" role="group" aria-label={etiquette}>
-        <div className="clavier">{rangee(graves, 7)}</div>
-        {/* Les quatre aigus ont des touches de la même largeur que les sept graves. */}
-        <div className="clavier" style={{ width: `${(4 / 7) * 100}%` }}>{rangee(aigus, 4)}</div>
+        <div className="clavier">{rangee(graves, rangs[0])}</div>
+        {/* Les aigus ont des touches de la même largeur que les graves. */}
+        <div className="clavier" style={{ width: `${(rangs[1] / rangs[0]) * 100}%` }}>{rangee(aigus, rangs[1])}</div>
       </div>
     )
   }

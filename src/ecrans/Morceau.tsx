@@ -141,6 +141,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const minuteurs = useRef<number[]>([])
   const ecoute = useEcoute(morceau.instrument === 'clavier' ? PLAGE_CLAVIER : { hzMin: 60, hzMax: 1400 })
   const { sourdine } = ecoute
+  // Six touches suffisent, sauf au morceau qui monte au Do aigu : une seconde rangée, Si et Do. Jugé sur le morceau
+  // entier, pour que le clavier ne change pas d'une ligne à l'autre.
+  const monteHaut = useMemo(() => entier.instrument === 'clavier' && notesDe(entier).some((n) => n.midi > 69), [entier])
   const timbre = morceau.instrument === 'guitare' ? 'corde' : 'clavier'
   const fini = position >= notes.length
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
@@ -378,6 +381,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           {morceau.instrument === 'clavier' ? (
             <Clavier
               blanches={6}
+              deuxRangees={monteHaut}
+              rangs={[6, 2]}
               enAvant={attendue ? new Set([attendue.midi]) : undefined}
               onJouer={auMicro ? undefined : toucher}
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
