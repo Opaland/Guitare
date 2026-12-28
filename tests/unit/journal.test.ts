@@ -25,6 +25,11 @@ describe('journal des changements', () => {
     expect(journal[0]!.lignes).toHaveLength(3)
   })
 
+  // Le coin des parents tient en quatre écrans de téléphone (replis.spec) : une entrée longue le fait déborder, sur iPhone d'abord.
+  it('la dernière version tient en trois lignes courtes', () => {
+    for (const l of journal[0]!.lignes) expect(l.length, l).toBeLessThanOrEqual(90)
+  })
+
   it('ne parle pas de code aux parents', () => {
     for (const v of journal) for (const l of v.lignes) expect(l).not.toMatch(/\b(PR|commit|refactor|TypeScript|React|CI)\b/)
   })

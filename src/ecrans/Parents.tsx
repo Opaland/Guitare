@@ -23,16 +23,18 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const [reperes, setReperes] = useState(reperesCourants)
   const piano = reperes === 'piano'
+  const [nonGarde, setNonGarde] = useState(false)
   const changerReperes = (r: Reperes) => {
-    ecrireReperes(r)
+    setNonGarde(!ecrireReperes(r))
     setReperes(utiliserReperes(r))
     onChange?.()
   }
   const [guitareJouet] = useState(lireGuitareJouet)
   const choisir = (a: typeof couleurs) => {
-    ecrireCouleurs(a)
+    const couleursGardees = ecrireCouleurs(a)
     // Choisir ses couleurs, c'est rester aux gommettes, même après être revenu à celles de l'application.
-    ecrireReperes('gommettes')
+    const reperesGardes = ecrireReperes('gommettes')
+    setNonGarde(!couleursGardees || !reperesGardes)
     setCouleurs(attribuer(a))
     onChange?.()
   }
@@ -51,6 +53,11 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
           <input type="radio" name="reperes" checked={!piano} onChange={() => changerReperes('gommettes')} /> Sept gommettes
         </label>
       </fieldset>
+      {nonGarde && (
+        <p className="carte alerte" role="alert" data-testid="reperes-non-gardes">
+          Ce choix n’a pas pu être gardé : il vaut jusqu’à la fermeture de l’application.
+        </p>
+      )}
       {piano ? (
         <>
           <p>
@@ -59,7 +66,7 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
             enfants confondent le rouge et le vert, sans que personne le sache : Do et Sol sont deux ronds, montrez alors la place, Do est la 1re
             touche blanche et Sol la 5e.
           </p>
-          <ul className="gamme" aria-label="Les touches blanches du piano">
+          <ul className="gamme onze" aria-label="Les touches blanches du piano">
             {PIANO_DE_LA_FAMILLE.map((t) => (
               <li key={t.midi}>
                 <Pastille midi={t.midi} taille={44} />
