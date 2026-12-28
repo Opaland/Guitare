@@ -3,8 +3,9 @@
  *
  * Au clavier, tout tient sur six touches blanches voisines, du Do du milieu
  * au La : une main de 4 ans n'a pas à se déplacer, et un petit clavier
- * d'enfant les a toujours. Seule exception, le « ding, daing, dong » de Frère
- * Jacques descend au Sol grave — et l'application accepte l'autre Sol. À la guitare, seulement des cordes à vide : à
+ * d'enfant les a toujours. Deux exceptions : le « ding, daing, dong » de Frère
+ * Jacques descend au Sol grave — et l'application accepte l'autre Sol — et « Il
+ * était une bergère » monte au Do aigu (l'écran ajoute une rangée). À la guitare, seulement des cordes à vide : à
  * 4 ans, appuyer sur une case d'une main et pincer de l'autre viendra plus tard.
  *
  * Les mélodies « traditionnelles » et « classiques » (Beethoven, Pierpont) sont du domaine public,
@@ -13,7 +14,7 @@
  */
 export interface Note {
   midi: number
-  /** Durée en temps : 1 = une pulsation, 2 = une note longue, 1.5 = un peu longue (pointée), 0.5 = une courte. */
+  /** Durée en temps : 1 = une pulsation, 2 = une note longue, 2.5 = longue et un peu plus, 1.5 = un peu longue (pointée), 0.5 = une courte. */
   temps: number
 }
 
@@ -39,11 +40,12 @@ export interface Morceau {
   aLEcran?: string
 }
 
-const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, MI: 40 }
+const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, do2: 72, MI: 40 }
 
 /**
  * Écriture compacte : « do re mi- » ; un tiret allonge la note (2 temps),
- * deux tirets font 4 temps, un plus fait 1 temps ½, un point la raccourcit (½ temps).
+ * deux tirets font 4 temps, un plus fait 1 temps ½, un tiret et un plus 2 temps ½,
+ * un point la raccourcit (½ temps). `do2` est le Do aigu, au-dessus du La.
  * `MI` est la grosse corde de Mi de la guitare, `sol0` et `si0` ses cordes de Sol et de Si.
  */
 export function phrase(texte: string): Note[] {
@@ -51,10 +53,10 @@ export function phrase(texte: string): Note[] {
     .trim()
     .split(/\s+/)
     .map((mot) => {
-      const m = /^([A-Za-z0]+)(--|-|\+|\.)?$/.exec(mot)
+      const m = /^([A-Za-z02]+)(--|-\+|-|\+|\.)?$/.exec(mot)
       const midi = m ? HAUTEURS[m[1]!] : undefined
       if (!m || midi === undefined) throw new Error(`Note inconnue : « ${mot} »`)
-      return { midi, temps: m[2] === '--' ? 4 : m[2] === '-' ? 2 : m[2] === '+' ? 1.5 : m[2] === '.' ? 0.5 : 1 }
+      return { midi, temps: m[2] === '--' ? 4 : m[2] === '-+' ? 2.5 : m[2] === '-' ? 2 : m[2] === '+' ? 1.5 : m[2] === '.' ? 0.5 : 1 }
     })
 }
 
@@ -203,6 +205,100 @@ export const MORCEAUX: readonly Morceau[] = [
     ],
     pourLeParent:
       'Une ligne par jour suffit. Les petits ronds vont deux fois plus vite : jouez-le d’abord lentement en le chantant. Les quatre dernières lignes sont les mêmes que les quatre premières.',
+  },
+  {
+    id: 'dodo-lenfant-do',
+    titre: 'Dodo, l’enfant do',
+    instrument: 'clavier',
+    niveau: 10,
+    origine: 'traditionnel',
+    tempo: 60,
+    lignes: lignes('re do re. re. do', 're. mi. fa. mi. re. mi. do'),
+    paroles: ['Do do l’en- fant do,', 'l’en- fant dor- mi- ra tan- tôt_;'],
+    pourLeParent:
+      'Deux lignes, très lentes. Quatre touches voisines : {Do}, {Ré}, {Mi}, {Fa}. C’est un bon dernier morceau avant d’aller dormir.',
+  },
+  {
+    id: 'ainsi-font',
+    titre: 'Ainsi font, font, font',
+    instrument: 'clavier',
+    niveau: 11,
+    origine: 'traditionnel',
+    tempo: 100,
+    lignes: lignes('do. mi. sol la sol', 'do. do. re. fa. mi. re. mi. do.', 'do. mi. sol la sol', 'do. do. re. fa. mi. re. do'),
+    paroles: ['Ain- si font, font, font', 'Les pe- ti- tes ma- rion- net- tes,', 'Ain- si font, font, font', 'Trois p’tits tours Et puis s’en vont.'],
+    pourLeParent:
+      'Les six touches servent toutes. Les lignes 1 et 3 sont les mêmes : commencez par elles, en faisant les marionnettes avec les mains.',
+  },
+  {
+    id: 'dansons-la-capucine',
+    titre: 'Dansons la capucine',
+    instrument: 'clavier',
+    niveau: 12,
+    origine: 'traditionnel',
+    tempo: 90,
+    lignes: lignes('do re. re. sol. sol. mi. mi.', 'do re. re. sol. sol. mi', 'do re. re. sol. sol. mi. mi.', 'do re. re. sol. sol. do'),
+    paroles: ['Dan- sons la ca- pu- ci- ne', 'Y’a pas de pain chez nous_!', 'Y’en a chez la voi- si- ne', 'Mais ce n’est pas pour nous.'],
+    pourLeParent:
+      'Les quatre lignes commencent pareil, seule la fin change. Après la dernière note, criez « Youh ! » et accroupissez-vous ensemble, comme dans la ronde.',
+  },
+  {
+    id: 'fais-dodo-colas',
+    titre: 'Fais dodo Colas',
+    instrument: 'clavier',
+    niveau: 13,
+    origine: 'traditionnel',
+    tempo: 80,
+    lignes: lignes(
+      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
+      'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re', 'sol. sol. fa. mi. re.', 're. re. sol. fa. mi. re+',
+      'mi re. do do. re.', 'do. re. mi do.', 'mi re. do do. re. mi. re. do',
+    ),
+    paroles: [
+      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
+      'Ma- man est en haut', 'qui fait du gâ- teau,', 'Pa- pa est en bas', 'qui fait du cho- co- lat.',
+      'Fais do- do Co- las', 'mon p’tit frè- re,', 'Fais do- do t’au- ras du lo- lo.',
+    ],
+    pourLeParent:
+      'Une berceuse : chantez-la doucement. Les trois premières lignes n’ont que trois touches, {Do}, {Ré}, {Mi}, et elles reviennent à la fin. Celles du milieu montent jusqu’au {Sol} : gardez-les pour un autre jour.',
+  },
+  {
+    id: 'il-etait-une-bergere',
+    titre: 'Il était une bergère',
+    instrument: 'clavier',
+    niveau: 14,
+    origine: 'traditionnel',
+    tempo: 110,
+    lignes: lignes(
+      'do. fa sol. la sol. fa+ fa', 'do. re re. do.', 'do. do. re re. do', 'do. fa sol. la sol. fa+ fa',
+      'do2. la fa. sol do. fa fa. fa', 'do2. la fa. sol do. fa-',
+    ),
+    paroles: [
+      'Il é- tait un’ ber- gè- re,', 'Et ron ron ron,', 'Pe- tit pa- ta- pon,', 'Il é- tait un’ ber- gè- re',
+      'Qui gar- dait ses mou- tons, ron ron,', 'Qui gar- dait ses mou- tons.',
+    ],
+    pourLeParent:
+      'Une nouvelle touche, tout à droite : le Do aigu, sur la seconde rangée à l’écran. Sur le vrai clavier, c’est le Do suivant, huit touches blanches en comptant le premier. Jouez les deux dernières lignes vous-même tant qu’il le faut.',
+  },
+  {
+    id: 'le-bon-roi-dagobert',
+    titre: 'Le bon roi Dagobert',
+    instrument: 'clavier',
+    niveau: 15,
+    origine: 'traditionnel',
+    tempo: 100,
+    lignes: lignes(
+      'mi. mi re. re do. do+', 're+ mi. fa. mi. re. do. re. re-+', 'mi. mi re. re do. do+', 're+ mi. fa. mi. re. do. re. do-',
+      'do. re. mi mi. mi. fa. sol.', 're re. re. do. re.', 'mi mi. mi. fa. sol. re re. re',
+      'mi. mi re. re do. do+', 're+ mi. fa. mi. re. do. re. do-',
+    ),
+    paroles: [
+      'Le bon roi Da- go- bert', 'A- vait sa cu- lotte à l’en- vers_!', 'Le bon roi Da- go- bert', 'A- vait sa cu- lotte à l’en- vers_;',
+      'Le grand Saint É- loi Lui dit_:', 'ô mon roi_! Vo- tre', 'Ma- jes- té Est mal cu- lot- té.',
+      '«_C’est vrai, lui dit le roi,', 'Je vais la re- met- tre_à l’en- droit._»',
+    ],
+    pourLeParent:
+      'Le plus long à chanter. La première ligne n’a que trois touches, {Mi}, {Ré}, {Do}, et elle revient trois fois : une ligne par jour suffit.',
   },
   {
     id: 'grosse-voix-petite-voix',

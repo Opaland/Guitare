@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
+import { DessinGuitare } from '../composants/DessinGuitare'
 import { Micro, surAppareilApple } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
@@ -48,6 +50,10 @@ function Cadran({ verdict, fige }: { verdict: Verdict | null; fige: boolean }) {
   )
 }
 
+function PasGarde() {
+  return <p role="alert">Ce navigateur refuse de garder ce choix en mémoire (navigation privée ?) : il faudra le redire à la prochaine ouverture.</p>
+}
+
 export function Accordeur() {
   const ecoute = useEcoute(PLAGE_GUITARE)
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
@@ -61,7 +67,9 @@ export function Accordeur() {
   const loinDepuis = useRef<number | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
-  const dernierDanger = useRef(-Infinity)
+  // Vibration : depuis quand l'écran n'entend plus de danger, et si la salve de cette corde est partie.
+  const calmeDepuis = useRef<number | null>(null)
+  const secoue = useRef(false)
   const [la, setLa] = useState(lireLa)
   // « C'est la corde N que je pince » : la corde d'avant reste à vérifier, et le son en cours ne valide rien (lot 19).
   const [doute, setDoute] = useState<Corde | null>(null)
@@ -95,9 +103,6 @@ export function Accordeur() {
       return
     }
     setDernier(verdict)
-    // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
-    // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
-    // ne la relance pas. L'iPhone ne vibre pas depuis le web.
     const maintenant = performance.now()
     // Très loin de sa note (ou revenue tout près), et cela dure : un son qui traîne pendant qu'on
     // change de corde ne compte pas.
@@ -112,8 +117,6 @@ export function Accordeur() {
       if (entendue && designees.get(corde.numero) === entendue.numero && accordees.has(entendue.numero)) {
         setAccordees(new Set([...accordees].filter((n) => n !== entendue.numero)))
       }
-      if (maintenant - dernierDanger.current > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
-      dernierDanger.current = maintenant
     }
     if (verdict.etat === 'juste') {
       fauxDepuis.current = null
@@ -134,6 +137,22 @@ export function Accordeur() {
     }
   }, [verdict, corde, accordees, loin, designees])
 
+  // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
+  // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
+  // ne la relance pas. L'iPhone ne vibre pas depuis le web. Le répit se compte sur du calme entendu,
+  // pas sur le temps écoulé : un téléphone qui se fige sur la même note ne la relance pas (lot 32).
+  useEffect(() => {
+    const maintenant = performance.now()
+    if (verdict?.etat !== 'danger') {
+      calmeDepuis.current ??= maintenant
+      return
+    }
+    const calme = calmeDepuis.current === null ? 0 : maintenant - calmeDepuis.current
+    if (!secoue.current || calme > REPIT_VIBRATION) navigator.vibrate?.([200, 100, 200, 100, 200])
+    secoue.current = true
+    calmeDepuis.current = null
+  }, [verdict, ecoute.trame])
+
   /** `depuis` : la corde qu'on avait choisie, quand le parent dit en pincer une autre. */
   const choisir = (c: Corde, depuis: Corde | null = null) => {
     setCorde(c)
@@ -151,11 +170,24 @@ export function Accordeur() {
     justeDepuis.current = null
     fauxDepuis.current = null
     loinDepuis.current = null
-    dernierDanger.current = -Infinity
+    secoue.current = false
   }
   const suivante = doute ?? CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
+
+  // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104) ; entre « grave » et « aigu », rien ne bouge.
+  const carteVerdict = useRef<HTMLElement>(null)
+  const etatAffiche = affiche?.etat
+  const etatDAvant = useRef(etatAffiche)
+  useEffect(() => {
+    if (etatAffiche && (etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) {
+      // Le geste, puis le titre : s'ils ne tiennent pas ensemble, c'est le titre qui reste. Déjà à l'écran, rien ne bouge.
+      montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-geste') ?? null)
+      montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre') ?? null)
+    }
+    etatDAvant.current = etatAffiche
+  }, [etatAffiche])
 
   const direJouet = (oui: boolean) => {
     setPasGarde(!ecrireGuitareJouet(oui))
@@ -167,22 +199,26 @@ export function Accordeur() {
     return (
       <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : ''}>
         <section className="carte" data-testid="guitare-jouet">
+          <div className="centre-dessin">
+            <DessinGuitare taille={120} />
+          </div>
           <h2>On ne l'accorde pas</h2>
           <p>
-            Vous avez dit que cette guitare ne s'accorde pas. L'application ne vous demandera plus de tendre ses cordes, et les
-            séances de guitare sont remplacées par des jeux d'oreille. Votre enfant peut la gratter telle qu'elle est ; les morceaux de
-            guitare se jouent sur les cordes de l'écran.
+            L'application la traite comme un jouet : <strong>rien à tourner, rien à tendre</strong>. Elle ne vous demandera pas de tendre
+            ses cordes, et les séances de guitare sont remplacées par des jeux d'oreille.
           </p>
+          <h3>Ce que vous faites</h3>
+          <ol>
+            <li>Ne touchez pas aux mécaniques, les six petites clés de la tête.</li>
+            <li>Laissez votre enfant gratter et pincer les cordes comme elles sont.</li>
+            <li>Pour entendre les vraies notes, jouez les morceaux de guitare sur les cordes de l'écran.</li>
+          </ol>
           {/* Un « Stop ! » pouvait être affiché juste avant ce bouton : il ne doit pas se perdre (règle 4). */}
           <p>
             <strong>Une corde très dure, ou l'écran vient de dire « Stop ! » ?</strong> Détendez-la d'abord, doucement, avant de laisser votre
             enfant y toucher.
           </p>
-          {pasGarde && (
-            <p role="alert">
-              Ce navigateur refuse de garder ce choix en mémoire (navigation privée ?) : il faudra le redire à la prochaine ouverture.
-            </p>
-          )}
+          {pasGarde && <PasGarde />}
           <div className="boutons">
             <a className="bouton" href={lien('oreille')}>
               Les jeux d'oreille
@@ -204,6 +240,11 @@ export function Accordeur() {
 
   return (
     <Page titre="Accorder la guitare" retour={venuDUneSeance() ? 'parents' : ''}>
+      {pasGarde && (
+        <section className="carte alerte">
+          <PasGarde />
+        </section>
+      )}
       {la !== LA_REFERENCE && (
         <section className="carte alerte">
           <p>
@@ -263,7 +304,7 @@ export function Accordeur() {
           </p>
         </section>
 
-        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict">
+        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict" ref={carteVerdict}>
           <Cadran verdict={affiche} fige={!verdict} />
           {affiche ? (
             <>

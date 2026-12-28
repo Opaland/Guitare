@@ -3,12 +3,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { Nouveaute } from './composants/Nouveaute'
-import { attribuer } from './core/notes'
-import { lireCouleurs } from './core/reglages'
+import { attribuer, utiliserReperes } from './core/notes'
+import { lireCouleurs, lireReperes } from './core/reglages'
 import { installer } from './miseAJour'
 import './styles.css'
 
 // Les couleurs du piano de la famille, avant le premier écran.
+utiliserReperes(lireReperes())
 attribuer(lireCouleurs())
 
 createRoot(document.getElementById('racine')!).render(

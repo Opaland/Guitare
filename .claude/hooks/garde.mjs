@@ -69,7 +69,7 @@ function commiter(args, dossier) {
   const scripts = JSON.parse(readFileSync(fiche, 'utf8')).scripts ?? {}
   for (const script of ['lint', 'typecheck'].filter((s) => s in scripts)) {
     const r = spawnSync('npm', ['run', '--silent', script], { cwd: dossier, encoding: 'utf8' })
-    if (r.status !== 0) refuser(`« npm run ${script} » échoue, corrigez avant de commiter.\n${`${r.stdout}${r.stderr}`.slice(-3000)}`)
+    if (r.status !== 0) refuser(`« npm run ${script} » échoue, corrigez avant de commiter. Le contrôle se joue avant toute la commande : corrigez dans une commande, commitez dans la suivante.\n${`${r.stdout}${r.stderr}`.slice(-3000)}`)
   }
 }
 

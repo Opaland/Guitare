@@ -56,6 +56,23 @@ test('l’annonce se voit aussi au coin des parents, gommettes de la guitare com
   await expect(bandeau(page)).toHaveCount(0)
 })
 
+test('la liste de la version, ouverte à l’accueil, ne passe pas sous le bandeau (revue du lot 33)', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('./')
+  await prete(page)
+  await publier(page)
+  await expect(bandeau(page)).toBeVisible()
+  await page.locator('.version-appli summary').click()
+  const dernier = page.locator('.version-appli li').last()
+  await expect
+    .poll(async () => {
+      const point = (await dernier.boundingBox())!
+      const haut = (await bandeau(page).boundingBox())!.y
+      return point.y + point.height - haut
+    })
+    .toBeLessThanOrEqual(0.5)
+})
+
 test('Chromium ne voit rien qui empêche l’installation', async ({ page, context, browserName }) => {
   await page.goto('./')
   await prete(page)

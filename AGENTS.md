@@ -26,7 +26,8 @@ Tout tourne dans le navigateur : pas de serveur, pas de compte, pas de clé.
 8. **Le journal est écrit pour un parent.** `CHANGELOG.md` est la seule
    source du « Quoi de neuf ? » ; sa première version est celle de
    `package.json` (test).
-9. **Un lot, une PR, une revue de personas.** Plan et état : `docs/LOTS.md` ;
+9. **Une routine, une PR, une revue de personas.** Les lots d’un même passage
+   partent ensemble. Plan et état : `docs/LOTS.md` ;
    rapports : `docs/revues/`. Une trouvaille corrigée gagne un test.
 10. **Rien ne se promet sans preuve.** Une phrase du README ou du journal
     qu'aucun test ne tient est une dette, à noter dans `docs/LOTS.md`.

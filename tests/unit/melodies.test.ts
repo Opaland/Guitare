@@ -12,7 +12,7 @@ function lilypond(texte: string, noireVaut = 1) {
   let degre = 7 * 5 // Do du milieu, compté en lettres
   let duree = 1
   return texte.trim().split(/[\s|]+/).map((mot) => {
-    const m = /^([a-g])(es)?([',]*)(\d+)?(\.)?$/.exec(mot)
+    const m = /^([a-g])(es|is)?([',]*)(\d+)?(\.)?$/.exec(mot)
     if (!m) throw new Error(`Note illisible : « ${mot} »`)
     const lettre = 'cdefgab'.indexOf(m[1]!)
     let ecart = (((lettre - degre) % 7) + 7) % 7
@@ -20,8 +20,18 @@ function lilypond(texte: string, noireVaut = 1) {
     degre += ecart
     for (const o of m[3]!) degre += o === "'" ? 7 : -7
     if (m[4]) duree = (4 / Number(m[4])) * noireVaut * (m[5] ? 1.5 : 1)
-    return { midi: 12 * Math.floor(degre / 7) + DEMI_TONS[m[1]!]! - (m[2] ? 1 : 0), temps: duree }
+    return { midi: 12 * Math.floor(degre / 7) + DEMI_TONS[m[1]!]! + (m[2] === 'is' ? 1 : m[2] === 'es' ? -1 : 0), temps: duree }
   })
+}
+
+/**
+ * Deux notes liées (« ~ » en LilyPond) n'en font qu'une : `lilypond()` ne lit pas la liaison, on la
+ * fusionne ici à la main. `i` est le rang de la première des deux ; elles doivent être à la même hauteur.
+ */
+function lier(notes: { midi: number; temps: number }[], i: number) {
+  const [a, b] = [notes[i]!, notes[i + 1]!]
+  expect(b.midi, 'une liaison unit deux fois la même note').toBe(a.midi)
+  return [...notes.slice(0, i), { midi: a.midi, temps: a.temps + b.temps }, ...notes.slice(i + 2)]
 }
 
 /** Lit de l'ABC simple : « e3/2 », « d1/2 », « e4 ». */
@@ -74,6 +84,49 @@ describe('les mélodies sont celles d’une partition', () => {
 
   it('Je descends l’escalier : c’est « Hot Cross Buns »', () => {
     memeMelodie('mi-re-do', lilypond('b4 a g2 | b4 a g2 | g8 g g g a a a a | b4 a g2'))
+  })
+
+  // Les partitions ci-dessous sont recopiées du texte source des pages (balises <score>), consultées le 28/12/2026.
+
+  it('Fais dodo Colas', () => {
+    // « \\repeat volta » et « \\repeat unfold 2 » dépliés à la main : couplet, « Maman… Papa… », puis retour au couplet jusqu'à « FIN ».
+    // La levée « fis4 e8 » est écrite avant la reprise, et de nouveau à la fin de la seconde partie.
+    const couplet = 'd4 d8 e d e fis4 d8 fis4 e8 d4 d8 e fis e d4'
+    const milieu = "a'8 a g fis e4 a8 a g fis e4 a8 a g fis e e e a8 g fis e4."
+    memeMelodie('fais-dodo-colas', lilypond(`fis4 e8 ${couplet} ${milieu} fis4 e8 ${couplet}`))
+  })
+
+  it('Dodo, l’enfant do : les deux premiers vers', () => {
+    memeMelodie('dodo-lenfant-do', lilypond("a'4 g | a8 a g4 | a8 b c b | a b g4"))
+  })
+
+  it('Dansons la capucine, sans le « Youh » (des croix sur la partition, pas des notes)', () => {
+    memeMelodie('dansons-la-capucine', lilypond('f4 g8 g c c a a | f4 g8 g c c a4 | f4 g8 g c c a a | f4 g8 g c c f,4'))
+  })
+
+  it('Ainsi font, font, font', () => {
+    memeMelodie('ainsi-font', lilypond("g'8 b | d4 e | d g,8 g | a c b a | b g g b | d4 e | d g,8 g | a c b a | g4"))
+  })
+
+  it('Il était une bergère : le premier couplet', () => {
+    // La liaison finale « a4.~ a8 » est fusionnée par `lier`.
+    const lues = lilypond("e8 | a4 b8 cis4 b8 | a4. a4 e8 | fis4 fis8 e8 e e | fis4 fis8 e4 e8 | a4 b8 cis4 b8 | a4. a4 e'8 | cis4 a8 b4 e,8 | a4 a8 a4 e'8 | cis4 a8 b4 e,8 | a4. a8")
+    memeMelodie('il-etait-une-bergere', lier(lues, lues.length - 2))
+  })
+
+  it('Le bon roi Dagobert', () => {
+    // La source est en « \\relative c'' » : « b'8 » ici donne le même Si. Deux liaisons, fusionnées par `lier` :
+    // « a4.~ a4 » (« envers ! ») et « g4.~ g8 » (« envers ; »). La troisième, « g4.~ g8 », finit le couplet.
+    let lues = lilypond(
+      "b'8 | b4 a8 a4 g8 | g4. a | b8 c b a g a | a4. a4 b8 | b4 a8 a4 g8 | g4. a | b8 c b a g a | g4. g8 g a | b4 b8 b c d | a4 a8 a g a | b4 b8 b c d | a4 a8 a4 b8 | b4 a8 a4 g8 | g4. a | b8 c b a g a | g4. g8")
+    const liaisons = lues.flatMap((n, i) => (i > 0 && n.midi === lues[i - 1]!.midi && lues[i - 1]!.temps === 1.5 && (n.temps === 1 || n.temps === 0.5) ? [i - 1] : []))
+    expect(liaisons).toHaveLength(3)
+    for (const i of liaisons.reverse()) lues = lier(lues, i)
+    memeMelodie('le-bon-roi-dagobert', lues)
+  })
+
+  it('le lecteur de partitions monte d’un demi-ton pour « is », descend pour « es »', () => {
+    expect(lilypond('c4 cis bes').map((n) => n.midi)).toEqual([60, 61, 58])
   })
 
   it('une fausse note, ou une durée changée, se verrait', () => {
