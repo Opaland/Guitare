@@ -1,5 +1,5 @@
 import { profilValide, type ProfilClavier } from './instruments'
-import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution } from './notes'
+import { ATTRIBUTION_PAR_DEFAUT, attributionValide, estParDefaut, LA_REFERENCE, type Attribution, type Reperes } from './notes'
 import { STOCKAGE } from './stockage'
 
 /** Réglages gardés sur l'appareil (jamais envoyés). */
@@ -56,6 +56,27 @@ export function ecrireCouleurs(a: Attribution, stockage: Pick<Storage, 'setItem'
     else stockage?.setItem(CLE_COULEURS, JSON.stringify(a))
   } catch {
     /* navigation privée : les couleurs ne tiennent que le temps de la page */
+  }
+}
+
+const CLE_REPERES = 'doremi.reperes'
+
+/** Le piano de la famille par défaut ; un appareil qui avait choisi ses couleurs garde ses gommettes. */
+export function lireReperes(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): Reperes {
+  try {
+    const brut = stockage?.getItem(CLE_REPERES)
+    if (brut === 'piano' || brut === 'gommettes') return brut
+    return brut == null && !estParDefaut(lireCouleurs(stockage)) ? 'gommettes' : 'piano'
+  } catch {
+    return 'piano'
+  }
+}
+
+export function ecrireReperes(r: Reperes, stockage: Pick<Storage, 'setItem'> | undefined = STOCKAGE): void {
+  try {
+    stockage?.setItem(CLE_REPERES, r)
+  } catch {
+    /* navigation privée : le choix ne tient que le temps de la page */
   }
 }
 

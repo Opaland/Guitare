@@ -1,5 +1,6 @@
 import { cacher, ecouterLesNotes } from './oreilles'
 import { expect, test } from './banc'
+import { choisirLesGommettes } from './gommettes'
 
 const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440))
 
@@ -23,6 +24,7 @@ test('accueil : quatre jeux pour l’enfant, deux outils pour le parent, tout à
 })
 
 test('jouer librement : de grandes touches qui sonnent, deux sons, et jamais de micro', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.setViewportSize({ width: 360, height: 640 })
   await page.addInitScript(() => {
     const w = window as unknown as { microDemande?: number }

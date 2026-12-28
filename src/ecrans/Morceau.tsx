@@ -378,7 +378,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           {morceau.instrument === 'clavier' ? (
             <Clavier
               blanches={6}
-              enAvant={attendue ? new Set([rang(attendue.midi)]) : undefined}
+              enAvant={attendue ? new Set([attendue.midi]) : undefined}
               onJouer={auMicro ? undefined : toucher}
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
             />

@@ -1,5 +1,5 @@
 import { CORDES, SEUIL_DANGER, TOLERANCE_JUSTE, type Corde } from './guitare'
-import { ecartEnCents, estParDefaut, frequence, LA_REFERENCE, NOTES_BLANCHES, noteLaPlusProche, PALETTE, rang, type Attribution } from './notes'
+import { ecartEnCents, estParDefaut, frequence, LA_REFERENCE, NOTES_BLANCHES, noteLaPlusProche, PALETTE, rang, type Attribution, type Reperes } from './notes'
 import { ecartCirculaire, ficheDeMesures, virgule, type ProfilClavier } from './instruments'
 import { bilan, TOUCHES_BLANCHES, type Mesure } from './piano'
 import { STOCKAGE } from './stockage'
@@ -266,6 +266,8 @@ export interface Contexte {
   controle: readonly Mesure[] | null
   clavier: ProfilClavier | null
   couleurs: Attribution
+  /** Absent : les sept gommettes. */
+  reperes?: Reperes
 }
 
 /** Le compte rendu, écrit pour être copié tel quel. Ce qui n'a pas été fait est dit, jamais remplacé par une valeur d'origine. */
@@ -290,7 +292,9 @@ export function compteRendu(e: Essai, c: Contexte): string {
     ...(c.controle ? [`Contrôle : ${bilan([...c.controle])!.titre}`, ...ficheDeMesures(c.controle).split('\n').slice(1)] : ['Contrôle : pas fait']),
     `Clavier appris tel qu’il est : ${c.clavier ? 'oui' : 'non'}`,
     `Guitare accordée sur le piano : ${Math.abs(c.la - LA_REFERENCE) > 0.05 ? `oui, La à ${virgule(c.la, 1)} Hz` : 'non'}`,
-    estParDefaut(c.couleurs) ? 'Couleurs : celles de l’application, jamais changées' : `Couleurs du piano : ${couleurs}`,
+    c.reperes === 'piano'
+      ? 'Repères : les ronds et les lapins du piano de la famille'
+      : estParDefaut(c.couleurs) ? 'Couleurs : celles de l’application, jamais changées' : `Couleurs du piano : ${couleurs}`,
     '',
     'Questions :',
     ...QUESTIONS_ESSAI.map((q) => `${q.court} : ${e.reponses[q.id] ?? 'pas répondu'}`),

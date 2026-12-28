@@ -91,7 +91,7 @@ export function seanceEnsuite(
             route: `morceaux/${neuf.id}/ligne/${neuf.ligne}`,
             bouton: `Ouvrir la ligne ${neuf.ligne}`,
           }
-        : { texte: 'Il a vu tous les morceaux du clavier : à lui de choisir. S’il est à l’aise, retirez une gommette ou deux.', route: 'morceaux', bouton: 'Voir les morceaux' },
+        : { texte: 'Il a vu tous les morceaux du clavier : à lui de choisir. S’il est à l’aise, cachez un repère ou deux.', route: 'morceaux', bouton: 'Voir les morceaux' },
       JEUX[rangDuJour(jour) % JEUX.length]!,
     ],
   }

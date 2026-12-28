@@ -63,7 +63,7 @@ describe('les séances de cinq minutes', () => {
     expect(liste[2]!.etapes.map((e) => e.route)).toContain('oreille')
     expect(liste[4]!.etapes.map((e) => e.route)).toContain('oreille/echo')
     // Avec une vraie guitare, rien ne change — et les séances 3, 5, 7 et 8 la demandent bien accordée.
-    expect(seancesPour(false)).toBe(SEANCES)
+    expect(seancesPour(false, 'gommettes')).toBe(SEANCES)
     expect(SEANCES.filter((s) => /accordée/.test(s.materiel)).map((s) => s.numero)).toEqual([3, 5, 7, 8])
     // Le programme suit la liste de la famille : séance 3 à faire, c'est la version sans accordage.
     const p = programme([1, 2], null, '2026-12-27', liste)

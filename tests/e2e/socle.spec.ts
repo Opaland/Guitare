@@ -1,4 +1,5 @@
 import { expect, test } from './banc'
+import { choisirLesGommettes } from './gommettes'
 
 test('l’accueil mène au coin des parents, et le retour ramène à l’accueil', async ({ page }) => {
   await page.goto('./')
@@ -49,6 +50,7 @@ test('l’application s’installe : manifeste, icônes et service worker', asyn
 })
 
 test('une fois ouverte, elle marche sans réseau', async ({ page, context }) => {
+  await choisirLesGommettes({ page })
   await page.goto('./')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready

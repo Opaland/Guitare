@@ -1,5 +1,9 @@
 import { expect, test } from './banc'
 import { microRefuse } from './faux-micro'
+import { choisirLesGommettes } from './gommettes'
+
+// Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
+test.beforeEach(choisirLesGommettes)
 
 test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est plié, et tout s’ouvre d’un geste (lot 23)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

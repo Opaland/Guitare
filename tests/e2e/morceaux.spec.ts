@@ -2,6 +2,10 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro, microRefuse } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
+import { choisirLesGommettes } from './gommettes'
+
+// Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
+test.beforeEach(choisirLesGommettes)
 
 const active = (page: Page) => page.getByTestId('partition').locator('[aria-current="step"]')
 

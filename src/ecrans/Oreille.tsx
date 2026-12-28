@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
-import { couleur, nom, rang } from '../core/notes'
+import { couleur, nom } from '../core/notes'
 import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
 import { lireLa } from '../core/reglages'
 import { lien } from '../route'
@@ -175,7 +175,7 @@ function Echo() {
           </span>
         </div>
         <div className="clavier-large">
-          <Clavier blanches={5} etiquette="Le clavier à l'écran" enAvant={montree === null ? undefined : new Set([rang(montree)])} onJouer={toucher} />
+          <Clavier blanches={5} etiquette="Le clavier à l'écran" enAvant={montree === null ? undefined : new Set([montree])} onJouer={toucher} />
         </div>
         <Etoiles nombre={etoiles} />
       </div>

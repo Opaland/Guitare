@@ -2,6 +2,7 @@ import { ecartEnCents } from '../../src/core/notes'
 import { expect, test } from './banc'
 import { brancherUneOreille } from './enceinte'
 import { instrumentsPrets } from './oreilles'
+import { choisirLesGommettes } from './gommettes'
 
 const AUDIBLE = 0.01
 const MUET = 0.002
@@ -57,6 +58,7 @@ test('le tambour s’entend', async ({ page }) => {
 })
 
 test('à la guitare, ce sont les enregistrements de guitare qui sonnent', async ({ page }) => {
+  await choisirLesGommettes({ page })
   await page.addInitScript(() => {
     const w = window as unknown as { joues: number[] }
     w.joues = []
