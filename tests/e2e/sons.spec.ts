@@ -55,7 +55,9 @@ test('après un premier toucher sur un écran muet, le contexte audio ne reste p
   })
   await page.goto('./#/parents')
   await page.getByRole('heading', { name: 'Quoi de neuf' }).click()
-  await expect.poll(() => page.evaluate(() => (window as unknown as { contextes: AudioContext[] }).contextes.map((c) => c.state))).toEqual(['suspended'])
+  const etats = () => page.evaluate(() => (window as unknown as { contextes: AudioContext[] }).contextes.map((c) => c.state as string))
+  // En pause : « suspended » presque partout, « interrupted » sur iPhone. Jamais « running ».
+  await expect.poll(etats).toEqual([expect.stringMatching(/^(suspended|interrupted)$/)])
 })
 
 test('hors ligne, les instruments sonnent encore', async ({ page, context }) => {
