@@ -54,6 +54,7 @@ suivant ; le reste est noté ici.
 | 41 | Le coin des parents de la direction A : 388 mots visibles ramenés à 215, le détail se déplie (#123) ; revue : `docs/revues/lot-41.md` | livré |
 | 42 | Dettes notées : un son manqué ne bloque plus le hors ligne (#124), la consigne des accords à l’écran (#125), la barre du bas d’un bord à l’autre et au-dessus du trait de l’iPhone (#126) ; revue : `docs/revues/lot-42.md` | livré |
 | 43 | L’accordeur d’une vraie guitare : quand une autre corde sonne, « tendez » sans condition passe de 1 285 à 3 cas sur 7 560 sons de synthèse (#131), le progrès dit en mots (#132), ce que le micro entend (#133), six cordes pareilles sont celles d’un jouet (#134) ; revue : `docs/revues/lot-43.md` | livré |
+| 44 | Le micro, l’écran allumé et le hors-ligne : l’état « prête sans réseau » et la reprise d’une installation coupée (#148), l’écran allumé pendant la ronde et « Écouter » (#149), le micro muet annoncé (#150), les gestes du micro par navigateur (#151), le son en pause dès qu’on part (#152) ; revue : `docs/revues/lot-44.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -150,6 +151,11 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 44 : la ronde garde l'écran allumé jusqu'à « Stop », sans limite de temps.
+- Lot 44 : si le téléphone efface un fichier de l'application, elle se dit « pas encore prête », mais ne se répare qu'à la version suivante.
+- Lot 44 : les libellés de Chrome sur Android, ouverts depuis l'icône de la barre d'adresse, sont à confirmer sur la tablette.
+- Lot 44 : un navigateur qui a les service workers mais les refuse (cookies bloqués) affiche encore « gardez-la ouverte un moment » ; ce refus ressemble à celui d'une page de connexion au wifi.
+- Lot 44 : la mise en veille et la piste muette n'ont jamais été vues sur un vrai téléphone (#43).
 - Lot 43, accordeur : le doute, l'extinction et le saut de 150 centièmes ne sont réglés que sur des sons de synthèse ; jamais essayés sur une vraie guitare, ni ce que change un quart de tour (#43).
 - Lot 43, accordeur : une deuxième corde pincée très doucement (0,15 à 0,3 fois le volume de la première au départ) peut rester cachée par le verdict établi : 13 cas sur 120 en synthèse.
 - Lot 43, accordeur : un fort ronflement (0,006) fait encore dire « Deux sons ? » à la place d'un bon verdict, 6 cordes sur 40 en synthèse.

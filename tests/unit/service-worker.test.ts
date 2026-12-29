@@ -96,6 +96,11 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
     installer: () => lancer('install'),
     activer: () => lancer('activate'),
     rattraper: () => lancer('message', { data: 'sons' }),
+    prete: async () => {
+      const postMessage = vi.fn()
+      await lancer('message', { data: 'prete', ports: [{ postMessage }] })
+      return postMessage.mock.calls
+    },
     demander: async (url: string, mode?: string) => {
       let rendue: Promise<Response> | undefined
       ecouteurs.fetch!({ request: new Demande(url, { mode }), respondWith: (p: Promise<Response>) => (rendue = p) })
@@ -138,6 +143,16 @@ describe('le service worker', () => {
     const t = travailleur({ ...TOUT, 'assets/a.js': dit('', 500) })
     await expect(t.installer()).rejects.toThrow()
     expect(t.self.skipWaiting).not.toHaveBeenCalled()
+  })
+
+  it('se dit prêt quand toute l’application est gardée, même sans les sons ; pas s’il en manque un fichier (#148)', async () => {
+    const t = travailleur(APPLI)
+    await t.installer()
+    expect(await t.prete()).toEqual([[true]])
+    await t.cache().delete('assets/a.js')
+    expect(await t.prete()).toEqual([[false]])
+    // La question ne coûte rien au réseau.
+    expect(t.demandes).toHaveLength(2)
   })
 
   it('les sons se rattrapent ensuite, et ceux qu’on a ne se redemandent pas (#124)', async () => {

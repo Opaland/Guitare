@@ -16,6 +16,7 @@ import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
+import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
@@ -68,6 +69,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   useEffect(() => arreterLecture, [arreterLecture])
   // Cachée, l'application se tait : « Écouter » a programmé tout le morceau d'avance.
   useSilenceEnPartant(arreterLecture)
+  // On écoute sans toucher l'écran (#149).
+  useEcranAllume(lecture !== null)
 
   const avancer = useCallback(() => {
     const p = suivi.current.position

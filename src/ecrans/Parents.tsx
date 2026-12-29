@@ -15,6 +15,7 @@ import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
+import { veille } from '../miseAJour'
 import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
@@ -281,6 +282,15 @@ const direVersion = (v: (typeof JOURNAL)[number]) => (
   </article>
 )
 
+/** Rien tant qu'on ne sait pas : la phrase ne change pas sous les yeux. */
+function SansReseau() {
+  const [prete, setPrete] = useState<boolean | null>(null)
+  useEffect(() => veille.suivreSansReseau(setPrete), [])
+  if (!veille.possible) return <>{insecable('Dans ce navigateur, il faut du réseau pour ouvrir l’application. ')}</>
+  if (prete === null) return null
+  return <>{insecable(prete ? 'Application prête sans réseau. ' : 'Pas encore prête sans réseau : gardez-la ouverte un moment, connectée. ')}</>
+}
+
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
   const [, setTeinte] = useState(0)
@@ -336,7 +346,7 @@ export function Parents({ ancre }: { ancre?: string }) {
           </a>
         </div>
       </Repli>
-      <p className="discret centre-texte">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
+      <p className="discret centre-texte"><SansReseau />Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
     </Page>
   )
 }

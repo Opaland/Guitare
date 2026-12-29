@@ -9,28 +9,123 @@
 
 /** Pas plus d'une demande par dix minutes : le réseau de Mamie Odile est capricieux. */
 export const ECART_MINIMAL = 10 * 60_000
+/** Installation coupée (#148) : pas deux essais plus rapprochés que cela, même si le réseau va et vient. */
+export const ECART_REPRISE = 5_000
+/** Sans signe du réseau, on réessaie seul, deux fois moins souvent à chaque échec, jusqu'à cet écart. */
+export const ECART_MAXIMAL_REPRISE = 5 * 60_000
+/** Un travailleur d'une version d'avant ne sait pas répondre à « prete ». */
+const REPONSE_MAXIMALE = 3_000
 const CADENCE = 60 * 60_000
+
+interface Travailleur {
+  postMessage(message: string, ports?: Transferable[]): void
+}
+
+interface Inscription {
+  update(): Promise<unknown>
+  active?: unknown
+  installing?: unknown
+}
+
+/** Demande au travailleur s'il a gardé toute l'application : lui seul en connaît la liste. */
+function demanderSiPrete(travailleur: Travailleur): Promise<boolean> {
+  return new Promise((repondre) => {
+    const { port1, port2 } = new MessageChannel()
+    const finir = (reponse: boolean) => {
+      clearTimeout(delai)
+      port1.close()
+      repondre(reponse)
+    }
+    const delai = setTimeout(() => finir(false), REPONSE_MAXIMALE)
+    port1.onmessage = (e) => finir(e.data === true)
+    travailleur.postMessage('prete', [port2])
+  })
+}
 
 interface Conteneur {
   readonly controller: unknown
   addEventListener(type: 'controllerchange', ecouteur: () => void): void
   /** La portée une fois servie : c'est à ce travailleur-là qu'on demande les sons. */
-  readonly ready?: Promise<{ active: { postMessage(message: string): void } | null }>
-  register(adresse: string): Promise<{ update(): Promise<unknown>; active?: unknown }>
+  readonly ready?: Promise<{ active: Travailleur | null }>
+  register(adresse: string): Promise<Inscription>
 }
 
 export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now) {
   let prete = false
   let dejaServie = !!conteneur?.controller
-  let inscription: { update(): Promise<unknown> } | undefined
+  let inscription: Inscription | undefined
+  /** L'adresse du travailleur, connue une fois la page chargée. */
+  let ou: string | undefined
+  let essayee = 0
+  let attente = ECART_REPRISE
+  let enCours = false
+  let plusTard: ReturnType<typeof setTimeout> | undefined
   let demandee = 0
   const abonnes = new Set<() => void>()
+  const curieux = new Set<() => void>()
 
   // Les sons manqués à l'installation (#124) : le travailleur ne redemande que ceux qu'il n'a pas.
-  const rattraperLesSons = () => void conteneur?.ready?.then(({ active }) => active?.postMessage('sons'))
+  // Une seule attente à la fois : après plusieurs essais d'installation, ils ne se demandent qu'une fois.
+  let sonsAttendus = false
+  const rattraperLesSons = () => {
+    if (sonsAttendus || !conteneur?.ready) return
+    sonsAttendus = true
+    void conteneur.ready.then(({ active }) => {
+      sonsAttendus = false
+      active?.postMessage('sons')
+    })
+  }
+
+  const horsLigneActif = () => !!(conteneur?.controller || inscription?.active)
+
+  /** Regardera plus tard s'il faut réessayer ; un seul rendez-vous à la fois. */
+  const regarderDans = (delai: number) => {
+    clearTimeout(plusTard)
+    plusTard = setTimeout(() => {
+      plusTard = undefined
+      void reprendre()
+    }, delai)
+  }
+
+  const inscrire = async (adresse: string) => {
+    ou = adresse
+    essayee = maintenant()
+    enCours = true
+    try {
+      inscription = await conteneur?.register(adresse)
+    } finally {
+      enCours = false
+      // Inscrite ne veut pas dire installée : tant que rien ne l'est, un nouvel essai est prévu (#148).
+      // Un rendez-vous déjà pris (le réseau est revenu entre-temps) est plus proche : on le garde.
+      if (conteneur && !horsLigneActif() && plusTard === undefined) {
+        regarderDans(attente)
+        attente = Math.min(attente * 2, ECART_MAXIMAL_REPRISE)
+      }
+    }
+    // Rechargement forcé : personne aux commandes de la page, mais une version était déjà là.
+    if (inscription?.active) dejaServie = true
+    demandee = maintenant()
+    rattraperLesSons()
+  }
+
+  /** Une première installation ratée efface l'inscription : on la refait, au lieu d'attendre un rechargement (#148). */
+  const reprendre = async () => {
+    if (!conteneur || ou === undefined || horsLigneActif()) return
+    const occupee = enCours || !!inscription?.installing
+    const reste = occupee ? ECART_REPRISE : essayee + ECART_REPRISE - maintenant()
+    if (reste > 0) {
+      // Trop tôt, ou un essai en cours qui peut encore échouer : on regardera après, sans perdre ce retour du réseau.
+      regarderDans(reste)
+      return
+    }
+    clearTimeout(plusTard)
+    plusTard = undefined
+    await inscrire(ou).catch(() => undefined)
+  }
 
   // Branché tout de suite : une prise de main qui précède l'écoute serait perdue.
   conteneur?.addEventListener('controllerchange', () => {
+    curieux.forEach((f) => f())
     // La toute première installation prend la main elle aussi : ce n'est pas une nouveauté.
     if (!dejaServie) {
       dejaServie = true
@@ -45,20 +140,35 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
   })
 
   return {
+    /** Faux là où le navigateur ne garde rien (navigation privée) : attendre n'y changera rien. */
+    possible: !!conteneur,
     lire: () => prete,
     suivre(prevenir: () => void) {
       abonnes.add(prevenir)
       return () => void abonnes.delete(prevenir)
     },
-    async inscrire(adresse: string) {
-      const faite = await conteneur?.register(adresse)
-      inscription = faite
-      // Rechargement forcé : personne aux commandes de la page, mais une version était déjà là.
-      if (faite?.active) dejaServie = true
-      demandee = maintenant()
-      rattraperLesSons()
+    /** Dit si l'application s'ouvrirait sans réseau, puis de nouveau si cela change (#148). */
+    suivreSansReseau(dire: (prete: boolean) => void) {
+      // Seule la dernière question compte : l'ancien travailleur se tait, et son délai finit après la réponse du neuf.
+      let derniere = 0
+      const demander = () => {
+        const moi = ++derniere
+        // `ready` attend qu'une version soit installée, même après plusieurs essais.
+        void conteneur?.ready
+          ?.then(({ active }) => !!active && demanderSiPrete(active))
+          .catch(() => false)
+          .then((prete) => {
+            if (curieux.has(demander) && moi === derniere) dire(prete)
+          })
+      }
+      curieux.add(demander)
+      if (!horsLigneActif()) dire(false)
+      demander()
+      return () => void curieux.delete(demander)
     },
+    inscrire,
     async chercher() {
+      if (!horsLigneActif()) return reprendre()
       if (!inscription || maintenant() - demandee < ECART_MINIMAL) return
       const avant = demandee
       demandee = maintenant()

@@ -77,6 +77,11 @@ self.addEventListener('activate', (e) => {
 
 // La page le demande à l'ouverture et à son retour (src/miseAJour.ts) : un seul essai par son manquant.
 self.addEventListener('message', (e) => {
+  // Le coin des parents ne dit « prête sans réseau » que si tout est là (#148). Sans les sons : la note simple les remplace.
+  if (e.data === 'prete') {
+    e.waitUntil(Promise.all(FICHIERS.map(lire)).then((gardes) => e.ports[0].postMessage(gardes.every(Boolean))))
+    return
+  }
   if (e.data !== 'sons') return
   e.waitUntil(Promise.all(Object.keys(SONS).map(async (son) => (await lire(son)) || demanderLeSon(son).catch(() => undefined))))
 })

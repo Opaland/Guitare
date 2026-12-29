@@ -20,6 +20,9 @@ let serveur: Server
 let site = ''
 let panne = false
 let publiee = false
+/** Le réseau lâche juste après le travailleur : la page est là, l'installation échoue (#148). */
+let coupure = false
+let coupe = false
 
 /** La version suivante, où un seul son a changé : le travailleur et l'empreinte de ce son. */
 const NOUVEAU_SON = () => readFileSync('dist/sons/piano/A2.mp3')
@@ -31,10 +34,12 @@ const SUIVANTE: Record<string, () => Buffer> = {
 
 test.beforeEach(async () => {
   panne = true
-  publiee = false
+  publiee = coupure = coupe = false
   serveur = createServer((q, r) => {
     const chemin = new URL(q.url!, 'http://x').pathname.slice(1) || 'index.html'
     const fichier = join('dist', chemin)
+    if (coupe) return void q.socket.destroy()
+    if (coupure && chemin === 'sw.js') coupe = true
     if ((panne && chemin === MANQUE) || !existsSync(fichier)) return void r.writeHead(503).end()
     r.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream' }).end((publiee && SUIVANTE[chemin]?.()) || readFileSync(fichier))
   })
@@ -120,4 +125,67 @@ test('une mise à jour qui change un son : le nouveau est gardé sans attendre u
   await expect.poll(garde, LE_TEMPS).toBe(empreinte(NOUVEAU_SON()))
   await expect.poll(() => gardes(page), LE_TEMPS).toEqual([...SONS].sort())
   await expect(page.getByRole('button', { name: 'Recharger' })).toHaveCount(1)
+})
+
+test('réseau coupé pendant l’installation : le coin des parents ne la dit pas prête ; réseau revenu, elle s’installe seule (#148)', async ({ page }) => {
+  panne = false
+  coupure = true
+  await page.goto(`${site}#/parents`)
+  const phrase = page.getByText(/Le micro n'écoute que pendant un exercice/)
+  await expect(phrase).toContainText('Pas encore prête sans réseau')
+  await expect.poll(() => coupe).toBe(true)
+  // L'installation ratée efface l'inscription : c'est de là qu'il faut repartir.
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), LE_TEMPS).toBe(0)
+  await expect(phrase).toContainText('Pas encore prête sans réseau')
+  coupure = coupe = false
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  // Sans recharger ni changer d'écran.
+  await expect(phrase).toContainText('Application prête sans réseau', LE_TEMPS)
+  await expect(phrase).not.toContainText('Pas encore')
+  await eteindre()
+  await rouvrir(page, '#/parents')
+  await expect(phrase).toContainText('Application prête sans réseau')
+})
+
+test('un fichier de l’application manque dans le téléphone : elle n’est plus dite prête (#148)', async ({ page }) => {
+  await page.goto(site)
+  await servie(page)
+  await page.goto(`${site}#/parents`)
+  const phrase = page.getByText(/Le micro n'écoute que pendant un exercice/)
+  await expect(phrase).toContainText('Application prête sans réseau')
+  await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]!)
+    await cache.delete((await cache.keys()).find((r) => r.url.endsWith('.webmanifest'))!)
+  })
+  await page.reload()
+  await expect(phrase).toContainText('Pas encore prête sans réseau')
+})
+
+test('tant qu’on ne sait pas si elle est prête, rien n’est dit (#148)', async ({ page }) => {
+  await page.goto(site)
+  await servie(page)
+  await page.addInitScript(() => Object.defineProperty(ServiceWorkerContainer.prototype, 'ready', { get: () => new Promise(() => undefined) }))
+  await page.goto(`${site}#/parents`)
+  await page.reload()
+  await expect(page.getByText(/Le micro n'écoute que pendant un exercice/)).toHaveText(/^Le micro/)
+})
+
+test('sans service worker (navigation privée) : dit qu’il faut le réseau, sans conseiller d’attendre (#148)', async ({ page }) => {
+  await page.addInitScript(() => delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker)
+  await page.goto(`${site}#/parents`)
+  const phrase = page.getByText(/Le micro n'écoute que pendant un exercice/)
+  await expect(phrase).toContainText('Dans ce navigateur, il faut du réseau pour ouvrir l’application.')
+  await expect(phrase).not.toContainText('un moment')
+})
+
+test('installation coupée, sans retour annoncé du réseau : elle réessaie seule (#148)', async ({ page }) => {
+  panne = false
+  coupure = true
+  await page.goto(`${site}#/parents`)
+  const phrase = page.getByText(/Le micro n'écoute que pendant un exercice/)
+  await expect(phrase).toContainText('Pas encore prête sans réseau')
+  await expect.poll(() => coupe).toBe(true)
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), LE_TEMPS).toBe(0)
+  coupure = coupe = false
+  await expect(phrase).toContainText('Application prête sans réseau', { timeout: 25_000 })
 })

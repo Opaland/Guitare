@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.33.0] — 2026-12-29 — Le micro et l’écran tiennent bon
+
+- L’écran reste allumé pendant la ronde des accords et pendant « Écouter ».
+- Micro coupé par l’appareil : l’écran le dit et propose de réessayer.
+- Coin des parents, tout en bas : l’application dit si elle est prête sans réseau.
+
 ## [0.32.0] — 2026-12-29 — Un accordeur plus prudent
 
 - Accordeur : si deux cordes semblent sonner ensemble, l’écran ne fait rien tourner.

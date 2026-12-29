@@ -26,7 +26,7 @@ test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est 
   // Plié, l'essentiel de l'installation se lit quand même : sans elle, l'iPhone peut tout effacer.
   await page.reload()
   await expect(page.getByText("Installez-la avant de commencer : l'application garde alors ses étoiles.", { exact: true })).toBeVisible()
-  await expect(page.getByText(/^Une fois ouverte, l'application marche sans réseau.*rien n'est enregistré/)).toBeVisible()
+  await expect(page.getByText(/^Application prête sans réseau\. Le micro.*rien n'est enregistré/)).toBeVisible()
 })
 
 test('un lien vers les gommettes les trouve dépliées, même refermées entre-temps (lot 23)', async ({ page }) => {
@@ -93,6 +93,32 @@ test('micro refusé dans le navigateur : des gestes numérotés, sur l’accorde
     await expect(alerte, route).toContainText('Toujours refusé ? Ouvrez les Réglages de l’appareil')
   }
 })
+
+for (const [appareil, userAgent, dit, tait] of [
+  ['Android', 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36', ['icône de réglages', 'Sur un appareil plus ancien, c’est un cadenas', '« Autorisations », puis « Micro »', '« Commandes du site »'], ['aA', 'Safari']],
+  ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', ['petit cadenas (ou « aA »)', 'Choisissez « Micro », puis « Autoriser »'], ['icône de réglages', 'Commandes du site']],
+  ['Samsung Internet', 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36', ['autorisations de ce site', 'votre navigateur'], ['Chrome', 'Safari', '⋮', 'aA']],
+  ['Safari de Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', ['autorisations de ce site', 'votre navigateur'], ['Chrome', 'Safari', '⋮', 'aA']],
+] as const) {
+  test(`micro refusé sur ${appareil} : les gestes de cet appareil, pas ceux de l’autre (#151)`, async ({ browser, baseURL }) => {
+    const contexte = await browser.newContext({ userAgent, baseURL, viewport: { width: 360, height: 640 } })
+    const page = await contexte.newPage()
+    await microRefuse(page)
+    await page.goto('./#/piano')
+    await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans' !important }" })
+    await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    const alerte = page.getByRole('alert')
+    await expect(alerte.locator('ol li')).toHaveCount(3)
+    for (const t of dit) await expect(alerte).toContainText(t)
+    for (const t of tait) await expect(alerte).not.toContainText(t)
+    // La barre du bas ne cache ni les gestes ni le bouton : on y arrive en glissant.
+    const reessayer = alerte.getByRole('button', { name: 'Réessayer' })
+    await reessayer.scrollIntoViewIfNeeded()
+    await reessayer.click({ trial: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await contexte.close()
+  })
+}
 
 test('« Quelles gommettes coller ? », sous les morceaux, ouvre la carte des gommettes (revue du lot 23)', async ({ page }) => {
   await page.goto('./#/morceaux')
