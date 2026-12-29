@@ -94,3 +94,122 @@ test('de l’essai en famille au piano : « Retour » ramène à l’essai', asy
   await retour(page)
   await expect(titre(page)).toHaveText('L\'essai en famille')
 })
+
+// —— Revue du lot 40 ——
+
+const enCours = (page: Page) => page.evaluate(() => sessionStorage.getItem('doremi.seance-en-cours'))
+
+async function auConcert(page: Page) {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,2,3,4,5,6,7]'))
+  await page.reload()
+  await page.getByTestId('seance-du-jour').locator('a[href^="#/morceaux"]').first().click()
+  await expect(titre(page)).toHaveText('Jouer un morceau')
+}
+
+test('au concert : un morceau, la liste, puis la séance, « Retour » après « Retour »', async ({ page }) => {
+  await auConcert(page)
+  await page.getByRole('link', { name: /^Coucou !/ }).click()
+  await expect(titre(page)).toHaveText('Coucou !')
+  await retour(page)
+  await expect(titre(page)).toHaveText('Jouer un morceau')
+  await retour(page)
+  await expect(page.getByTestId('seance-du-jour')).toBeInViewport()
+})
+
+test('au concert, les repères rechargés ne finissent pas la séance', async ({ page }) => {
+  await auConcert(page)
+  await page.getByRole('link', { name: /^Les dessins du piano/ }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await page.reload()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await retour(page)
+  await expect(titre(page)).toHaveText('Jouer un morceau')
+  await expect(versLaSeance(page)).toHaveCount(1)
+})
+
+test('essai, contrôle du clavier, repères rechargés : « Retour » remonte jusqu’à l’essai', async ({ page }) => {
+  await page.goto('./#/parents/essai')
+  await page.getByRole('link', { name: 'Contrôler le clavier' }).click()
+  await page.getByRole('link', { name: 'Changez de repères' }).click()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await page.reload()
+  await expect(page.locator('#t-gommettes')).toBeInViewport()
+  await retour(page)
+  await expect(titre(page)).toHaveText('Vérifier le piano')
+  await expect(page.getByRole('link', { name: 'Revenir à l\'essai' })).toBeVisible()
+  await retour(page)
+  await expect(titre(page)).toHaveText('L\'essai en famille')
+})
+
+test('séance, morceau, contrôle du clavier : « Retour » remonte jusqu’à la séance', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await page.getByRole('link', { name: 'Refaire le contrôle' }).click()
+  await expect(titre(page)).toHaveText('Vérifier le piano')
+  await retour(page)
+  await expect(titre(page)).toHaveText('Coucou !')
+  await retour(page)
+  await expect(page.getByTestId('seance-du-jour')).toBeInViewport()
+})
+
+test('revenu au coin des parents, la séance est finie : ailleurs, plus de lien pour y revenir', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
+  await expect(versLaSeance(page)).toHaveCount(1)
+  await retour(page)
+  await page.getByRole('navigation', { name: 'Se repérer' }).getByRole('link', { name: 'Instruments' }).click()
+  await page.getByRole('link', { name: /Vérifier le piano/ }).click()
+  await expect(titre(page)).toHaveText('Vérifier le piano')
+  await expect(versLaSeance(page)).toHaveCount(0)
+  expect(await enCours(page)).toBeNull()
+})
+
+test('aux repères, venu d’un autre écran, un bouton y ramène sans remonter la page', async ({ page }) => {
+  await page.goto('./#/instruments')
+  await page.getByRole('link', { name: 'Les dessins du piano' }).click()
+  const bouton = page.getByRole('link', { name: 'Revenir à l\'écran d\'avant' })
+  expect((await bouton.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  await bouton.click()
+  await expect(titre(page)).toHaveText('Instruments')
+})
+
+test('changer de jeu d’oreille, ou n’ouvrir qu’une ligne : le chemin du retour tient', async ({ page }) => {
+  await page.goto('./#/oreille?de=parents')
+  await page.getByRole('link', { name: 'L\'écho' }).click()
+  await page.getByRole('link', { name: 'Le tambour' }).click()
+  await page.getByRole('link', { name: 'L\'ours et l\'oiseau' }).click()
+  await retour(page)
+  await expect(titre(page)).toHaveText('Coin des parents')
+  await page.goto('./#/morceaux/petit-train/ligne/1?de=parents')
+  await page.getByTestId('guitare-jouet').getByRole('link').click()
+  await expect(titre(page)).toHaveText('La guitare-jouet')
+  await retour(page)
+  await expect(page).toHaveURL(/#\/morceaux\/petit-train\/ligne\/1\?de=parents$/)
+})
+
+test('les liens de l’essai disent tous d’où l’on vient', async ({ page }) => {
+  await page.goto('./#/parents/essai')
+  const liens = await page.locator('main a:not(.retour)').evaluateAll((l) => l.map((a) => a.getAttribute('href')))
+  expect(liens.length).toBeGreaterThan(2)
+  for (const href of liens) expect(href).toMatch(/\?de=parents%2Fessai$/)
+})
+
+test('à tourner en rond, l’adresse ne grandit pas sans fin', async ({ page }) => {
+  await page.goto('./#/guitare')
+  for (let i = 0; i < 8; i++) {
+    await page.getByRole('link', { name: 'Les morceaux' }).click()
+    await page.getByRole('link', { name: /^Le petit train/ }).click()
+    await page.getByTestId('guitare-jouet').getByRole('link').click()
+    await expect(titre(page)).toHaveText('La guitare-jouet')
+  }
+  expect((await page.evaluate(() => location.hash)).length).toBeLessThan(400)
+})
+
+test('une adresse tronquée n’éteint pas l’écran', async ({ page }) => {
+  await page.goto('./#/guitare?de=morceaux%2')
+  await expect(titre(page)).toHaveText('La guitare-jouet')
+  await retour(page)
+  await expect(titre(page)).toHaveText('Instruments')
+})

@@ -15,7 +15,7 @@ import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
-import { lien, useOrigine } from '../route'
+import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
 const CONCERT = 8
@@ -280,11 +280,13 @@ export function Parents({ ancre }: { ancre?: string }) {
   const [depuisLEssai] = useState(venuDeLEssai)
   const [depuisLaSeance] = useState(venuDUneSeance)
   const origine = useOrigine()
+  const adresse = useAdresse()
   // Venu d'un autre écran pour les repères : on y retourne ensuite, l'essai ou la séance continue, même après un rechargement.
   const enPassant = Boolean(ancre?.startsWith('gommettes')) && origine !== '' && origine !== 'parents'
   useEffect(() => {
-    if (!enPassant) finDeSeance()
-  }, [enPassant])
+    // Page quittée : après un rechargement, elle l'apprend avant l'application, et finirait la séance où l'on retourne.
+    if (!enPassant && adresse.startsWith('parents')) finDeSeance()
+  }, [enPassant, adresse])
   useEffect(() => {
     if (ancre) montrer(ancre)
   }, [ancre])
@@ -293,7 +295,7 @@ export function Parents({ ancre }: { ancre?: string }) {
       <RienGarde />
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
-      <Gommettes retour={enPassant && depuisLEssai ? 'essai' : (enPassant && depuisLaSeance) || (origine === 'parents' && ancre) ? 'seance' : null} onChange={() => setTeinte((t) => t + 1)} />
+      <Gommettes retour={enPassant && depuisLEssai ? 'essai' : (enPassant && depuisLaSeance) || (origine === 'parents' && ancre) ? 'seance' : null} vers={enPassant ? origine : undefined} onChange={() => setTeinte((t) => t + 1)} />
       <section className="carte" aria-labelledby="t-essai">
         <h2 id="t-essai">L'essai en famille</h2>
         <p>
