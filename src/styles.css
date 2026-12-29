@@ -403,7 +403,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 /* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
 :where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
 .liste-morceaux > * { min-width: 0; overflow-wrap: anywhere; }
-.entete h1 { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.entete h1 { min-width: 0; overflow-wrap: anywhere; }
 .apercu { flex-wrap: wrap; }
 /* La colonne suit la taille du texte : en gros caractères, un mot entier tient toujours (lot 38). */
 .liste-morceaux { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.4rem), 1fr)); }

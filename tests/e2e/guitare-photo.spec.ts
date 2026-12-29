@@ -7,8 +7,8 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i
 
 test('au premier lancement, la guitare ne s’accorde pas : quoi faire est dit, et rien ne demande de tendre', async ({ page }) => {
   await fauxMicro(page, [])
-  await page.goto('./')
-  const outil = page.getByRole('navigation', { name: /Pour les parents/ }).getByRole('link', { name: /guitare/i })
+  await page.goto('./#/instruments')
+  const outil = page.getByRole('navigation', { name: 'Préparer les instruments' }).getByRole('link', { name: /guitare/i })
   await expect(outil).toContainText('On ne l’accorde pas')
   await outil.click()
   const carte = page.getByTestId('guitare-jouet')
@@ -42,7 +42,7 @@ test('les cordes à toucher et le diagramme ont le manche bleu de la guitare de 
   await expect(page.locator('.diagramme .tete')).toHaveAttribute('fill', ALLURE.tete)
 })
 
-test('la tuile de la guitare, à l’accueil, porte le dessin de la guitare de la famille', async ({ page }) => {
-  await page.goto('./')
+test('la tuile de la guitare, dans « Instruments », porte le dessin de la guitare de la famille', async ({ page }) => {
+  await page.goto('./#/instruments')
   await expect(page.locator('.dessin-guitare').first()).toBeVisible()
 })

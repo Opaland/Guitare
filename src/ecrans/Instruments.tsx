@@ -1,3 +1,4 @@
+import { reperesCourants } from '../core/notes'
 import { Page } from '../composants/Page'
 import { Dessin, type Tuile } from './Accueil'
 import { lien } from '../route'
@@ -17,6 +18,10 @@ export function Instruments({ outils }: { outils: Tuile[] }) {
           </a>
         ))}
       </nav>
+      <a className="lien-parents" href={lien('parents/gommettes')}>
+        {reperesCourants() === 'piano' ? 'Les dessins du piano' : 'Les gommettes'}
+        <small>Ce que l’enfant retrouve à l’écran</small>
+      </a>
     </Page>
   )
 }

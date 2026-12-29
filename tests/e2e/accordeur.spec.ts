@@ -4,7 +4,7 @@ import { etatDuFauxMicro, fauxMicro, microRefuse, type NoteJouee } from './faux-
 
 async function ouvrir(page: Page, notes: NoteJouee[]) {
   await fauxMicro(page, notes)
-  await page.goto('./')
+  await page.goto('./#/instruments')
   await page.getByRole('link', { name: /Accorder la guitare/ }).click()
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
 }
@@ -219,7 +219,7 @@ test('écouter, revenir, écouter encore : le micro redémarre dans la même pag
   await expect(page.getByTestId('verdict')).toContainText('Juste !')
   for (const tour of [2, 3]) {
     await page.getByRole('link', { name: 'Retour' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Instruments' })).toBeVisible()
     expect(await etatDuFauxMicro(page), `micro rendu avant l'écoute n° ${tour}`).toBe('ended')
     await page.getByRole('link', { name: /Accorder la guitare/ }).click()
     await page.getByRole('button', { name: 'Écouter la guitare' }).click()
