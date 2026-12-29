@@ -9,6 +9,7 @@ import { defineConfig } from 'vitest/config'
  * Service worker écrit à la main (pas de dépendance) : après le build, la
  * liste des fichiers de dist/ est gravée dans sw.js avec une empreinte, pour
  * que l'application marche sans réseau une fois ouverte une première fois.
+ * Les sons sont à part, chacun avec la sienne : un son manqué se rattrape (#124).
  */
 function serviceWorker(): Plugin {
   return {
@@ -28,12 +29,15 @@ function serviceWorker(): Plugin {
       fichiers.sort()
       const empreinte = createHash('sha256')
       for (const f of fichiers) empreinte.update(f).update(readFileSync(join(dist, f)))
+      const estUnSon = (f: string) => f.startsWith('sons/') && f.endsWith('.mp3')
+      const sons = Object.fromEntries(fichiers.filter(estUnSon).map((f) => [f, createHash('sha256').update(readFileSync(join(dist, f))).digest('hex')]))
       const modele = readFileSync(join(process.cwd(), 'src/sw.modele.js'), 'utf8')
       writeFileSync(
         join(dist, 'sw.js'),
         modele
           .replace('__VERSION__', empreinte.digest('hex').slice(0, 16))
-          .replace("'__FICHIERS__'", JSON.stringify(['./', ...fichiers])),
+          .replace("'__FICHIERS__'", JSON.stringify(['./', ...fichiers.filter((f) => !estUnSon(f))]))
+          .replace("'__SONS__'", JSON.stringify(sons)),
       )
     },
   }

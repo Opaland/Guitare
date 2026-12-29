@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { JOURNAL } from '../composants/journal'
-import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai, venuDUneSeance } from '../composants/Page'
+import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLaDerniereActivite, venuDeLEssai, venuDUneSeance } from '../composants/Page'
 import { useJour } from '../jour'
 import { Gommettes } from '../composants/Gommettes'
 import { RienGarde } from '../composants/RienGarde'
+import { clavierDecale } from '../core/accords'
 import { dateEnFrancais } from '../core/journal'
 import { direCouleurs, reperesCourants } from '../core/notes'
-import { lireGuitareJouet } from '../core/reglages'
+import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
 import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
-import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
+import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
 import { surAppareilApple } from '../composants/Micro'
 import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
+import { veille } from '../miseAJour'
 import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
@@ -22,7 +24,7 @@ const CONCERT = 8
 
 function Seances() {
   const reperes = reperesCourants()
-  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet(), reperes), [reperes])
+  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet(), reperes, clavierDecale(lireClavier(), lireLa())), [reperes])
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [derniere, setDerniere] = useState(lireDerniere)
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */
@@ -55,6 +57,13 @@ function Seances() {
   const duJour = toutFait ? seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()) : seanceDuJour(faites, SEANCES)
   const ou = programme(faites, derniere, aujourdhui, SEANCES, () => duJour)
   const montree = ouverte !== null ? seance(ouverte, SEANCES)! : ou.quoi === 'a-demain' ? null : duJour
+  // Après la dernière activité, il ne reste qu'à noter : la page descend jusqu'au bouton, que la barre cachait (#143).
+  // Déjà faite, il n'y a plus rien à noter. Lu au premier dessin : la page oublie ensuite d'où l'on vient.
+  const [resteANoter] = useState(() => montree !== null && !faites.includes(montree.numero) && venuDeLaDerniereActivite(montree.numero, aujourdhui))
+  const noter = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (resteANoter) montrerLeResultat(noter.current)
+  }, [resteANoter])
   const ouvrir = (numero: number) => {
     setOuverte(numero)
     carte.current?.scrollIntoView({ block: 'start' })
@@ -157,20 +166,20 @@ function Seances() {
           </div>
         )}
         <ol className="etapes-seance">
-          {montree.etapes.map((e) => (
+          {etapesALire(montree, dejaFaite).map((e) => (
             // Une étape qui reste au coin des parents (« Voir où coller ») ne quitte pas la séance :
             // pas de lien « Revenir à la séance » vers la page où l'on est déjà (revue globale, S4).
             <li key={e.texte}>
               <span>{insecable(direCouleurs(e.texte))}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route, 'parents')} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : () => partirEnSeance(montree.numero === CONCERT && e.route === 'morceaux')}>
+                <a className="bouton secondaire" href={lien(e.route, 'parents')} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : () => partirEnSeance({ auConcert: montree.numero === CONCERT && e.route === 'morceaux', derniere: e.route === derniereActivite(montree) ? { numero: montree.numero, jour: jour(new Date()) } : undefined })}>
                   {e.bouton && insecable(e.bouton)}
                 </a>
               )}
             </li>
           ))}
         </ol>
-        <div className="boutons">
+        <div className="boutons" ref={noter}>
           {!dejaFaite && (
             <button
               className="bouton"
@@ -281,6 +290,15 @@ const direVersion = (v: (typeof JOURNAL)[number]) => (
   </article>
 )
 
+/** Rien tant qu'on ne sait pas : la phrase ne change pas sous les yeux. */
+function SansReseau() {
+  const [prete, setPrete] = useState<boolean | null>(null)
+  useEffect(() => veille.suivreSansReseau(setPrete), [])
+  if (!veille.possible) return <>{insecable('Dans ce navigateur, il faut du réseau pour ouvrir l’application. ')}</>
+  if (prete === null) return null
+  return <>{insecable(prete ? 'Application prête sans réseau. ' : 'Pas encore prête sans réseau : gardez-la ouverte un moment, connectée. ')}</>
+}
+
 export function Parents({ ancre }: { ancre?: string }) {
   const [generation, setGeneration] = useState(0)
   const [, setTeinte] = useState(0)
@@ -336,7 +354,7 @@ export function Parents({ ancre }: { ancre?: string }) {
           </a>
         </div>
       </Repli>
-      <p className="discret centre-texte">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
+      <p className="discret centre-texte"><SansReseau />Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
     </Page>
   )
 }

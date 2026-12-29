@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { frequence, rang } from '../../src/core/notes'
-import { bilan, justesse, lire, TOUCHES_BLANCHES, type Mesure } from '../../src/core/piano'
+import { bilan, justesse, lire, motAuMicro, SEUIL_APPRENDRE, signeDe, TOUCHES_BLANCHES, type Mesure } from '../../src/core/piano'
 import { ecrireLa, laDecale, lireLa } from '../../src/core/reglages'
+import { Suivi } from '../../src/core/suivi'
 
 /** Un clavier dont chaque touche blanche est décalée de `ecart(i)` demi-tons. */
 function clavier(ecart: (i: number) => number): Mesure[] {
@@ -70,6 +71,69 @@ describe('bilan du clavier', () => {
     const b = bilan(clavier((i) => [0.3, -0.3, 0.1, -0.35, 0.25, 0, -0.2][i]!))!
     expect(b.diagnostic).toBe('inegal')
     expect(b.explication).toMatch(/ne se règle pas/)
+  })
+})
+
+describe('les morceaux marcheront-ils au micro ? (#138)', () => {
+  /** Vrai si « Do Ré Mi Fa Sol La Si » se joue en entier, sans clavier appris. */
+  const seJoue = (centiemes: number) => {
+    const s = new Suivi([...TOUCHES_BLANCHES])
+    return TOUCHES_BLANCHES.every((m) => s.entendre(frequence(m + centiemes / 100), 0.3))
+  }
+
+  it('le seuil : 34 centièmes, le demi-chemin moins la dérive observée et la marge du micro', () => {
+    expect(SEUIL_APPRENDRE).toBe(34)
+    for (const sens of [1, -1]) {
+      expect(bilan(clavier(() => 0.33 * sens))!.auMicro, `${sens}`).toBe(true)
+      expect(bilan(clavier(() => 0.35 * sens))!.auMicro, `${sens}`).toBe(false)
+      expect(bilan(clavier(() => 0.47 * sens))!).toMatchObject({ auMicro: false, diagnostic: 'decale' })
+    }
+  })
+
+  it('la vraie tolérance des morceaux : au seuil, le piano peut dériver de 6 et le micro se tromper de 9 ; à 47, dériver de 6 suffit à tout bloquer', () => {
+    for (const sens of [1, -1]) {
+      expect(seJoue(sens * (SEUIL_APPRENDRE + 6 + 9))).toBe(true)
+      expect(seJoue(sens * 47)).toBe(true)
+      expect(seJoue(sens * 53)).toBe(false)
+    }
+  })
+
+  it('c’est la touche la plus décalée qui compte, pas la moyenne', () => {
+    const b = bilan(clavier((i) => (i === 2 ? 0.45 : 0.2)))!
+    expect(b).toMatchObject({ diagnostic: 'decale', auMicro: false })
+    expect(b.moyenne).toBeLessThan(SEUIL_APPRENDRE)
+  })
+
+  it('juste ou à peine décalé : rien à apprendre ; transposé : si', () => {
+    for (const e of [0, 0.08, -0.12, 0.2]) expect(bilan(clavier(() => e))!.auMicro, `${e}`).toBe(true)
+    expect(bilan(clavier(() => 1))!.auMicro).toBe(false)
+  })
+
+  it('juste sauf une ou deux touches : elles sont nommées, avec leur sens, et rien ne dit « convient très bien »', () => {
+    for (const e of [0.4, 0.45]) expect(bilan(clavier((i) => (i === 0 ? e : 0)))!).toMatchObject({ diagnostic: 'juste', auMicro: false, titre: 'Votre clavier est assez juste, sauf le Do' })
+    const b = bilan(clavier((i) => (i === 1 || i === 6 ? -0.36 : 0.1)))!
+    expect(b.titre).toBe('Votre clavier est assez juste, sauf le Ré et le Si')
+    expect(b.explication).toMatch(/^Le Ré et le Si sonnent trop bas\./)
+    expect(b.explication).not.toMatch(/convient/)
+  })
+
+  it('ce que le micro fera : un risque pour un clavier décalé, une certitude pour un clavier transposé', () => {
+    expect(motAuMicro(bilan(clavier(() => 0.2))!)).toMatch(/reconnaîtra ses touches/)
+    expect(motAuMicro(bilan(clavier(() => 0.47))!)).toMatch(/risque/)
+    expect(motAuMicro(bilan(clavier(() => 1))!)).toMatch(/prendra chaque touche pour une autre note/)
+    const s = new Suivi([...TOUCHES_BLANCHES])
+    expect(TOUCHES_BLANCHES.some((m, i) => i === s.position && s.entendre(frequence(m + 1), 0.3))).toBe(false)
+  })
+
+  it('mesuré au La du clavier décalé, il est de nouveau suivi', () => {
+    expect(bilan(clavier(() => 0.47), laDecale(47))!.auMicro).toBe(true)
+  })
+})
+
+describe('sous les ronds du contrôle (#136)', () => {
+  it('trois mots, les mêmes que le bilan, un signe pour chacun, jamais un nombre', () => {
+    expect([0, 10, -10, 14, 47, -14, -47].map((c) => signeDe(c).mot)).toEqual(['juste', 'juste', 'juste', 'un peu haut', 'un peu haut', 'un peu bas', 'un peu bas'])
+    expect(new Set([0, 14, -14].map((c) => signeDe(c).signe)).size).toBe(3)
   })
 })
 

@@ -23,7 +23,7 @@ describe('après les huit séances (lot 21)', () => {
       expect(Object.keys(CONNUS)).toContain(morceauDe(connu!.route).id)
       expect(connu!.texte).toContain(morceauDe(connu!.route).titre)
       // Le plus facile de ceux qu'il n'a pas encore finis, une ligne seulement.
-      expect(neuf!.route).toBe('morceaux/ah-vous-dirai-je-maman/ligne/1')
+      expect(neuf!.route).toBe('morceaux/dodo-lenfant-do/ligne/1')
       expect(neuf!.texte).toMatch(/une seule ligne/i)
       expect(jeu!.route).toMatch(/^(oreille(\/echo|\/tambour)?|jouer)$/)
       for (const e of s.etapes) {
@@ -49,9 +49,9 @@ describe('après les huit séances (lot 21)', () => {
   it('reste la même toute la journée, même si une étoile arrive entre deux étapes', () => {
     const s = faux()
     const matin = seanceEnsuite('2027-01-10', CONNUS, {}, s)
-    expect(seanceEnsuite('2027-01-10', { ...CONNUS, 'ah-vous-dirai-je-maman': 1 }, {}, s)).toEqual(matin)
+    expect(seanceEnsuite('2027-01-10', { ...CONNUS, 'dodo-lenfant-do': 1 }, {}, s)).toEqual(matin)
     // Le lendemain, le morceau fini a rejoint les airs connus : on passe au suivant.
-    expect(seanceEnsuite('2027-01-11', { ...CONNUS, 'ah-vous-dirai-je-maman': 1 }, {}, s).etapes[1]!.route).toBe('morceaux/frere-jacques/ligne/1')
+    expect(seanceEnsuite('2027-01-11', { ...CONNUS, 'dodo-lenfant-do': 1 }, {}, s).etapes[1]!.route).toBe('morceaux/ah-vous-dirai-je-maman/ligne/1')
   })
 
   it('aucune étoile : on commence par « Coucou ! » ; toutes : il choisit', () => {
@@ -72,12 +72,19 @@ describe('après les huit séances (lot 21)', () => {
     // Jamais deux fois la même ligne, tant qu'il reste du neuf.
     const neuves = vues.filter((r) => r !== 'morceaux')
     expect(new Set(neuves).size).toBe(neuves.length)
-    expect(vues.slice(0, 5)).toEqual([1, 2, 3, 4].map((n) => `morceaux/ah-vous-dirai-je-maman/ligne/${n}`).concat('morceaux/frere-jacques/ligne/1'))
+    expect(vues.slice(0, 7)).toEqual([1, 2].map((n) => `morceaux/dodo-lenfant-do/ligne/${n}`).concat([1, 2, 3, 4].map((n) => `morceaux/ah-vous-dirai-je-maman/ligne/${n}`), 'morceaux/ode-a-la-joie/ligne/1'))
     // Frère Jacques : chaque ligne est écrite deux fois, on ne l'apprend qu'une.
-    expect(vues.slice(4, 8)).toEqual([1, 3, 5, 7].map((n) => `morceaux/frere-jacques/ligne/${n}`))
+    expect(vues.filter((r) => r.includes('frere-jacques'))).toEqual([1, 3, 5, 7].map((n) => `morceaux/frere-jacques/ligne/${n}`))
     // Un morceau appris ligne à ligne rejoint les airs connus, même sans étoile.
     const airs = new Set(JOURS.map((j) => morceauDe(seanceEnsuite(j, CONNUS, lireLignes(s), faux()).etapes[0]!.route).id))
     expect(airs).toContain('ah-vous-dirai-je-maman')
+  })
+
+  it('un morceau commencé ligne à ligne se finit, même si un plus simple passe avant lui (#145)', () => {
+    // Famille d'avant le nouvel ordre : deux lignes de « Ah ! vous dirai-je, maman », et « Dodo, l'enfant do » jamais vu.
+    const route = (lignes: Record<string, number>) => seanceEnsuite('2027-01-10', CONNUS, lignes, faux()).etapes[1]!.route
+    expect(route({ 'ah-vous-dirai-je-maman': 2 })).toBe('morceaux/ah-vous-dirai-je-maman/ligne/3')
+    expect(route({ 'ah-vous-dirai-je-maman': 4 })).toBe('morceaux/dodo-lenfant-do/ligne/1')
   })
 
   it('l’air connu reste court : ni « Vive le vent » ni « J’ai du bon tabac » en entier pour commencer', () => {

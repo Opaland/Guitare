@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { estPanne, MESSAGES_MICRO, type Ecoute, type Panne } from '../audio/micro'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
-import { AIDE_ECOUTE, estAppareilApple } from '../core/aide'
+import { AIDE_ECOUTE, estAppareilApple, navigateurPourLeMicro } from '../core/aide'
 
 /** Vrai sur iPhone et iPad : l'aide propre à ces appareils ne s'affiche que là. */
 export const surAppareilApple = (): boolean => estAppareilApple(navigator.userAgent, navigator.maxTouchPoints)
@@ -27,19 +27,19 @@ export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }
     const a = alerte.current
     a?.scrollIntoView({ block: a.offsetHeight > window.innerHeight ? 'start' : 'nearest' })
   }, [])
-  const installee = estInstallee()
+  const geste = gestes?.[estInstallee() ? 'installee' : navigateurPourLeMicro(navigator.userAgent, navigator.maxTouchPoints)]
   return (
     <section className="carte alerte" role="alert" ref={alerte}>
       <h2>{titre}</h2>
       <p>{insecable(aide)}</p>
-      {gestes && (
+      {geste && (
         <ol>
-          {gestes[installee ? 'installee' : 'navigateur'].map((g) => (
+          {geste.etapes.map((g) => (
             <li key={g}>{insecable(g)}</li>
           ))}
         </ol>
       )}
-      {gestes && !installee && <p className="discret">{insecable(gestes.sinon)}</p>}
+      {geste?.sinon && <p className="discret">{insecable(geste.sinon)}</p>}
       <div className="boutons">
         <button className="bouton" onClick={() => void ecoute.demarrer()}>
           Réessayer

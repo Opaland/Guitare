@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { estTouchNoire, frequence } from '../../src/core/notes'
-import { apresReponse, DEBUT, longueurEcho, NIVEAUX, question, SERIE_POUR_MONTER, raccourcir, suiteEcho, toucherEcho, TOUCHES_ECHO, type Voix } from '../../src/core/oreille'
+import { apresEcho, apresErreur, apresReponse, DEBUT, DEBUT_ECHO, LONGUEUR_MAX, NIVEAUX, question, SERIE_POUR_MONTER, raccourcir, suiteEcho, toucherEcho, TOUCHES_ECHO, type PartieEcho, type Voix } from '../../src/core/oreille'
 
 /** Un hasard qui se rejoue (suite de Lehmer). */
 function hasardFixe(graine: number) {
@@ -84,16 +84,25 @@ describe('l’écho', () => {
   })
 
   it('la suite s’allonge doucement : 1, 2, 2, 3, 3, puis 4 notes au plus', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 20].map(longueurEcho)).toEqual([1, 2, 2, 3, 3, 4, 4, 4])
-    expect(longueurEcho(0)).toBe(1)
+    // Une erreur ici ou là, sans caler, ne ralentit pas.
+    for (const erreurs of [0, 1]) {
+      let p = DEBUT_ECHO
+      const longueurs = Array.from({ length: 10 }, () => {
+        const { longueur } = p
+        p = apresEcho(p, longueur, erreurs)
+        return longueur
+      })
+      expect(longueurs).toEqual([1, 2, 2, 3, 3, 4, 4, 4, 4, 4])
+    }
   })
 
   it('la suite tirée a la bonne longueur et ne sort pas des trois touches', () => {
     const h = hasardFixe(3)
     const vues = new Set<number>()
-    for (let manche = 1; manche <= 40; manche++) {
-      const s = suiteEcho(manche, h)
-      expect(s).toHaveLength(longueurEcho(manche))
+    for (let i = 0; i < 40; i++) {
+      const longueur = 1 + (i % LONGUEUR_MAX)
+      const s = suiteEcho(longueur, h)
+      expect(s).toHaveLength(longueur)
       for (const m of s) {
         expect(TOUCHES_ECHO).toContain(m)
         vues.add(m)
@@ -119,5 +128,44 @@ describe('un enfant qui cale (revue du lot 12, Claire)', () => {
   it('la suite perd sa dernière note, jamais la première', () => {
     expect(raccourcir([60, 64, 67])).toEqual([60, 64])
     expect(raccourcir([60])).toEqual([60])
+  })
+
+  it('après une suite raccourcie, la suivante n’est pas plus longue que celle réussie (#142)', () => {
+    for (const cale of [true, false]) {
+      for (let longueur = 1; longueur <= LONGUEUR_MAX; longueur++) {
+        // Deux, quatre, six erreurs : une, deux, trois notes de moins. À une note, on ne descend plus.
+        for (const erreurs of [2, 3, 4, 6]) {
+          const reussie = Math.max(1, longueur - Math.floor(erreurs / 2))
+          const p = apresEcho({ longueur, reussites: 1, cale }, reussie, erreurs)
+          expect(p, `${longueur} notes, ${erreurs} erreurs`).toEqual({ longueur: reussie, reussites: 0, cale: true })
+        }
+      }
+    }
+  })
+
+  it('l’erreur se retient dès qu’elle arrive, sans attendre la réussite (#142)', () => {
+    expect(apresErreur({ longueur: 4, reussites: 1, cale: false }, 3, 2)).toEqual({ longueur: 3, reussites: 0, cale: true })
+    // Déjà calé : une seule erreur fait repartir le compte. Sinon, elle ne coûte rien.
+    expect(apresErreur({ longueur: 3, reussites: 2, cale: true }, 3, 1)).toEqual({ longueur: 3, reussites: 0, cale: true })
+    expect(apresErreur({ longueur: 3, reussites: 1, cale: false }, 3, 1)).toEqual({ longueur: 3, reussites: 1, cale: false })
+  })
+
+  it('elle rallonge après trois réussites de suite du premier coup, pas avant (#142)', () => {
+    const jouer = (p: PartieEcho, ...erreurs: number[]) => erreurs.reduce((q, e) => apresEcho(q, q.longueur, e), p)
+    const cale = apresEcho({ longueur: 4, reussites: 0, cale: false }, 3, 2)
+    expect(jouer(cale, 0, 0).longueur).toBe(3)
+    expect(jouer(cale, 0, 0, 0).longueur).toBe(4)
+    // Une erreur : le compte repart, sans raccourcir.
+    expect(jouer(cale, 0, 0, 1).longueur).toBe(3)
+    expect(jouer(cale, 0, 0, 1, 0, 0).longueur).toBe(3)
+    expect(jouer(cale, 0, 0, 1, 0, 0, 0).longueur).toBe(4)
+    // Une fois rallongée, il ne cale plus : deux réussites, même avec une erreur, et la suite d'après rallonge.
+    const remonte = jouer(apresEcho({ longueur: 3, reussites: 0, cale: false }, 2, 2), 0, 0, 0)
+    expect(remonte).toEqual({ longueur: 3, reussites: 0, cale: false })
+    expect(jouer(remonte, 1, 0).longueur).toBe(4)
+    // Même à une seule note.
+    const plusBas = apresEcho(DEBUT_ECHO, 1, 2)
+    expect(jouer(plusBas, 0, 0).longueur).toBe(1)
+    expect(jouer(plusBas, 0, 0, 0).longueur).toBe(2)
   })
 })

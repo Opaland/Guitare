@@ -12,6 +12,8 @@ export interface Etape {
   /** Route de l'application où cette étape se passe. */
   route?: string
   bouton?: string
+  /** Se passe sur l'écran ouvert à l'étape d'avant : au retour, elle est faite aussi. */
+  surLeMemeEcran?: true
 }
 
 export interface Seance {
@@ -28,9 +30,11 @@ export interface Seance {
    * La même séance pour une famille dont la guitare est un jouet qui ne s'accorde pas :
    * on ne demande jamais d'accorder, la séance garde son idée (revue de Tonton Marc).
    */
-  sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
+  sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes' | 'surLEcran'>
   /** La même séance avec le piano de la famille : ses dessins sont déjà là, rien à coller sur le clavier. */
   avecLePiano?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
+  /** La même séance quand le vrai clavier ne sonne pas comme l'application : l'enfant joue sur l'écran (#139). */
+  surLEcran?: Pick<Seance, 'materiel' | 'bref' | 'etapes'>
 }
 
 export const SEANCES: readonly Seance[] = [
@@ -41,8 +45,8 @@ export const SEANCES: readonly Seance[] = [
     bref: 'le téléphone suffit',
     etapes: [
       { texte: 'Montrez-lui les dessins de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
-      { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.' },
-      { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.' },
+      { texte: 'À lui : il touche la touche entourée, celle qui bat, sur l’écran. Laissez-le se tromper, rien ne se passe et il réessaie.', surLeMemeEcran: true },
+      { texte: 'À l’étoile, on applaudit et on s’arrête là, même s’il en redemande : il reviendra plus volontiers demain.', surLeMemeEcran: true },
     ],
   },
   {
@@ -90,8 +94,8 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 4,
     titre: 'Je descends l’escalier',
-    materiel: 'Le clavier et ses repères de couleur.',
-    bref: 'clavier',
+    materiel: 'Le clavier, ou l’écran, rien d’autre.',
+    bref: 'clavier ou écran',
     etapes: [
       { texte: 'Trois touches voisines : {Mi}, {Ré}, {Do}. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
       { texte: 'Une ligne à la fois. La troisième va plus vite. S’il s’y perd, laissez les touches et jouez d’abord au tambour : l’écran tape, il retape.', route: 'oreille/tambour', bouton: 'Ouvrir « Le tambour »' },
@@ -123,8 +127,8 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 6,
     titre: 'Au clair de la lune',
-    materiel: 'Le clavier et ses repères de couleur.',
-    bref: 'clavier',
+    materiel: 'Le clavier, ou l’écran, rien d’autre.',
+    bref: 'clavier ou écran',
     etapes: [
       { texte: 'Chantez-lui la chanson, puis écoutez-la dans l’application : il la reconnaît.', route: 'morceaux/au-clair-de-la-lune', bouton: 'Ouvrir le morceau' },
       { texte: 'Il joue, vous chantez. Les ronds allongés sont des notes longues : on compte « un, deux » ; le tout dernier, très long, jusqu’à quatre.' },
@@ -142,6 +146,15 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
+    surLEcran: {
+      materiel: 'Le téléphone ou la tablette : votre clavier ne sonne pas comme la ronde. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+      bref: 'écran ; guitare si vous voulez',
+      etapes: [
+        { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+        { texte: 'Pendant que la ronde tourne, il touche sur l’écran la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
+        { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef sur l’écran pendant que vous l’accompagnez.' },
+      ],
+    },
     sansGuitare: {
       titre: 'La ronde magique',
       materiel: 'Le clavier ou l’écran, rien d’autre.',
@@ -151,6 +164,15 @@ export const SEANCES: readonly Seance[] = [
         { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
         { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
       ],
+      surLEcran: {
+        materiel: 'Le téléphone ou la tablette, rien d’autre : votre clavier ne sonne pas comme la ronde.',
+        bref: 'le téléphone suffit',
+        etapes: [
+          { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+          { texte: 'Pendant que la ronde tourne, il touche sur l’écran la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
+          { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
+        ],
+      },
     },
   },
   {
@@ -162,7 +184,7 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
-      { texte: 'Ensuite, les morceaux plus longs l’attendent : « Le petit train », « Frère Jacques », puis « Ode à la joie ».' },
+      { texte: 'Ensuite, les morceaux plus longs l’attendent : « Le petit train », « Ode à la joie », puis « Frère Jacques ».' },
     ],
     sansGuitare: {
       titre: 'Le concert',
@@ -171,19 +193,36 @@ export const SEANCES: readonly Seance[] = [
       etapes: [
         { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
         { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },
-        { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Frère Jacques », puis « Ode à la joie ».' },
+        { texte: 'Ensuite, les morceaux plus longs l’attendent : « Ah ! vous dirai-je, maman », « Ode à la joie », puis « Frère Jacques ».' },
       ],
     },
   },
 ]
 
-/** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder. */
-export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCourants()): readonly Seance[] {
-  if (!guitareJouet && reperes === 'gommettes') return SEANCES
+/** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder ; avec un clavier décalé, la ronde se joue sur l'écran. */
+export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCourants(), clavierDecale = false): readonly Seance[] {
+  if (!guitareJouet && reperes === 'gommettes' && !clavierDecale) return SEANCES
   return SEANCES.map((s) => {
     const variante = (guitareJouet ? s.sansGuitare : undefined) ?? (reperes === 'piano' ? s.avecLePiano : undefined)
-    return variante ? { numero: s.numero, ...variante } : s
+    const choisie: Seance = variante ? { numero: s.numero, ...variante } : s
+    return clavierDecale && choisie.surLEcran ? { ...choisie, ...choisie.surLEcran } : choisie
   })
+}
+
+/** Sans ce geste, la même séance reviendrait le lendemain (#143). */
+const NOTER = 'Fini ? Notez-le : touchez « C’est fait pour aujourd’hui ».'
+
+/** Les étapes à lire. La dernière dit de noter la séance, tant qu'elle ne l'est pas : le bouton est juste dessous. */
+export function etapesALire(s: Seance, dejaFaite: boolean): readonly Etape[] {
+  return dejaFaite ? s.etapes : s.etapes.map((e, i) => (i === s.etapes.length - 1 ? { ...e, texte: `${e.texte} ${NOTER}` } : e))
+}
+
+/**
+ * L'écran d'où l'on revient sans rien avoir à lire de plus : il ne reste qu'à noter la séance.
+ * Aucun si une étape reste à faire ensuite, loin de l'écran ou au choix (séances 7 et 8).
+ */
+export function derniereActivite(s: Seance): string | undefined {
+  return s.etapes.filter((e) => !e.surLeMemeEcran).at(-1)?.route
 }
 
 const CLE = 'doremi.seances'

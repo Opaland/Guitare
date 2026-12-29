@@ -6,15 +6,19 @@ import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { Signe } from '../composants/Signe'
-import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
-import { couleur, nom, reperesCourants } from '../core/notes'
-import { lireGuitareJouet, lireLa } from '../core/reglages'
+import { accord, clavierDecale, consigneEnfant, DEBUT_DE_RONDE, doigts, notesDuDoigte, RONDE, TEMPS, toucherLaRonde, type Accord } from '../core/accords'
+import { couleur, direCouleur, nom, reperesCourants } from '../core/notes'
+import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
+import { useEcranAllume } from '../ecranAllume'
+import { Etoile } from './Morceaux'
 
 type Instrument = 'clavier' | 'guitare'
 type Qui = 'enfant' | 'parent'
 
-/** Quatre temps par accord, à un tempo où un enfant a le temps de trouver sa touche. */
-const TEMPS = 0.85
+/** Le temps que le signe d'une bonne touche reste à l'écran, en millisecondes. */
+const DUREE_DU_SIGNE = 900
+/** Au-delà, un nombre : la rangée tient à côté des battements sur un petit téléphone. */
+const ETOILES_MONTREES = 5
 const TOUR = [...RONDE, 'mim'] as const
 
 function notesJouees(a: Accord, instrument: Instrument, qui: Qui): number[] {
@@ -37,6 +41,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const [dessinDevant, setDessinDevant] = useState(false)
   const [battement, setBattement] = useState(0)
   const minuteur = useRef<number | null>(null)
+  /** L'accord qui sonne et celui d'avant, à l'instant du toucher, sans attendre le prochain dessin. */
+  const moment = useRef<{ id: Accord['id']; precedent: Accord['id'] | null; depart: number; passage: number } | null>(null)
+  const [partie, setPartie] = useState(DEBUT_DE_RONDE)
+  const [fetee, setFetee] = useState<{ midi: number; fois: number } | null>(null)
+  const finDuSigne = useRef<number | undefined>(undefined)
+  const decale = useMemo(() => clavierDecale(lireClavier(), la), [la])
   const instrumentALEcran = useRef<HTMLDivElement>(null)
   const accordsALEcran = useRef<HTMLDivElement>(null)
   const a = accord(choisi)
@@ -45,12 +55,18 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const arreter = useCallback(() => {
     if (minuteur.current !== null) window.clearInterval(minuteur.current)
     minuteur.current = null
+    moment.current = null
+    window.clearTimeout(finDuSigne.current)
     couperLeSon()
     setRonde(false)
+    setFetee(null)
+    setPartie(DEBUT_DE_RONDE)
   }, [])
   // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
   useSilenceEnPartant(arreter)
   useEffect(() => arreter, [arreter])
+  // On joue sur le vrai clavier pendant qu'elle tourne : personne ne touche l'écran (#149).
+  useEcranAllume(ronde)
   // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
   useLayoutEffect(() => {
     if (!ronde) return
@@ -79,6 +95,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
       const temps = n % 4
       const id = RONDE[Math.floor(n / 4) % RONDE.length]!
       if (temps === 0) {
+        moment.current = { id, precedent: moment.current?.id ?? null, depart: performance.now(), passage: n / 4 }
         setChoisi(id)
         sonner(id)
       }
@@ -96,6 +113,19 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     sonner(id)
   }
 
+  const toucher = (midi: number) => {
+    jouerNote(midi, 1, 'clavier', 0, la)
+    const m = moment.current
+    if (!m) return
+    const suite = toucherLaRonde(partie, midi, { ...m, depuis: performance.now() - m.depart })
+    // Une autre touche sonne, et rien d'autre : rien à l'écran ne dit « raté ».
+    if (!suite.bonne) return
+    setPartie(suite.partie)
+    setFetee((f) => ({ midi, fois: (f?.fois ?? 0) + 1 }))
+    window.clearTimeout(finDuSigne.current)
+    finDuSigne.current = window.setTimeout(() => setFetee(null), DUREE_DU_SIGNE)
+  }
+
   const jouees = notesJouees(a, instrument, qui)
   const doigte = qui === 'enfant' ? a.guitare.facile : a.guitare.complet
 
@@ -106,12 +136,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <button key={i} className="onglet" aria-pressed={instrument === i} onClick={(e) => {
             // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
             if (i !== instrument) {
-              // Arrêter la ronde remet les onglets devant le dessin : la page suit, le bouton reste sous le doigt.
+              // Ce qui est au-dessus change de hauteur (la ronde s'arrête, le dessin change) : la page suit pour garder le bouton sous le doigt,
+              // autant qu'elle peut glisser. Tout en haut, elle ne peut pas descendre : le bouton remonte de la ligne des battements.
               const bouton = e.currentTarget
               const avant = bouton.getBoundingClientRect().top
               arreter()
-              // Le dessin change de hauteur au-dessus des onglets : la page suit.
-              if (dessinDevant) window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
+              window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
             }
             setInstrument(i)
           }}>
@@ -131,15 +161,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const dessin =
     instrument === 'clavier' ? (
       <div key="dessin" ref={instrumentALEcran} className="clavier-large">
-        <Clavier blanches={7} enAvant={new Set(jouees)} onJouer={(m) => jouerNote(m, 1, 'clavier', 0, la)} etiquette="Les touches de l'accord" />
+        <Clavier blanches={7} enAvant={new Set(jouees)} fetee={fetee} onJouer={toucher} etiquette="Les touches de l'accord" />
       </div>
     ) : (
       <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
         <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
-        <p className="discret">
-          La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
-          seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
-        </p>
       </div>
     )
 
@@ -176,11 +202,23 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           </button>
         </div>
         {ronde && (
-          <p className="battements" aria-hidden="true">
-            {[0, 1, 2, 3].map((t) => (
-              <span key={t} className={battement % 4 === t ? 'bat' : ''} style={{ background: teinte.fond }} />
-            ))}
-          </p>
+          <div className="rang-de-la-ronde" data-testid="rang-de-la-ronde">
+            <p className="battements" aria-hidden="true">
+              {[0, 1, 2, 3].map((t) => (
+                <span key={t} className={battement % 4 === t ? 'bat' : ''} style={{ background: teinte.fond }} />
+              ))}
+            </p>
+            {partie.etoiles > 0 && (
+              <p className="etoiles" role="img" aria-label={`${partie.etoiles} étoile${partie.etoiles > 1 ? 's' : ''}`} data-testid="etoiles-ronde">
+                {Array.from({ length: Math.min(partie.etoiles, ETOILES_MONTREES) }, (_, i) => (
+                  <span key={i} className="pluie">
+                    <Etoile taille={28} />
+                  </span>
+                ))}
+                {partie.etoiles > ETOILES_MONTREES && <strong> +{partie.etoiles - ETOILES_MONTREES}</strong>}
+              </p>
+            )}
+          </div>
         )}
       </section>
 
@@ -190,7 +228,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">
-          Votre guitare est notée comme un jouet : ces accords n'y sonneront pas comme à l'écran. Pour jouer ensemble, prenez le clavier.
+          Votre guitare est notée comme un jouet : ces accords n'y sonneront pas comme à l'écran. Pour jouer ensemble, prenez le clavier{decale && ' de l’écran : le vrai ne sonne pas comme lui'}.
         </p>
       )}
 
@@ -201,23 +239,35 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <p>
             {instrument === 'clavier'
               ? qui === 'enfant'
-                ? `L'enfant appuie sur la touche ${teinte.nom}, celle du dessin ci-contre : c'est la note du chef.`
-                : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
+                ? decale
+                  ? `L'enfant touche le ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}) `
+                  : `L'enfant appuie sur la touche ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}), celle du dessin : c'est la note du chef.`
+                : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}${decale ? ', ' : '.'}`
               : qui === 'enfant'
                 ? consigneEnfant(a)
                 : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
+            {/* Dans la consigne, pas en plus : elle reste entière sur un petit téléphone (#139). */}
+            {instrument === 'clavier' && decale && <span data-testid="clavier-decale">sur l’écran : votre clavier ne sonne pas comme la ronde.</span>}
           </p>
         </div>
       </section>
+
+      {/* Après la consigne : sur un petit téléphone, le geste à faire se voit avec le dessin. */}
+      {instrument === 'guitare' && (
+        <p className="discret">
+          La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
+          seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
+        </p>
+      )}
 
       <section className="carte" aria-labelledby="t-conseil">
         <h2 id="t-conseil">Pour le parent</h2>
         <p>
           {instrument === 'clavier'
-            ? 'Au clavier, les quatre accords tiennent sur les sept premières touches blanches. À 4 ans, une seule touche suffit : celle qui a la couleur et le dessin de l’accord, pendant que la ronde tourne.'
+            ? 'Au clavier, les quatre accords tiennent sur les sept premières touches blanches. À 4 ans, une seule touche suffit : celle qui a la couleur et le dessin de l’accord, pendant que la ronde tourne. Sur l’écran, son rond saute quand c’est elle ; une étoile arrive quand il a trouvé les quatre.'
             : qui === 'enfant'
               ? a.conseil
-              : 'Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier.'}
+              : `Version parent : l’accord complet du diagramme. Jouez-le pendant qu’il gratte les cordes fines, ou pendant qu’il joue la note du chef au clavier${decale ? ' de l’écran' : ''}.`}
         </p>
         <p className="discret">Le Mi mineur, à droite, est le cadeau de la guitare : en version enfant, il se joue sans appuyer sur aucune corde.</p>
         <details className="curieux">

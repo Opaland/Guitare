@@ -25,19 +25,20 @@ let banque: Promise<Banque> | undefined
 export function chargerLesSons(): Promise<Banque> {
   banque ??= (async () => {
     const decodeur = new OfflineAudioContext(1, 1, 44100)
-    const lire = async (t: Timbre) =>
-      Object.fromEntries(
-        await Promise.all(
-          ENREGISTREMENTS[t].map(async (nom) => {
-            const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
-            if (!reponse.ok) throw new Error(`son ${nom} : ${reponse.status}`)
-            // smplr lit les noms de notes : « Ds3 » s'y écrit « D#3 ».
-            return [nom.replace('s', '#'), await decodeur.decodeAudioData(await reponse.arrayBuffer())] as const
-          }),
-        ),
-      ) as Record<string, AudioBuffer>
+    const lire = (t: Timbre) =>
+      Promise.all(
+        ENREGISTREMENTS[t].map(async (nom) => {
+          const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
+          if (!reponse.ok) throw new Error(`son ${nom} : ${reponse.status}`)
+          // smplr lit les noms de notes : « Ds3 » s'y écrit « D#3 ».
+          return [nom.replace('s', '#'), await reponse.arrayBuffer()] as const
+        }),
+      )
+    const decoder = async (lus: Awaited<ReturnType<typeof lire>>) =>
+      Object.fromEntries(await Promise.all(lus.map(async ([nom, octets]) => [nom, await decodeur.decodeAudioData(octets)] as const))) as Record<string, AudioBuffer>
+    // Tous lus avant d'en décoder un seul : s'il en manque un hors ligne, chaque note réessaie, et ce doit être léger (#124).
     const [corde, clavier] = await Promise.all([lire('corde'), lire('clavier')])
-    return { corde, clavier }
+    return { corde: await decoder(corde), clavier: await decoder(clavier) }
   })()
   // Réseau coupé au premier passage : on réessaiera à la note suivante.
   banque.catch(() => (banque = undefined))

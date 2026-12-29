@@ -136,11 +136,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .verdict.danger { background: var(--danger-fond); border-color: var(--danger); }
 /* « Stop ! » : le geste entier doit tenir à 360 × 640, le cadran se serre (issue 58). */
 .verdict.danger .cadran { padding: 6px 0 0; }
+/* … et sa légende laisse la place au mot de l'écoute : « Stop ! » dit déjà de quel côté (#133). */
+.verdict.danger .cadran-legende { display: none; }
 .verdict-titre { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 900; line-height: 1.1; }
 .verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
 .verdict.juste .verdict-titre { color: var(--juste); }
 .verdict.danger .verdict-titre { color: var(--danger); }
-.verdict-geste { font-size: 1.15rem; }
+/* La marge : amené à l'écran, le geste y tient en entier, pas au demi-pixel près. */
+.verdict-geste { font-size: 1.15rem; scroll-margin-bottom: 6px; }
+/* Ce que le micro entend en ce moment, près du verdict (#133). */
+.verdict-oreille { margin: -4px 0; font-size: 0.95rem; line-height: 1.2; font-weight: 700; color: var(--encre-douce); }
+.verdict-oreille.note { color: var(--encre); }
 
 .cadran { display: grid; gap: 6px; padding: 14px 0 4px; }
 .cadran.fige { opacity: 0.55; }
@@ -164,6 +170,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes appel-bord { 50% { box-shadow: inset 0 0 0 11px var(--encre); } }
 .touche.noire.en-avant { background: var(--encre); box-shadow: inset 0 0 0 3px #fff; }
 button.touche:active { filter: brightness(0.9); }
+/* Pendant le modèle : pâles, en pointillés, et le dessin rétréci — un signe de forme, pas seulement de couleur. Rien ne change de place (#142). */
+.clavier.en-attente button.touche { cursor: default; filter: none; }
+.clavier.en-attente .touche.blanche:not(.en-avant) { border-style: dashed; }
+.clavier.en-attente .touche.blanche:not(.en-avant) .gommette { opacity: 0.45; transform: scale(0.7); }
 .touche.traversee { pointer-events: none; }
 .gommette { display: grid; place-content: center; justify-items: center; gap: 1px; width: min(100% - 6px, 42px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: min(0.66rem, 3.4vw); line-height: 1; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.14); }
 
@@ -176,8 +186,20 @@ button.touche:active { filter: brightness(0.9); }
 .note-mot { font-size: 1.6rem; font-weight: 900; }
 .note-mot.juste { color: var(--juste); }
 .note-mot.decale { color: var(--attention); }
-.etapes { list-style: none; padding: 8px 0 0 !important; display: flex !important; flex-wrap: wrap; gap: 14px 10px; justify-content: center; }
-.etapes li { display: grid; justify-items: center; gap: 2px; font-size: 0.85rem; color: var(--encre-douce); min-width: 40px; }
+.etapes { list-style: none; padding: 8px 0 0 !important; display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px !important; }
+/* Un signe seul grossit avec la police ; un nom (« Sol♯ ») s'arrête à la largeur de sa colonne : sept ronds, une rangée. */
+.etapes li { display: grid; justify-items: center; gap: 2px; font-size: min(1rem, 9vw); font-weight: 700; line-height: 1.3 !important; color: var(--encre); }
+.etapes .autre-note { font-size: min(1rem, 4.4vw); }
+.etapes .pastille { max-width: 88%; height: auto !important; aspect-ratio: 1; }
+/* Les mots des signes, une fois : sept fois « un peu haut » ne tiendraient pas sous sept ronds (#136). */
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: 0.95rem; }
+.legende span { white-space: nowrap; }
+/* Côte à côte sur un téléphone : ce qui presse arrive à l'écran avec la touche demandée (#136, #137). Jamais un mot coupé. */
+.boutons.compacts { gap: 8px; }
+.boutons.compacts .bouton { flex: 1 1 8em; min-height: 52px; padding: 4px; font-size: 1rem; line-height: 1.2; text-align: center; overflow-wrap: normal; hyphens: manual; }
+.doute { display: grid; gap: 12px; }
+/* Texte agrandi : « Recommencer » tient entier dans son bouton (revue du lot 46). */
+.bilan .boutons .bouton { padding-inline: clamp(4px, 44px - 1.25rem, 24px); font-size: min(1.15rem, 8.8vw); }
 /* Les phrases possibles l'une sur l'autre, une seule visible : ce qui suit ne bouge pas sous le doigt. */
 .une-des-phrases { display: grid; }
 .une-des-phrases > * { grid-area: 1 / 1; margin: 0; }
@@ -245,6 +267,16 @@ button.touche:active { filter: brightness(0.9); }
 .ronde.ours::after, .gommette.ours::after { right: 2%; }
 .ronde.ours, .gommette.ours { isolation: isolate; }
 .oreille .entendu { grid-column: 1 / -1; }
+.oreille .propos { display: contents; }
+/* Clavier appris : la phrase et l'aide ont la même place, réservée d'avance ; quand l'une cède à l'autre, rien ne bouge (#137). */
+.page:has(> .partition) > .oreille.apprise { grid-template-columns: minmax(0, 1fr); }
+.oreille.apprise .propos { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 4px 12px; }
+.oreille.apprise > * { grid-area: 1 / 1; min-width: 0; }
+.oreille .cede { visibility: hidden; }
+.deux-issues { display: grid; gap: 4px; }
+.oreille.apprise .deux-issues { align-self: start; }
+.oreille .deux-issues p { line-height: 1.25; }
+.oreille .deux-issues .bouton { min-height: 48px; padding: 2px 4px; line-height: 1.1; }
 
 /* —— Accords —— */
 .ronde-magique { display: grid; grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr)); gap: 6px; }
@@ -255,6 +287,21 @@ button.touche:active { filter: brightness(0.9); }
 .battements { display: flex; justify-content: center; gap: 10px; }
 .battements span { width: 18px; height: 18px; border-radius: 50%; opacity: 0.25; }
 .battements span.bat { opacity: 1; transform: scale(1.3); }
+/* Toute la hauteur dès le départ : l'étoile arrive sans pousser les touches sous le doigt (#141). */
+.rang-de-la-ronde { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; min-height: 28px; }
+.rang-de-la-ronde .etoiles { align-items: center; }
+.rang-de-la-ronde .pluie { display: flex; }
+/* Les étoiles se chevauchent : cinq et un nombre tiennent à côté des battements, même à 320 px. */
+.rang-de-la-ronde .pluie + .pluie { margin-left: -10px; }
+/* La bonne touche : son rond saute au-dessus du doigt, entouré de rayons. Une forme et un mouvement, pas une couleur (#141). */
+.touche.fetee .gommette { position: relative; z-index: 2; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--encre); animation: rond-saute 0.6s ease-out; }
+.eclat { position: absolute; z-index: 2; left: 50%; bottom: -11px; width: 80px; height: 80px; margin-left: -40px; color: var(--encre); pointer-events: none; animation: eclat 0.6s ease-out; }
+/* Ni assombrie sous le doigt : le filtre enfermerait le rond sous les touches voisines. */
+/* Remplacé à chaque saut : le doigt reste posé sur la touche, pas sur lui. */
+button.touche .gommette { pointer-events: none; }
+button.touche.fetee:active { filter: none; }
+@keyframes rond-saute { 35% { transform: translateY(-56px) scale(1.25); } 70% { transform: translateY(0) scale(0.95); } }
+@keyframes eclat { 0% { transform: scale(0.4); opacity: 0; } 50% { transform: scale(1.15); opacity: 1; } }
 .chef { grid-template-columns: auto 1fr; align-items: center; }
 .clavier-large { margin: 0 -10px; }
 .chef .consigne { text-align: left; }
@@ -312,6 +359,7 @@ button.onglet { font-weight: 700; }
 .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.en-avant) { opacity: 0.45; }
 /* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
 p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13px; font-weight: 800; }
+p.aide-bloque a:not(.bouton) { padding-block: 15px; margin-block: -15px; }
 /* Jeux d'oreille, téléphone couché : le bouton à gauche, ce qu'on touche à droite, tout à l'écran (revue du lot 12). */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.jeu-oreille) { max-width: none; gap: 8px; --haut: 8px; }
@@ -397,8 +445,12 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 38px; }
   .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
 }
+@media (max-height: 700px) and (orientation: portrait) { .page:has(> .partition) > .aide-bloque { padding: 6px 12px 10px; } }
 @media (max-height: 600px) and (orientation: portrait) {
   .page:has(> .partition):has(> .oreille) { gap: 6px; }
+  /* La place de l'aide, même quand la phrase est courte : « Écouter » reste entier dessous (#137). */
+  .page:has(> .partition) > .oreille.apprise { min-height: 76px; padding-block: 2px; }
+  .oreille .deux-issues { gap: 2px; }
   .page:has(> .partition) > .oreille .onde { display: none; }
   /* La consigne redit ce que l'écran entoure déjà : ici, seule la note entendue garde sa place, et il
      reste de la marge pour une police plus large que la nôtre (CI du lot 16). */
@@ -432,7 +484,8 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 /* Police large et texte agrandi : un mot trop long se coupe plutôt que de pousser la page. */
 body { overflow-wrap: anywhere; }
 .bravo .bouton.grand { overflow-wrap: normal; }
-.onglets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Côte à côte tant que le mot le plus long (« Contrôler ») y tient ; en gros texte, l'un sous l'autre (#154). */
+.onglets { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.4rem), 1fr)); }
 .onglet { min-width: 0; }
 
 /* —— Lot 12 : jouer sans instrument juste —— */
@@ -497,11 +550,40 @@ body { overflow-wrap: anywhere; }
 /* —— Lot 18 : l'essai en famille —— */
 .champ { display: grid; gap: 6px; margin: 10px 0; }
 .champ input { font: inherit; min-height: 48px; padding: 8px 12px; border: 2px solid var(--encre-douce); border-radius: 12px; background: #fff; color: inherit; width: 100%; min-width: 0; }
+/* Petit téléphone : la corde à pincer et l'état de l'écoute tiennent sous l'introduction, même en police large (#135). */
+@media (max-height: 700px) and (orientation: portrait) {
+  .page:has(#t-cordes) { gap: 8px; --haut: 8px; }
+  .page:has(#t-cordes) > .carte { padding: 10px 12px; gap: 8px; }
+  .page:has(#t-cordes) > .carte p { line-height: 1.4; }
+  /* La dernière mesure, sous les boutons, se lit en entier même en police large (règle 4). */
+  .cordes-essai .bouton.secondaire { min-height: 52px; padding-block: 8px; }
+  .page:has(#t-cordes) > .cordes-essai li { line-height: 1.35; }
+}
 .liens-essai { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 14px; }
 .liens-essai a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
 
 /* —— Lot 26 : à 320 px, sept touches vont d'un bord à l'autre (#92) —— */
 @media (max-width: 340px) { .clavier-large { margin: 0 -16px; } }
+/* Petit téléphone : l'accord, la touche et la consigne tiennent ensemble, ronde comprise (#125). */
+@media (max-height: 840px) and (orientation: portrait) {
+  .page:has(.ronde-magique) { gap: 8px; --haut: 8px; }
+  section[aria-labelledby='t-ronde'] { padding-block: 8px 10px; gap: 8px; }
+  section[aria-labelledby='t-ronde'] .accord { min-height: 64px; line-height: 1.1; }
+  section[aria-labelledby='t-ronde'] .bouton.grand { min-height: 56px; padding-block: 6px; }
+  .page:has(.ronde-magique) .clavier { height: 150px; }
+  /* La place des étoiles mord sur les marges de la carte : la consigne reste entière, même en police large. */
+  .rang-de-la-ronde { margin-block: -4px; }
+  .chef { padding: 8px 12px; }
+  .centre-diagramme { padding-block: 8px; }
+  .chef .pastille { zoom: 0.6; }
+  .chef p { line-height: 1.35; }
+}
+/* « Mi m » ne se coupe pas : les colonnes grandissent avec le texte, le nom tient entre les bords, même en police large. */
+@media (orientation: portrait) {
+  .ronde-magique { grid-template-columns: repeat(auto-fit, minmax(calc(2.95rem + 6px), 1fr)); gap: 4px; }
+  .ronde-magique .accord { padding: 0; white-space: nowrap; font-size: min(1.15rem, 0.95rem + 0.5vw); }
+  section[aria-labelledby='t-ronde'] { padding-inline: 8px; }
+}
 /* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -509,8 +591,24 @@ body { overflow-wrap: anywhere; }
   .page:has(.ronde-magique) > .entete { grid-row: 1; }
   .page:has(.ronde-magique) > section[aria-labelledby='t-ronde'] { grid-column: 1; grid-row: 2; }
   .page:has(.ronde-magique) > .clavier-large, .page:has(.ronde-magique) > .centre-diagramme { grid-column: 2; grid-row: 2; margin: 0; }
-  .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] { padding-inline: 10px; }
+  .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; }
+  .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] { padding: 8px 7px; gap: 8px; }
+  section[aria-labelledby='t-ronde'] .accord { min-height: 64px; line-height: 1.1; }
+  section[aria-labelledby='t-ronde'] .bouton.grand { min-height: 56px; padding: 6px 8px; }
+  .battements { gap: 5px; }
+  .battements span { width: 12px; height: 12px; }
+  .rang-de-la-ronde { column-gap: 8px; }
+  /* Sept touches de 48 px d'abord (#140) ; les accords prennent le reste, sur deux rangées s'il le faut. ; 4 px de marge, Safari arrondit au 64e. */
+  .page:has(.ronde-magique):has(.clavier-large) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 4px); }
+}
+
+/* Très petit téléphone couché : les accords sur deux rangées, « Stop » et les étoiles tiennent sans le titre (#140). */
+@media (orientation: landscape) and (max-height: 340px) {
+  #t-ronde { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .battements { gap: 3px; }
+  .battements span { width: 10px; height: 10px; }
+  .rang-de-la-ronde { column-gap: 6px; }
+  .rang-de-la-ronde .pluie + .pluie { margin-left: -15px; }
 }
 
 /* —— Lot 29 : le piano de la famille —— */
@@ -568,14 +666,16 @@ html:has(.nouveaute) {
 }
 
 /* La barre du bas (lot 39) : au bas de l'écran, sur une page courte comme sur une longue. */
-.barre { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; margin: auto -16px 0; background: var(--carte); border-top: 2px solid var(--trait); }
+/* Son fond et son trait vont d'un bord à l'autre (comme le bandeau, sans défilement de côté), et descendent sous la marge
+   de l'iPhone que `body` réserve ; ses mots restent au-dessus (#126). */
+.barre { --marge: env(safe-area-inset-bottom, 0px); position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; margin: auto -16px calc(-1 * var(--marge)); padding: 2px 0 var(--marge); border-image: linear-gradient(var(--trait) 2px, var(--carte) 2px) fill 0 / 0 / 0 100vmax; }
 .barre a { flex: 1 1 auto; display: grid; place-items: center; min-height: 56px; padding: 0 8px; font-weight: 800; text-decoration: none; color: var(--encre-douce); border-top: 5px solid transparent; }
 .barre a[aria-current='page'] { border-top-color: var(--jouet-manche); color: var(--jouet-manche); }
 .page:has(> .barre) { display: flex; flex-direction: column; min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-bottom: 0; }
 /* Ce qu'on amène à l'écran (clavier, version ouverte) s'arrête au-dessus d'elle, même sur deux lignes. */
-html:has(.barre) { scroll-padding-bottom: calc(66px + (1rem - 16px) * 3.5); }
+html:has(.barre) { scroll-padding-bottom: calc(66px + (1rem - 16px) * 3.5 + env(safe-area-inset-bottom, 0px)); }
 /* L'annonce d'une nouvelle version passe devant : la barre attend au bout de la page. */
-body:has(.nouveaute) .barre { position: static; }
+body:has(.nouveaute) .barre { --marge: 0px; position: static; }
 body:has(.nouveaute) .page:has(> .barre) { min-height: 0; }
 html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 /* Sur un petit téléphone, l'accueil se serre : les quatre jeux restent au-dessus de la barre. */

@@ -13,7 +13,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   jouet : on ne l'accorde pas, tant que vous n'avez pas dit que c'est une vraie.
 - **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
-  qui ne se règle pas s'apprend tel qu'il est.
+  qui ne se règle pas, ou un piano si décalé que les morceaux au micro le
+  suivraient mal, s'apprend tel qu'il est.
 - **Jouer un morceau** en suivant les couleurs : dix-huit morceaux,
   à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour douze
   chansons, les paroles sont écrites sous les notes.
@@ -26,7 +27,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 - **Coin des parents** : les repères du piano de la famille (ronds et lapins
   de couleur, par défaut) ou sept gommettes à coller — avec, au besoin, les
   couleurs que le piano porte déjà —, huit séances de cinq minutes, puis une
-  séance du jour sans fin, conseils.
+  séance du jour sans fin, conseils ; en bas de page, si l'application est
+  prête sans réseau.
 - **Se repérer** : une barre en bas mène à « Jouer », « Instruments » (la
   guitare et le piano) et « Parents ».
 - **L'essai en famille** : dix minutes pour mesurer vos vrais instruments, et un

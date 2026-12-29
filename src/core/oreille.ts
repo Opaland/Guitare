@@ -78,17 +78,51 @@ export function apresReponse(p: Partie, justeDuPremierCoup: boolean): Partie {
 /** Les trois touches de l'écho : Do, Mi, Sol — l'accord de Do, toujours agréable à l'oreille. */
 export const TOUCHES_ECHO = [60, 64, 67] as const
 
-/** Longueur de la suite à la manche donnée (1, 2, 2, 3, 3, puis 4 pour toujours). */
-export function longueurEcho(manche: number): number {
-  return Math.max(1, Math.min(4, 1 + Math.floor(manche / 2)))
+/** Jamais plus de notes que cela. */
+export const LONGUEUR_MAX = 4
+
+/** Erreurs sur la même suite avant de la raccourcir : l'enfant cale. */
+export const ERREURS_POUR_RACCOURCIR = 2
+
+export interface PartieEcho {
+  /** Le nombre de notes de la prochaine suite. */
+  longueur: number
+  /** Suites réussies à cette longueur, depuis qu'on y est. */
+  reussites: number
+  /** Il a calé : la suite ne rallonge plus qu'après plusieurs réussites du premier coup. */
+  cale: boolean
 }
 
-/** La suite à rejouer ; à la première manche, une seule note. */
-export function suiteEcho(manche: number, hasard: Hasard): number[] {
-  return Array.from({ length: longueurEcho(manche) }, () => tirer(TOUCHES_ECHO, hasard))
+export const DEBUT_ECHO: PartieEcho = { longueur: 1, reussites: 0, cale: false }
+
+/**
+ * Une erreur se retient tout de suite, sans attendre la réussite : une mise en veille pendant
+ * le modèle ne doit pas faire oublier qu'il a calé (#142). `longueur` : celle de la suite qu'il va rejouer.
+ */
+export function apresErreur(p: PartieEcho, longueur: number, erreurs: number): PartieEcho {
+  if (erreurs >= ERREURS_POUR_RACCOURCIR) return { longueur, reussites: 0, cale: true }
+  return p.cale ? { ...p, reussites: 0 } : p
 }
 
-/** Deux erreurs de suite sur la même suite : on enlève la dernière note, sans rien dire. Jamais moins d'une. */
+/**
+ * Après une suite réussie, de `longueur` notes, au bout de `erreurs` erreurs. Sans caler : 1, 2, 2, 3, 3,
+ * puis 4 notes pour toujours. Quand il a calé, la suivante n'est pas plus longue que celle qu'il a réussie ;
+ * elle rallonge après trois réussites de suite du premier coup (#142).
+ */
+export function apresEcho(p: PartieEcho, longueur: number, erreurs: number): PartieEcho {
+  if (erreurs >= ERREURS_POUR_RACCOURCIR || (p.cale && erreurs > 0)) return apresErreur(p, longueur, erreurs)
+  const reussites = p.reussites + 1
+  const assez = p.cale ? SERIE_POUR_MONTER : p.longueur === 1 ? 1 : 2
+  if (reussites >= assez && p.longueur < LONGUEUR_MAX) return { longueur: p.longueur + 1, reussites: 0, cale: false }
+  return { ...p, reussites }
+}
+
+/** La suite à rejouer. */
+export function suiteEcho(longueur: number, hasard: Hasard): number[] {
+  return Array.from({ length: longueur }, () => tirer(TOUCHES_ECHO, hasard))
+}
+
+/** Il cale : on enlève la dernière note, sans rien dire. Jamais moins d'une. */
 export function raccourcir(suite: readonly number[]): number[] {
   return suite.slice(0, Math.max(1, suite.length - 1))
 }

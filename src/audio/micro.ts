@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { aReprendre, contexteFige } from '../core/ecoute'
-import { detecterHauteur, Lissage, volume as mesurerVolume, type OptionsDeDetection } from '../core/hauteur'
+import { aReprendre, contexteFige, dureeMuette, MUET_TROP_LONGTEMPS } from '../core/ecoute'
+import type { NavigateurPourLeMicro } from '../core/aide'
+import { chercherMelange, detecterHauteur, Lissage, type IndiceDeMelange, volume as mesurerVolume, type OptionsDeDetection } from '../core/hauteur'
+import { useEcranAllume } from '../ecranAllume'
 
 export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible' | 'muet' | 'coupe'
 
@@ -23,29 +25,53 @@ export interface Ecoute {
   trame: number
   /** Vrai quand l'application s'est bouché les oreilles (elle joue elle-même) : `hz` nul n'y veut pas dire silence. */
   sourd: boolean
+  /** Ce qui trahit plusieurs cordes à la fois dans les dernières trames ; toujours vide sans l'option `melanges`. */
+  indices: readonly IndiceDeMelange[]
   demarrer: () => Promise<void>
   arreter: () => void
   /** Ne rien entendre pendant ce temps (quand l'application joue elle-même un son). */
   sourdine: (millisecondes: number) => void
 }
 
+interface Gestes {
+  etapes: string[]
+  /** Si les étapes n'ont pas suffi. */
+  sinon?: string
+}
+
+const REVENIR = 'Revenez ici et touchez « Réessayer ».'
+
 /** Ce qu'on dit à l'écran pour chaque état, sans jargon. */
-export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string; gestes?: { navigateur: string[]; installee: string[]; sinon: string } }> = {
+export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string; gestes?: Record<NavigateurPourLeMicro | 'installee', Gestes> }> = {
   refuse: {
     titre: 'Le micro est refusé',
     aide: 'Pour écouter l’instrument, il faut autoriser le micro :',
     gestes: {
-      navigateur: [
-        'Touchez le petit cadenas (ou « aA ») à côté de l’adresse, en haut de l’écran.',
-        'Choisissez « Micro », puis « Autoriser ».',
-        'Revenez ici et touchez « Réessayer ».',
-      ],
-      installee: [
-        'Ouvrez les Réglages de l’appareil et cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android).',
-        'Choisissez « Micro », puis « Autoriser ».',
-        'Revenez ici et touchez « Réessayer ».',
-      ],
-      sinon: 'Toujours refusé ? Ouvrez les Réglages de l’appareil, cherchez votre navigateur (Safari ou Chrome), puis « Micro » et « Autoriser ».',
+      apple: {
+        etapes: ['Touchez le petit cadenas (ou « aA ») à côté de l’adresse, en haut de l’écran.', 'Choisissez « Micro », puis « Autoriser ».', REVENIR],
+        sinon: 'Toujours refusé ? Ouvrez les Réglages de l’appareil, cherchez votre navigateur (Safari ou Chrome), puis « Micro » et « Autoriser ».',
+      },
+      // Chrome a remplacé le cadenas par une icône de réglages, sur Android aussi (version 117, #151) :
+      // https://blog.chromium.org/2023/05/an-update-on-lock-icon.html
+      // « ⋮ », « Commandes du site », « Autorisations » : les mots de l'aide de Chrome pour Android,
+      // https://support.google.com/chrome/answer/114662?hl=fr-fr&co=GENIE.Platform%3DAndroid
+      chrome: {
+        etapes: [
+          'En haut de l’écran, à gauche de l’adresse, touchez l’icône de réglages : deux petits traits, chacun avec un rond. Sur un appareil plus ancien, c’est un cadenas.',
+          'Touchez « Autorisations », puis « Micro », et autorisez-le.',
+          REVENIR,
+        ],
+        sinon:
+          'Pas d’icône ? Touchez ⋮, puis « Commandes du site » et « Autorisations ». Toujours refusé ? Ouvrez les Réglages de l’appareil, cherchez Chrome, puis « Micro » et « Autoriser ».',
+      },
+      // Ailleurs (Samsung Internet, Firefox, ordinateur…), chacun a ses menus : rien qu'on n'ait pas lu.
+      autre: {
+        etapes: ['Dans votre navigateur, ouvrez les autorisations de ce site : souvent par le cadenas, ou l’icône, à côté de l’adresse.', 'Cherchez « Micro », puis choisissez « Autoriser ».', REVENIR],
+        sinon: 'Toujours refusé ? Ouvrez les Réglages de l’appareil, cherchez « Micro », et autorisez votre navigateur.',
+      },
+      installee: {
+        etapes: ['Ouvrez les Réglages de l’appareil et cherchez « Do Ré Mi » (ou Safari sur iPhone, Chrome sur Android).', 'Choisissez « Micro », puis « Autoriser ».', REVENIR],
+      },
     },
   },
   absent: {
@@ -58,7 +84,7 @@ export const MESSAGES_MICRO: Record<Panne, { titre: string; aide: string; gestes
   },
   coupe: {
     titre: 'Le micro s’est arrêté',
-    aide: 'L’appareil a repris le micro (un appel, une autre application, un casque débranché…). Touchez « Réessayer ».',
+    aide: 'L’appareil a repris le micro (un appel, une autre application, un casque débranché…). Touchez « Réessayer ». Si cela ne suffit pas, fermez complètement l’application puis rouvrez-la.',
   },
   indisponible: {
     titre: 'Le micro ne marche pas ici',
@@ -102,8 +128,11 @@ interface Ressources {
   contexte: AudioContext
   source?: MediaStreamAudioSourceNode
   boucle: number
-  veille?: { release: () => Promise<void> }
 }
+
+const RIEN = { hz: null, volume: 0, niveau: 0, trame: 0, sourd: false, indices: [] }
+/** Autant de trames que la lecture stable en garde. */
+const TRAMES_D_INDICES = 5
 
 const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
 
@@ -112,19 +141,24 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
  * le son est analysé sur l'appareil puis oublié. Quitter l'écran coupe le
  * micro et met le contexte audio en pause (AGENTS.md règle 5).
  */
-export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
+export function useEcoute(options: OptionsDeDetection & { melanges?: boolean } = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
-  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number; sourd: boolean }>({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
+  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number; sourd: boolean; indices: readonly IndiceDeMelange[] }>(RIEN)
   const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
   // Change à chaque démarrage et à chaque arrêt : un démarrage qui revient du micro
   // après qu'on a quitté l'écran se reconnaît périmé, et rend le micro (règle 5).
   const tentative = useRef(0)
+  /** Pendant la demande de micro : de quoi remettre en pause le contexte audio déjà lancé. */
+  const abandonner = useRef<(() => void) | null>(null)
   const opt = useRef(options)
   opt.current = options
 
   const arreter = useCallback(() => {
     tentative.current++
+    // Quitté avant la réponse : elle peut ne jamais venir, le contexte n'attend pas (#152).
+    abandonner.current?.()
+    abandonner.current = null
     const r = ressources.current
     if (!r) {
       // Arrêt demandé pendant que le micro démarre : le bouton redevient libre tout de suite.
@@ -137,8 +171,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.flux.getTracks().forEach((piste) => piste.stop())
     r.source?.disconnect()
     void r.contexte.suspend().catch(() => undefined)
-    void r.veille?.release().catch(() => undefined)
-    setMesure({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
+    setMesure(RIEN)
     setEtat('arret')
   }, [])
 
@@ -168,6 +201,12 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       () => noter(`contexte repris (${contexte.state})`),
       (erreur: unknown) => noter(`reprise du contexte refusée — ${direErreur(erreur)}`),
     )
+    abandonner.current = () => {
+      noter('demande de micro abandonnée')
+      pauseSiDernier()
+      // Une reprise encore en route ne doit pas le relancer après coup.
+      void reprise.then(pauseSiDernier)
+    }
     let flux: MediaStream
     try {
       // Sans les traitements « téléphone » : ils déforment la note d'un instrument.
@@ -176,6 +215,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       noter(`micro non obtenu — ${direErreur(erreur)}`)
       pauseSiDernier()
       if (moi !== tentative.current) return
+      abandonner.current = null
       const nom = erreur instanceof DOMException ? erreur.name : ''
       setEtat(nom === 'NotAllowedError' || nom === 'SecurityError' ? 'refuse' : 'absent')
       return
@@ -188,6 +228,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       void reprise.then(pauseSiDernier)
       return
     }
+    abandonner.current = null
     // En pause, ou « interrompu » sur iPhone (appel, écran verrouillé) : on reprend.
     if (aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
     let analyseur: AnalyserNode
@@ -207,6 +248,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
     const tampon = new Float32Array(analyseur.fftSize)
     const lissage = new Lissage()
+    let indices: readonly IndiceDeMelange[] = []
     let derniere = 0
     // Vrai pendant la sourdine, puis le temps que la note qui sonnait dessous soit reconnue : « rien entendu » n'y est pas un silence.
     let sourd = false
@@ -216,26 +258,26 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     let vu = { quand: performance.now(), temps: contexte.currentTime }
     ressources.current = r
     // L'appareil peut reprendre le micro : sans ce mot, l'écran croirait écouter pour toujours (#106).
-    const coupure = () => {
+    const coupure = (raison: string) => {
       if (ressources.current !== r) return
-      noter('piste terminée par l’appareil')
+      noter(raison)
       arreter()
       setEtat('coupe')
     }
-    flux.getTracks().forEach((piste) => piste.addEventListener('ended', coupure))
-    // L'écran reste allumé pendant qu'on accorde : s'il se met en veille, le micro est coupé.
-    void (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
-      ?.request('screen')
-      .then((verrou) => {
-        if (ressources.current === r) r.veille = verrou
-        else void verrou.release()
-      })
-      .catch(() => undefined)
+    flux.getTracks().forEach((piste) => piste.addEventListener('ended', () => coupure('piste terminée par l’appareil')))
+    // Combien de temps l'appareil rend la piste muette : regardé à chaque tour plutôt qu'à l'événement,
+    // une piste peut l'être déjà à l'ouverture. Rien à voir avec la sourdine, qui est la nôtre.
+    let muette: number | null = null
     const tourner = (maintenant: number) => {
       if (ressources.current !== r) return
       r.boucle = requestAnimationFrame(tourner)
       if (maintenant - derniere < INTERVALLE) return
+      muette = flux.getTracks().some((piste) => piste.muted) ? dureeMuette(muette, maintenant - derniere) : null
       derniere = maintenant
+      if (muette !== null && muette >= MUET_TROP_LONGTEMPS) {
+        // Après un appel ou Siri, la piste reste ouverte mais muette : sans ce mot, l'écran accuserait l'instrument (#150).
+        return coupure('piste rendue muette par l’appareil')
+      }
       if (contexte.currentTime > vu.temps) vu = { quand: maintenant, temps: contexte.currentTime }
       if (contexteFige({ ecoule: maintenant - vu.quand, tempsAuDepart: vu.temps, temps: contexte.currentTime })) {
         // Le contexte se dit peut-être en marche, mais n'avance pas : on n'entendrait jamais rien.
@@ -249,23 +291,27 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       }
       if (maintenant < sourdeJusqua.current) {
         lissage.vider()
+        indices = []
         sourd = true
-        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1, sourd: true }))
+        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1, sourd: true, indices }))
         return
       }
       analyseur.getFloatTimeDomainData(tampon)
       const h = detecterHauteur(tampon, contexte.sampleRate, opt.current)
       const brut = h && h.clarte > 0.8 ? h.hz : null
       const hz = lissage.ajouter(brut)
+      if (opt.current.melanges && brut !== null) indices = [...indices, chercherMelange(tampon, contexte.sampleRate, brut)].slice(-TRAMES_D_INDICES)
+      else if (hz === null) indices = []
+      const vus = indices
       if (hz !== null || brut === null) sourd = false
       const encoreSourd = sourd
-      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1, sourd: encoreSourd }))
+      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1, sourd: encoreSourd, indices: vus }))
     }
     r.boucle = requestAnimationFrame(tourner)
     noter('écoute')
     setEtat('ecoute')
     // Reprise avant même d'être branchée : « ended » est déjà passé.
-    if (flux.getTracks().some((piste) => piste.readyState === 'ended')) coupure()
+    if (flux.getTracks().some((piste) => piste.readyState === 'ended')) coupure('piste terminée avant le branchement')
   }, [arreter])
 
   const sourdine = useCallback((ms: number) => {
@@ -283,5 +329,8 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
   }, [arreter])
 
-  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, sourd: mesure.sourd, demarrer, arreter, sourdine }
+  // S'il se met en veille, l'écran coupe le micro.
+  useEcranAllume(etat === 'ecoute')
+
+  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, sourd: mesure.sourd, indices: mesure.indices, demarrer, arreter, sourdine }
 }

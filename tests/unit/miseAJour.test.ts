@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { creerVeille, ECART_MINIMAL, installer } from '../../src/miseAJour'
+import { creerVeille, ECART_MAXIMAL_REPRISE, ECART_MINIMAL, ECART_REPRISE, installer } from '../../src/miseAJour'
 
 /** Un faux conteneur de service workers : on déclenche la prise de main à la demande. */
 function faux(controleur: object | null) {
@@ -61,6 +61,52 @@ describe('la veille des nouveautés', () => {
     expect(f.update).toHaveBeenCalledTimes(1)
   })
 
+  it('fait rattraper les sons manqués à l’ouverture puis au retour, au même rythme (#124)', async () => {
+    const f = faux({})
+    const postMessage = vi.fn()
+    let heure = 0
+    const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) }, () => heure)
+    await veille.inscrire('./sw.js')
+    await vi.waitFor(() => expect(postMessage.mock.calls).toEqual([['sons']]))
+    await veille.chercher()
+    await Promise.resolve()
+    expect(postMessage).toHaveBeenCalledTimes(1)
+    heure = ECART_MINIMAL
+    await veille.chercher()
+    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(2))
+  })
+
+  it('demande les sons au nouveau travailleur dès qu’il prend la main, sans annoncer deux fois (#124)', async () => {
+    const f = faux({})
+    const ancien = { postMessage: vi.fn() }
+    const neuf = { postMessage: vi.fn() }
+    const inscription = { active: ancien }
+    const conteneur = { ...f.conteneur, controller: ancien as unknown, ready: Promise.resolve(inscription) }
+    const veille = creerVeille(conteneur)
+    const prevenu = vi.fn()
+    veille.suivre(prevenu)
+    await veille.inscrire('./sw.js')
+    await vi.waitFor(() => expect(ancien.postMessage).toHaveBeenCalledTimes(1))
+    for (const travailleur of [neuf, { postMessage: vi.fn() }]) {
+      conteneur.controller = inscription.active = travailleur
+      f.prendreLaMain()
+      await vi.waitFor(() => expect(travailleur.postMessage.mock.calls).toEqual([['sons']]))
+    }
+    expect(ancien.postMessage).toHaveBeenCalledTimes(1)
+    expect(neuf.postMessage).toHaveBeenCalledTimes(1)
+    expect(prevenu).toHaveBeenCalledTimes(1)
+  })
+
+  it('à la première installation, les sons ne se demandent qu’une fois (#124)', async () => {
+    const f = faux(null)
+    const postMessage = vi.fn()
+    const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) })
+    await veille.inscrire('./sw.js')
+    f.prendreLaMain()
+    await new Promise((r) => setTimeout(r, 5))
+    expect(postMessage).toHaveBeenCalledTimes(1)
+  })
+
   it('reste muette quand le réseau manque', async () => {
     const f = faux({})
     f.update.mockImplementation(() => Promise.reject(new Error('hors ligne')))
@@ -82,6 +128,230 @@ describe('la veille des nouveautés', () => {
     heure += 1000
     await veille.chercher()
     expect(f.update).toHaveBeenCalledTimes(2)
+  })
+
+  describe('une première installation coupée (#148)', () => {
+    /** L'inscription aboutit, puis l'installation échoue : ni version active, ni mise à jour possible. */
+    const coupee = () => {
+      const f = faux(null)
+      f.update.mockImplementation(() => Promise.reject(new TypeError('inscription effacée')))
+      const inscription: { update: typeof f.update; active: unknown; installing: unknown } = { update: f.update, active: null, installing: null }
+      f.conteneur.register.mockImplementation(() => Promise.resolve(inscription))
+      return { ...f, inscription, register: f.conteneur.register }
+    }
+
+    it('au retour du réseau, on s’inscrit de nouveau, sans attendre dix minutes ; installée, plus jamais', async () => {
+      const f = coupee()
+      let heure = 0
+      const veille = creerVeille(f.conteneur, () => heure)
+      await veille.chercher() // la page n'est pas encore chargée : rien à refaire
+      expect(f.register).not.toHaveBeenCalled()
+      await veille.inscrire('./sw.js')
+      heure = ECART_REPRISE
+      await veille.chercher()
+      expect(f.register.mock.calls).toEqual([['./sw.js'], ['./sw.js']])
+      f.inscription.active = {}
+      heure += ECART_REPRISE
+      await veille.chercher()
+      expect(f.register).toHaveBeenCalledTimes(2)
+    })
+
+    it('le travailleur lui-même introuvable : pareil', async () => {
+      const f = coupee()
+      f.register.mockImplementation(() => Promise.reject(new TypeError('hors ligne')))
+      let heure = 0
+      const veille = creerVeille(f.conteneur, () => heure)
+      await expect(veille.inscrire('./sw.js')).rejects.toThrow()
+      heure = ECART_REPRISE
+      await expect(veille.chercher()).resolves.toBeUndefined()
+      expect(f.register).toHaveBeenCalledTimes(2)
+    })
+
+    it('le réseau va et vient : un seul essai par écart, et le dernier retour n’est pas perdu', async () => {
+      vi.useFakeTimers()
+      try {
+        const f = coupee()
+        const veille = creerVeille(f.conteneur)
+        await veille.inscrire('./sw.js')
+        for (let i = 0; i < 10; i++) await veille.chercher()
+        expect(vi.getTimerCount()).toBe(1)
+        expect(f.register).toHaveBeenCalledTimes(1)
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        expect(f.register).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it.each(['l’installation échoue', 'le travailleur est introuvable'])('%s et personne ne redemande : elle réessaie seule, de moins en moins souvent, puis plus du tout une fois installée', async (panne) => {
+      vi.useFakeTimers()
+      try {
+        const f = coupee()
+        const essais: number[] = []
+        f.register.mockImplementation(() => {
+          essais.push(Date.now())
+          return panne === 'l’installation échoue' ? Promise.resolve(f.inscription) : Promise.reject(new TypeError('hors ligne'))
+        })
+        const veille = creerVeille(f.conteneur)
+        await veille.inscrire('./sw.js').catch(() => undefined)
+        await vi.advanceTimersByTimeAsync(60 * 60_000)
+        const ecarts = essais.slice(1).map((e, i) => e - essais[i]!)
+        expect(ecarts.slice(0, 4)).toEqual([1, 2, 4, 8].map((n) => n * ECART_REPRISE))
+        expect(new Set(ecarts.slice(6))).toEqual(new Set([ECART_MAXIMAL_REPRISE]))
+        expect(essais.length).toBeLessThan(20)
+        // Le réseau revient pendant une longue attente : on ne la finit pas.
+        const avant = essais.length
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        await veille.chercher()
+        expect(essais.length).toBe(avant + 1)
+        ;(f.conteneur as { controller: unknown }).controller = {}
+        await vi.advanceTimersByTimeAsync(60 * 60_000)
+        expect(essais.length).toBe(avant + 1)
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('un essai encore sans réponse : pas de second par-dessus, et le retour du réseau n’attend pas la longue pause', async () => {
+      vi.useFakeTimers()
+      try {
+        const f = coupee()
+        let echouer: (e: Error) => void = () => {}
+        const veille = creerVeille(f.conteneur)
+        await veille.inscrire('./sw.js')
+        await vi.advanceTimersByTimeAsync(3 * ECART_REPRISE)
+        expect(f.register).toHaveBeenCalledTimes(3)
+        // Le quatrième essai reste sans réponse ; le réseau revient pendant ce temps.
+        f.register.mockImplementationOnce(() => new Promise((_, non) => (echouer = non)))
+        await vi.advanceTimersByTimeAsync(6 * ECART_REPRISE)
+        await veille.chercher()
+        expect(f.register).toHaveBeenCalledTimes(4)
+        echouer(new TypeError('hors ligne'))
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        expect(f.register).toHaveBeenCalledTimes(5)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('réseau revenu pendant un essai qui finit par échouer : on réessaie après', async () => {
+      vi.useFakeTimers()
+      try {
+        const f = coupee()
+        const veille = creerVeille(f.conteneur)
+        await veille.inscrire('./sw.js')
+        f.inscription.installing = {}
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        await veille.chercher()
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        expect(f.register).toHaveBeenCalledTimes(1)
+        f.inscription.installing = null
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        expect(f.register).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('après plusieurs essais, les sons ne se demandent qu’une fois', async () => {
+      const f = coupee()
+      const postMessage = vi.fn()
+      let installee: (i: { active: { postMessage: typeof postMessage } }) => void = () => {}
+      const ready = new Promise<{ active: { postMessage: typeof postMessage } }>((ok) => (installee = ok))
+      let heure = 0
+      const veille = creerVeille({ ...f.conteneur, ready }, () => heure)
+      await veille.inscrire('./sw.js')
+      heure = ECART_REPRISE
+      await veille.chercher()
+      expect(f.register).toHaveBeenCalledTimes(2)
+      installee({ active: { postMessage } })
+      await new Promise((r) => setTimeout(r, 5))
+      expect(postMessage.mock.calls).toEqual([['sons']])
+    })
+  })
+
+  describe('« prête sans réseau » (#148)', () => {
+    const travailleur = (reponse?: boolean) => ({
+      postMessage: vi.fn((message: string, ports?: Transferable[]) => {
+        if (message === 'prete' && reponse !== undefined) (ports![0] as MessagePort).postMessage(reponse)
+      }),
+    })
+
+    it('non tant que rien n’est installé, oui dès que le travailleur a tout gardé', async () => {
+      const f = faux(null)
+      let installee: (i: { active: ReturnType<typeof travailleur> }) => void = () => {}
+      const veille = creerVeille({ ...f.conteneur, ready: new Promise((ok) => (installee = ok)) })
+      const dit: boolean[] = []
+      const quitter = veille.suivreSansReseau((p) => dit.push(p))
+      expect(dit).toEqual([false])
+      installee({ active: travailleur(true) })
+      await vi.waitFor(() => expect(dit).toEqual([false, true]))
+      quitter()
+    })
+
+    it('un travailleur en place ne suffit pas : des fichiers manquent, on ne la dit pas prête', async () => {
+      const veille = creerVeille({ ...faux({}).conteneur, ready: Promise.resolve({ active: travailleur(false) }) })
+      const dit: boolean[] = []
+      veille.suivreSansReseau((p) => dit.push(p))
+      await vi.waitFor(() => expect(dit).toEqual([false]))
+    })
+
+    it('un travailleur d’avant ne répond pas : pas prête ; le nouveau prend la main, on le redemande', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        const f = faux({})
+        const inscription = { active: travailleur() }
+        const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve(inscription) })
+        const dit: boolean[] = []
+        veille.suivreSansReseau((p) => dit.push(p))
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(dit).toEqual([false])
+        inscription.active = travailleur(true)
+        f.prendreLaMain()
+        vi.useRealTimers()
+        await vi.waitFor(() => expect(dit).toEqual([false, true]))
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('l’ancien travailleur se tait, le nouveau dit oui : le délai de la première question n’efface pas sa réponse', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        const f = faux({})
+        const inscription = { active: travailleur() }
+        const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve(inscription) })
+        const dit: boolean[] = []
+        veille.suivreSansReseau((p) => dit.push(p))
+        await vi.advanceTimersByTimeAsync(1_000)
+        inscription.active = travailleur(true)
+        f.prendreLaMain()
+        // La réponse arrive par un vrai canal, hors des fausses horloges.
+        while (!dit.length) await new Promise((r) => setImmediate(r))
+        expect(dit).toEqual([true])
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(dit).toEqual([true])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('sans service worker (navigation privée), jamais prête, et rien à attendre', async () => {
+      const dit: boolean[] = []
+      const veille = creerVeille(undefined)
+      veille.suivreSansReseau((p) => dit.push(p))
+      expect(dit).toEqual([false])
+      expect(veille.possible).toBe(false)
+      expect(creerVeille(faux(null).conteneur).possible).toBe(true)
+      vi.useFakeTimers()
+      try {
+        await veille.inscrire('./sw.js')
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('après un rechargement forcé (personne aux commandes, mais déjà installée), la suivante s’annonce', async () => {

@@ -5,6 +5,42 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.36.0] — 2026-12-29 — La ronde fête la bonne touche
+
+- La ronde des accords : la bonne touche saute, et un tour entier gagne une étoile.
+- Accords, téléphone couché : des touches assez larges pour de petits doigts.
+- Essai en famille : la corde à pincer et la dernière mesure restent à l’écran.
+
+## [0.35.0] — 2026-12-29 — Un piano décalé se fait comprendre
+
+- Piano un peu décalé partout ? Le contrôle propose de l’apprendre à l’application.
+- Contrôle du piano : « juste », « un peu haut » ou « un peu bas », sans chiffres.
+- Morceau au micro : si rien n’avance, l’aide propose le contrôle ou de jouer à l’écran.
+
+## [0.34.0] — 2026-12-29 — Des jeux et des séances plus justes
+
+- L’écho : l’enfant écoute d’abord, et la suite reste plus courte s’il a calé.
+- Les morceaux sont rangés pour de bon du plus simple au plus difficile.
+- Séance finie : « C’est fait pour aujourd’hui » vient à l’écran.
+
+## [0.33.0] — 2026-12-29 — Le micro et l’écran tiennent bon
+
+- L’écran reste allumé pendant la ronde des accords et pendant « Écouter ».
+- Micro coupé par l’appareil : l’écran le dit et propose de réessayer.
+- Coin des parents, tout en bas : l’application dit si elle est prête sans réseau.
+
+## [0.32.0] — 2026-12-29 — Un accordeur plus prudent
+
+- Accordeur : si deux cordes semblent sonner ensemble, l’écran ne fait rien tourner.
+- Accordeur : d’un pincement à l’autre, l’écran dit si la corde monte ou descend.
+- Avant d’accorder : six cordes de la même grosseur ? C’est une guitare-jouet.
+
+## [0.31.1] — 2026-12-29 — Plus sûre sans réseau
+
+- Un son mal téléchargé n’empêche plus l’application de marcher sans réseau.
+- Accords au clavier, petit téléphone : l’accord, la touche et la consigne ensemble.
+- Sur iPhone, les mots de la barre du bas restent au-dessus du trait.
+
 ## [0.31.0] — 2026-12-29 — Un coin des parents plus court
 
 - Coin des parents : la séance du jour d’abord, le reste s’ouvre d’un geste.

@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
-import { couleur, nom } from '../core/notes'
-import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
+import { direCouleur, nom } from '../core/notes'
+import { apresEcho, apresErreur, apresReponse, DEBUT, DEBUT_ECHO, ERREURS_POUR_RACCOURCIR, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
 import { lireLa } from '../core/reglages'
 import { lien, useOrigine } from '../route'
 import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
@@ -102,19 +102,19 @@ function GraveOuAigu() {
 }
 
 function Echo() {
-  const [manche, setManche] = useState(1)
+  const [partie, setPartie] = useState(DEBUT_ECHO)
   const [suite, setSuite] = useState<number[] | null>(null)
   const [position, setPosition] = useState(0)
   /** La touche que l'écran est en train de montrer ; null quand c'est à l'enfant. */
   const [montree, setMontree] = useState<number | null>(null)
   const [aLui, setALui] = useState(false)
   const [etoiles, setEtoiles] = useState(0)
+  /** Les erreurs depuis que cette suite a été tirée, raccourcie ou non. */
   const erreurs = useRef(0)
   /** La suite est réussie : l'écran prépare la manche suivante, réécouter l'annulerait. */
   const [gagne, setGagne] = useState(false)
   const { dans, vider } = useMinuteurs(() => {
     if (aLui) return
-    if (gagne) setManche((n) => n + 1)
     setSuite(null)
     setGagne(false)
     setMontree(null)
@@ -135,47 +135,50 @@ function Echo() {
     })
     dans(apres + notes.length * 800, () => setALui(true))
   }
-  const lancer = (numero: number) => {
-    const nouvelle = suiteEcho(numero, Math.random)
+  const lancer = (longueur: number) => {
+    const nouvelle = suiteEcho(longueur, Math.random)
     erreurs.current = 0
-    setManche(numero)
     setSuite(nouvelle)
     montrer(nouvelle, 300)
   }
 
+  /** L'écran joue, ou prépare la suite : les touches se taisent, une note de plus brouillerait le modèle (#142). */
+  const enAttente = suite !== null && !aLui
   const toucher = (midi: number) => {
+    if (enAttente) return
     jouerNote(midi, 0.7, 'clavier', 0, lireLa())
-    if (suite === null || !aLui) return
+    if (suite === null) return
     const resultat = toucherEcho(suite, position, midi)
     if (resultat === 'bonne') return setPosition((p) => p + 1)
     if (resultat === 'fausse') {
       erreurs.current++
-      if (erreurs.current < 2) return montrer(suite, 900)
       // Il cale : une suite plus courte, pour finir sur une réussite (revue du lot 12, Claire).
-      erreurs.current = 0
-      const courte = raccourcir(suite)
-      setSuite(courte)
-      return montrer(courte, 900)
+      const aRejouer = erreurs.current % ERREURS_POUR_RACCOURCIR === 0 ? raccourcir(suite) : suite
+      setPartie(apresErreur(partie, aRejouer.length, erreurs.current))
+      setSuite(aRejouer)
+      return montrer(aRejouer, 900)
     }
+    const suivante = apresEcho(partie, suite.length, erreurs.current)
+    setPartie(suivante)
     setEtoiles((n) => n + 1)
     setALui(false)
     setGagne(true)
     dans(500, fanfare)
-    dans(1600, () => lancer(manche + 1))
+    dans(1600, () => lancer(suivante.longueur))
   }
 
-  const dire = (notes: number[]) => notes.map((m) => `${nom(m)} (${couleur(m).nom})`).join(', ')
+  const dire = (notes: number[]) => notes.map((m) => `${nom(m)} (${direCouleur(m)})`).join(', ')
   return (
     <>
       <div className="jeu-oreille" data-testid="echo">
         <div className="tour" data-tour={suite === null ? 'avant' : aLui ? 'enfant' : 'ecran'}>
-          <Lecture premier={suite === null} oreille={aLui} inactif={gagne} onClick={() => (suite === null ? lancer(manche) : montrer(suite))} />
+          <Lecture premier={suite === null} oreille={aLui} inactif={gagne} onClick={() => (suite === null ? lancer(partie.longueur) : montrer(suite))} />
           <span className={`a-toi${aLui ? ' oui' : ''}`} aria-hidden="true">
             👇
           </span>
         </div>
         <div className="clavier-large">
-          <Clavier blanches={5} etiquette="Le clavier à l'écran" enAvant={montree === null ? undefined : new Set([montree])} onJouer={toucher} />
+          <Clavier blanches={5} enAttente={enAttente} etiquette="Le clavier à l'écran" enAvant={montree === null ? undefined : new Set([montree])} onJouer={toucher} />
         </div>
         <Etoiles nombre={etoiles} />
       </div>
@@ -191,8 +194,9 @@ function Echo() {
                 : `Écoutez : ${dire(suite)}.`}
         </p>
         <p className="discret">
-          L'écran joue et allume une touche, puis deux, puis trois, jusqu'à quatre ; quand le doigt apparaît, c'est à lui. S'il se trompe, l'écran rejoue
-          simplement la suite, puis une plus courte. Le bouton fait réécouter autant qu'il veut.
+          L'écran joue et allume une touche, puis deux, puis trois, jusqu'à quatre ; quand le doigt apparaît, c'est à lui. Tant que
+          l'écran joue, les touches sont pâles et muettes : on écoute. S'il se trompe, l'écran rejoue simplement la suite, puis une plus courte, qui ne rallonge qu'après trois
+          réussites du premier coup. Le bouton fait réécouter autant qu'il veut.
         </p>
       </section>
     </>

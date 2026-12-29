@@ -186,6 +186,7 @@ for (const taille of [100, 150]) {
     // Avant tout clic, qui ferait défiler tout seul.
     await expect(aide).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Écouter' })).toBeInViewport({ ratio: 0.98 })
+    expect((await aide.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
     await expect(page).toHaveURL(/#\/piano\/controle\?de=morceaux%2Fcoucou$/)
   })
@@ -211,13 +212,49 @@ test('pendant « Écouter », le temps ne compte pas : pas d’aide', async ({ p
   await expect(page.getByTestId('vers-controle')).toHaveCount(0)
 })
 
-test('un clavier déjà appris : pas de « contrôlez le clavier » quand rien n’avance', async ({ page }) => {
+test('un clavier déjà appris : quand rien n’avance, on propose de refaire le contrôle, plus de l’apprendre (#137)', async ({ page }) => {
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
   await page.reload()
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await page.waitForTimeout(9_500)
-  await expect(page.getByTestId('entendu')).toBeVisible()
+  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
   await expect(page.getByTestId('vers-controle')).toHaveCount(0)
+})
+
+for (const [route, onglets] of [['piano', 2], ['piano/controle', 2], ['oreille', 3], ['accords', 4], ['parents/essai', 15], ['instruments', 3], ['parents', 3], ['', 3]] as const) for (const police of ['celle du poste', 'DejaVu Sans']) {
+  test(`${route || 'accueil'} à 360 px, police ${police} : aucun mot d’onglet n’est coupé, jusqu’à 200 % (#154)`, async ({ page }) => {
+    await ouvrir(page, route, 100)
+    if (police !== 'celle du poste') await page.addStyleTag({ content: `body { font-family: '${police}', sans-serif !important; }` })
+    await expect(page.locator('.onglet, .barre a').nth(onglets - 1)).toBeAttached()
+    for (const taille of [100, 130, 150, 175, 200]) {
+      await page.addStyleTag({ content: `html { font-size: ${taille}% !important; }` })
+      const coupes = await page.locator('.onglet, .barre a').evaluateAll((l) =>
+        l.flatMap((e) => {
+          const mots: string[] = []
+          const boite = e.getBoundingClientRect()
+          const visite = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+          for (let n = visite.nextNode(); n; n = visite.nextNode()) {
+            for (const m of n.textContent!.matchAll(/[\p{L}\p{N}'’]+/gu)) {
+              const r = document.createRange()
+              r.setStart(n, m.index)
+              r.setEnd(n, m.index + m[0].length)
+              const mot = r.getBoundingClientRect()
+              // Coupé en deux lignes, ou qui sort de son onglet.
+              if (new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size > 1 || mot.left < boite.left || mot.right > boite.right) mots.push(m[0])
+            }
+          }
+          return mots
+        }),
+      )
+      expect.soft(coupes, `texte à ${taille} %`).toEqual([])
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `texte à ${taille} %`).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test('vérifier le piano à 100 % : les deux onglets restent côte à côte (#154)', async ({ page }) => {
+  await ouvrir(page, 'piano', 100)
+  const hauts = await page.locator('.onglet').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().top))
+  expect(new Set(hauts).size).toBe(1)
 })

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { version } from '../../package.json'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { Micro } from '../composants/Micro'
 import { finDeSeance, Page, partirEnEssai } from '../composants/Page'
-import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
+import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, peutEtreTropTendue, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
 import { CORDES, PLAGE_GUITARE } from '../core/guitare'
 import { attributionCourante, reperesCourants } from '../core/notes'
 import { bilan } from '../core/piano'
@@ -31,6 +31,24 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
   const etape = essai.cordes.length
   const corde = CORDES[etape]
   const { hz, niveau, trame, etat, arreter } = ecoute
+  /**
+   * Ce que l'écran demande. Quand cela change (une corde notée, par le doigt ou par le micro, une question posée),
+   * le second toucher d'un doigt pressé ne vaut pas pour la suite : il noterait une corde jamais pincée.
+   */
+  const demande = `${etat} ${etape} ${doute !== null}`
+  const [demandeVue, setDemandeVue] = useState<string | null>(null)
+  useEffect(() => {
+    const minuteur = window.setTimeout(() => setDemandeVue(demande), DELAI_DE_CONFIRMATION)
+    return () => window.clearTimeout(minuteur)
+  }, [demande])
+  const tropTot = demandeVue !== demande
+  /** Un bouton qui note, ou qui efface une mesure : sourd tant que le parent n'a pas pu lire. */
+  const auCalme = (geste: () => void) => ({ 'aria-disabled': tropTot || undefined, onClick: () => { if (!tropTot) geste() } })
+  const carte = useRef<HTMLElement>(null)
+  // L'écoute lancée, la carte monte en haut de l'écran : la consigne, l'état et la dernière mesure s'y voient ensemble (règle 4).
+  useLayoutEffect(() => {
+    if (etat === 'ecoute') carte.current?.scrollIntoView({ block: 'start' })
+  }, [etat])
   const noter = (m: MesureCorde) => {
     setDoute(null)
     navigator.vibrate?.(60)
@@ -64,20 +82,11 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
   }, [panne, etat, changer])
 
   return (
-    <section className="carte" aria-labelledby="t-cordes">
+    <section ref={carte} className="carte cordes-essai" aria-labelledby="t-cordes">
       <h2 id="t-cordes">1. Les six cordes, telles qu'elles sont</h2>
       <p>
         <strong>Ne tournez aucune mécanique.</strong> On ne cherche pas à accorder : on regarde ce que cette guitare donne aujourd'hui.
       </p>
-      {etape > 0 && (
-        <ul data-testid="cordes-mesurees">
-          {essai.cordes.map((m, i) => (
-            <li key={i}>
-              Corde {CORDES[i]!.numero} ({CORDES[i]!.repere}) : {direCorde(CORDES[i]!, m)}
-            </li>
-          ))}
-        </ul>
-      )}
       {corde && (
         <Micro ecoute={ecoute} inviter={etape === 0 ? 'Mesurer les cordes' : 'Continuer les cordes'}>
           {doute ? (
@@ -89,10 +98,10 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
                 J'ai entendu : {direCorde(corde, doute)}. Une voix ou une autre corde peut tromper le micro.
               </p>
               <div className="boutons">
-                <button className="bouton secondaire" onClick={() => noter(doute)}>
+                <button className="bouton secondaire" {...auCalme(() => noter(doute))}>
                   Oui, c'était elle
                 </button>
-                <button className="bouton secondaire" onClick={() => setDoute(null)}>
+                <button className="bouton secondaire" {...auCalme(() => setDoute(null))}>
                   Non, je recommence
                 </button>
               </div>
@@ -110,7 +119,7 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
                 ))}
               </div>
               <div className="boutons">
-                <button className="bouton secondaire" onClick={() => noter(mesure.passer())}>
+                <button className="bouton secondaire" {...auCalme(() => noter(mesure.passer()))}>
                   Rien ne se passe : passer
                 </button>
                 <button className="bouton secondaire" onClick={arreter}>
@@ -125,14 +134,26 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
         <div className="boutons">
           <button
             className="bouton secondaire"
-            onClick={() => {
+            {...auCalme(() => {
               mesure.suivante()
               changer((e) => ({ ...e, cordes: e.cordes.slice(0, -1) }))
-            }}
+            })}
           >
             Refaire la corde {CORDES[etape - 1]!.numero}
           </button>
         </div>
+      )}
+      {/* Sous la consigne : la liste qui s'allonge la poussait hors de l'écran (#135). La dernière mesure d'abord : c'est elle qu'on attend. */}
+      {etape > 0 && (
+        <ul data-testid="cordes-mesurees">
+          {essai.cordes
+            .map((m, i) => {
+              const c = CORDES[i]!
+              const dit = `Corde ${c.numero} (${c.repere}) : ${direCorde(c, m)}`
+              return <li key={i}>{peutEtreTropTendue(c, m) ? <strong role="alert">{dit}</strong> : dit}</li>
+            })
+            .reverse()}
+        </ul>
       )}
     </section>
   )

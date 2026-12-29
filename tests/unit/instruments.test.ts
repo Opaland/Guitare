@@ -144,6 +144,15 @@ describe('apprendre un clavier tel qu’il est (lot 11)', () => {
 })
 
 describe('suivre un morceau sur un clavier appris', () => {
+  it('appris à 47 centièmes, chaque touche est encore la bonne à 53, et jusqu’à 40 de plus que ce qu’on a appris, vers le haut comme vers le bas (#138)', () => {
+    const blanches = TOUCHES_BLANCHES as readonly number[]
+    for (const sens of [1, -1]) {
+      const p = profil(blanches.map((m) => m + 0.47 * sens))
+      for (const cents of [53, 86.9]) blanches.forEach((m) => expect(reconnaitreTouche(p, frequence(m + (sens * cents) / 100)), `${m}, ${sens * cents}`).toBe(rang(m)))
+      expect(reconnaitreTouche(p, frequence(67 + sens * 0.881))).toBeNull()
+    }
+  })
+
   const jouer = (s: Suivi, midi: number) => {
     s.entendre(null, 0)
     return s.entendre(frequence(midi), 0.3)
