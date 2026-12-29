@@ -120,6 +120,15 @@ const nomDe = (hz: number) => {
 }
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
 
+/** Une corde bien plus haute que sa note : elle peut casser (règle 4). Une octave au-dessus, c'est plutôt le micro qui se trompe. */
+export function peutEtreTropTendue(corde: Corde, m: MesureCorde): boolean {
+  return m.hz !== null && Math.round(ecartEnCents(m.hz, corde.midi)) > SEUIL_DANGER && !octaveACote(corde, m.hz)
+}
+
+function octaveACote(corde: Corde, hz: number): boolean {
+  return Math.abs(Math.round(ecartEnCents(hz, corde.midi))) > 1100 && Math.abs(ecartCirculaire(hz, frequence(corde.midi))) <= 50
+}
+
 /** Ce que dit la mesure : pendant l'essai, aucune consigne ne fait tourner une mécanique (règle 4). */
 export function direCorde(corde: Corde, m: MesureCorde): string {
   if (m.hz === null) return m.bruit ? 'un son, mais aucune note reconnue (trop bref ou brouillé)' : 'rien entendu'
@@ -130,8 +139,8 @@ export function direCorde(corde: Corde, m: MesureCorde): string {
   let dit: string
   if (abs <= TOLERANCE_JUSTE) dit = `à sa note (${signe})`
   else if (abs <= 50) dit = `près de sa note (${signe})`
-  else if (abs > 1100 && Math.abs(ecartCirculaire(m.hz, frequence(corde.midi))) <= 50) dit = `sa note, mais ${pluriel(Math.round(abs / 1200), 'octave')} trop ${sens} (le micro peut se tromper d’octave)`
-  else dit = `${pluriel(Math.max(1, Math.round(abs / 100)), 'demi-ton')} plus ${sens} que sa note${cents > SEUIL_DANGER ? ' : peut-être trop tendue, ne la tendez plus' : ''}`
+  else if (octaveACote(corde, m.hz)) dit = `sa note, mais ${pluriel(Math.round(abs / 1200), 'octave')} trop ${sens} (le micro peut se tromper d’octave)`
+  else dit = `${pluriel(Math.max(1, Math.round(abs / 100)), 'demi-ton')} plus ${sens} que sa note${peutEtreTropTendue(corde, m) ? ' : peut-être trop tendue, ne la tendez plus' : ''}`
   return [
     `${nomDe(m.hz)}, ${dit}`,
     ...(m.court ? ['son très bref, mesure moins sûre'] : []),

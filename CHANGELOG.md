@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.36.0] — 2026-12-29 — La ronde fête la bonne touche
+
+- La ronde des accords : la bonne touche saute, et un tour entier gagne une étoile.
+- Accords, téléphone couché : des touches assez larges pour de petits doigts.
+- Essai en famille : la corde à pincer et la dernière mesure restent à l’écran.
+
 ## [0.35.0] — 2026-12-29 — Un piano décalé se fait comprendre
 
 - Piano un peu décalé partout ? Le contrôle propose de l’apprendre à l’application.

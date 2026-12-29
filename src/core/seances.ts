@@ -30,9 +30,11 @@ export interface Seance {
    * La même séance pour une famille dont la guitare est un jouet qui ne s'accorde pas :
    * on ne demande jamais d'accorder, la séance garde son idée (revue de Tonton Marc).
    */
-  sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
+  sansGuitare?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes' | 'surLEcran'>
   /** La même séance avec le piano de la famille : ses dessins sont déjà là, rien à coller sur le clavier. */
   avecLePiano?: Pick<Seance, 'titre' | 'materiel' | 'bref' | 'etapes'>
+  /** La même séance quand le vrai clavier ne sonne pas comme l'application : l'enfant joue sur l'écran (#139). */
+  surLEcran?: Pick<Seance, 'materiel' | 'bref' | 'etapes'>
 }
 
 export const SEANCES: readonly Seance[] = [
@@ -144,6 +146,15 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
+    surLEcran: {
+      materiel: 'Le téléphone ou la tablette : votre clavier ne sonne pas comme la ronde. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+      bref: 'écran ; guitare si vous voulez',
+      etapes: [
+        { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+        { texte: 'Pendant que la ronde tourne, il touche sur l’écran la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
+        { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef sur l’écran pendant que vous l’accompagnez.' },
+      ],
+    },
     sansGuitare: {
       titre: 'La ronde magique',
       materiel: 'Le clavier ou l’écran, rien d’autre.',
@@ -153,6 +164,15 @@ export const SEANCES: readonly Seance[] = [
         { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
         { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
       ],
+      surLEcran: {
+        materiel: 'Le téléphone ou la tablette, rien d’autre : votre clavier ne sonne pas comme la ronde.',
+        bref: 'le téléphone suffit',
+        etapes: [
+          { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
+          { texte: 'Pendant que la ronde tourne, il touche sur l’écran la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
+          { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
+        ],
+      },
     },
   },
   {
@@ -179,12 +199,13 @@ export const SEANCES: readonly Seance[] = [
   },
 ]
 
-/** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder. */
-export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCourants()): readonly Seance[] {
-  if (!guitareJouet && reperes === 'gommettes') return SEANCES
+/** Les huit séances telles que cette famille les verra : avec une guitare-jouet, aucune ne demande de l'accorder ; avec un clavier décalé, la ronde se joue sur l'écran. */
+export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCourants(), clavierDecale = false): readonly Seance[] {
+  if (!guitareJouet && reperes === 'gommettes' && !clavierDecale) return SEANCES
   return SEANCES.map((s) => {
     const variante = (guitareJouet ? s.sansGuitare : undefined) ?? (reperes === 'piano' ? s.avecLePiano : undefined)
-    return variante ? { numero: s.numero, ...variante } : s
+    const choisie: Seance = variante ? { numero: s.numero, ...variante } : s
+    return clavierDecale && choisie.surLEcran ? { ...choisie, ...choisie.surLEcran } : choisie
   })
 }
 

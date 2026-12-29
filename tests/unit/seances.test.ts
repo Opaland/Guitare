@@ -308,3 +308,21 @@ describe('les séances et l’ordre des morceaux (#145)', () => {
     }
   })
 })
+
+describe('la séance 7 et un clavier décalé (#139, revue de Tonton Marc)', () => {
+  it('l’enfant joue le chef sur l’écran, jamais sur le vrai clavier ; les autres séances ne changent pas', () => {
+    for (const reperes of ['piano', 'gommettes'] as const) for (const jouet of [false, true]) {
+      const [juste, decale] = [seancesPour(jouet, reperes), seancesPour(jouet, reperes, true)]
+      expect(decale.filter((s) => s.numero !== 7)).toEqual(juste.filter((s) => s.numero !== 7))
+      const s = decale[6]!
+      expect(s.titre).toBe(juste[6]!.titre)
+      expect(s.accorder).toBe(juste[6]!.accorder)
+      expect(s.etapes.map((e) => e.route)).toEqual(juste[6]!.etapes.map((e) => e.route))
+      expect(s.materiel).toMatch(/^Le téléphone ou la tablette.*votre clavier ne sonne pas comme la ronde/)
+      expect(s.etapes[1]!.texte).toContain('sur l’écran')
+      for (const t of [s.bref, ...s.etapes.map((e) => e.texte)]) expect(t).not.toMatch(/clavier/)
+      for (const e of s.etapes) expect(e.texte.length).toBeLessThanOrEqual(220)
+      if (jouet) expect(s.materiel).not.toMatch(/accordée/)
+    }
+  })
+})

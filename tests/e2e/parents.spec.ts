@@ -540,3 +540,13 @@ test('séance 5 : « accordée juste avant » mène à l’accordeur, et l’acc
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Instruments' })).toBeVisible()
 })
+
+test('séance 7, clavier décalé : le parent est envoyé sur l’écran (#139)', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('doremi.clavier', JSON.stringify({ hz: [293.66, 329.63, 369.99, 392, 440, 493.88, 554.37] }))
+    localStorage.setItem('doremi.seances', JSON.stringify([1, 2, 3, 4, 5, 6]))
+  })
+  await page.goto('./#/parents')
+  await expect(page.getByText('votre clavier ne sonne pas comme la ronde').first()).toBeVisible()
+  await expect(page.getByText('il touche sur l’écran la touche de la couleur')).toBeVisible()
+})

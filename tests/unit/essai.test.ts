@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aConfirmer, compteRendu, direCorde, ecrireControle, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, QUESTIONS_ESSAI, type Contexte, type Essai, type MesureCorde } from '../../src/core/essai'
+import { aConfirmer, compteRendu, direCorde, ecrireControle, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, peutEtreTropTendue, QUESTIONS_ESSAI, type Contexte, type Essai, type MesureCorde } from '../../src/core/essai'
 import { CORDES } from '../../src/core/guitare'
 import { ATTRIBUTION_PAR_DEFAUT, echanger, ecartEnCents, frequence, rang } from '../../src/core/notes'
 import { TOUCHES_BLANCHES } from '../../src/core/piano'
@@ -225,6 +225,20 @@ describe('garder l’essai', () => {
     for (const abime of ['[1,2]', '{', 'null', '[1,2,3,4,5,6,"a"]']) {
       m.set('doremi.controle', abime)
       expect(lireControle(s), abime).toBeNull()
+    }
+  })
+})
+
+describe('l’alerte d’une corde trop tendue (#135, règle 4)', () => {
+  it('elle se lève exactement quand la phrase dit de ne plus tendre', () => {
+    for (const corde of CORDES) {
+      for (let cents = -1400; cents <= 1400; cents += 10) {
+        const m = { hz: frequence(corde.midi) * 2 ** (cents / 1200) }
+        expect(peutEtreTropTendue(corde, m), `corde ${corde.numero}, ${cents}`).toBe(direCorde(corde, m).includes('ne la tendez plus'))
+      }
+      expect(peutEtreTropTendue(corde, { hz: frequence(corde.midi + 3) })).toBe(true)
+      expect(peutEtreTropTendue(corde, { hz: frequence(corde.midi) })).toBe(false)
+      expect(peutEtreTropTendue(corde, { hz: null })).toBe(false)
     }
   })
 })
