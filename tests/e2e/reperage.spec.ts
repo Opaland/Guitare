@@ -164,7 +164,9 @@ test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du
   const caches: string[] = []
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab')
-    const sous = await page.evaluate(() => {
+    const sous = await page.evaluate(async () => {
+      // La barre remonte l'élément à l'image suivante : on mesure après elle (relecture de la 0.30.1).
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
       const e = document.activeElement as HTMLElement
       const b = document.querySelector('.barre')!
       return b.contains(e) || e.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1 ? '' : (e.textContent ?? e.tagName).slice(0, 30)
