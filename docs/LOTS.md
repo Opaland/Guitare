@@ -53,6 +53,7 @@ suivant ; le reste est noté ici.
 | 40 | « Retour » ramène d’où l’on vient, « Revenir à la séance » seulement pendant une séance, l’annonce aussi dans « Instruments » (#120) ; revue : `docs/revues/lot-40.md` | livré |
 | 41 | Le coin des parents de la direction A : 388 mots visibles ramenés à 215, le détail se déplie (#123) ; revue : `docs/revues/lot-41.md` | livré |
 | 42 | Dettes notées : un son manqué ne bloque plus le hors ligne (#124), la consigne des accords à l’écran (#125), la barre du bas d’un bord à l’autre et au-dessus du trait de l’iPhone (#126) ; revue : `docs/revues/lot-42.md` | livré |
+| 43 | L’accordeur d’une vraie guitare : quand une autre corde sonne, « tendez » sans condition passe de 1 285 à 3 cas sur 7 560 sons de synthèse (#131), le progrès dit en mots (#132), ce que le micro entend (#133), six cordes pareilles sont celles d’un jouet (#134) ; revue : `docs/revues/lot-43.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -149,6 +150,12 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 43, accordeur : le doute, l'extinction et le saut de 150 centièmes ne sont réglés que sur des sons de synthèse ; jamais essayés sur une vraie guitare, ni ce que change un quart de tour (#43).
+- Lot 43, accordeur : une deuxième corde pincée très doucement (0,15 à 0,3 fois le volume de la première au départ) peut rester cachée par le verdict établi : 13 cas sur 120 en synthèse.
+- Lot 43, accordeur : un fort ronflement (0,006) fait encore dire « Deux sons ? » à la place d'un bon verdict, 6 cordes sur 40 en synthèse.
+- Lot 43, accordeur : après plus d'un quart de tour d'un coup (plus de 150 centièmes), l'écran ne dit pas « ça monte » et la consigne est d'arrêter ; le pincement suivant repart de là.
+- Lot 43, accordeur : un jouet qui donnerait toujours « Deux sons ? » ne ferait jamais apparaître « Est-ce une guitare-jouet ? » dans le verdict ; la carte du bas reste (Tonton Marc).
+- Lot 43, accordeur : la ligne qui dit ce que le micro entend n'est pas essayée en gros texte (Mamie Odile).
 - Revue du lot 40 : trois liens du piano (bilan, touche fausse) disent d'où l'on vient sans qu'un test le tienne.
 - Lot 41 : « Ce choix n’a pas pu être gardé » reste dans la carte des repères ; il se cache si on la replie à la main.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).

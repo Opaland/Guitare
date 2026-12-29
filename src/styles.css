@@ -136,11 +136,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .verdict.danger { background: var(--danger-fond); border-color: var(--danger); }
 /* « Stop ! » : le geste entier doit tenir à 360 × 640, le cadran se serre (issue 58). */
 .verdict.danger .cadran { padding: 6px 0 0; }
+/* … et sa légende laisse la place au mot de l'écoute : « Stop ! » dit déjà de quel côté (#133). */
+.verdict.danger .cadran-legende { display: none; }
 .verdict-titre { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 900; line-height: 1.1; }
 .verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
 .verdict.juste .verdict-titre { color: var(--juste); }
 .verdict.danger .verdict-titre { color: var(--danger); }
-.verdict-geste { font-size: 1.15rem; }
+/* La marge : amené à l'écran, le geste y tient en entier, pas au demi-pixel près. */
+.verdict-geste { font-size: 1.15rem; scroll-margin-bottom: 6px; }
+/* Ce que le micro entend en ce moment, près du verdict (#133). */
+.verdict-oreille { margin: -4px 0; font-size: 0.95rem; line-height: 1.2; font-weight: 700; color: var(--encre-douce); }
+.verdict-oreille.note { color: var(--encre); }
 
 .cadran { display: grid; gap: 6px; padding: 14px 0 4px; }
 .cadran.fige { opacity: 0.55; }

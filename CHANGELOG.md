@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.32.0] — 2026-12-29 — Un accordeur plus prudent
+
+- Accordeur : si deux cordes semblent sonner ensemble, l’écran ne fait rien tourner.
+- Accordeur : d’un pincement à l’autre, l’écran dit si la corde monte ou descend.
+- Avant d’accorder : six cordes de la même grosseur ? C’est une guitare-jouet.
+
 ## [0.31.1] — 2026-12-29 — Plus sûre sans réseau
 
 - Un son mal téléchargé n’empêche plus l’application de marcher sans réseau.

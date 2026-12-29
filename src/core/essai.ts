@@ -21,7 +21,7 @@ const AUTRE_HAUTEUR = 300
 /** Autant de trames sonores sans note autour d'une corde : il y a du bruit. */
 const TRAMES_DE_BRUIT = 8
 /** Un son sans note au-dessus de ce volume : le micro a entendu quelque chose. */
-const VOLUME_AUDIBLE = 0.02
+export const VOLUME_AUDIBLE = 0.02
 
 function mediane(l: readonly number[]): number {
   const t = [...l].sort((a, b) => a - b)
