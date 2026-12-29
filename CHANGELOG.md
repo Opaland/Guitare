@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.35.0] — 2026-12-29 — Un piano décalé se fait comprendre
+
+- Piano un peu décalé partout ? Le contrôle propose de l’apprendre à l’application.
+- Contrôle du piano : « juste », « un peu haut » ou « un peu bas », sans chiffres.
+- Morceau au micro : si rien n’avance, l’aide propose le contrôle ou de jouer à l’écran.
+
 ## [0.34.0] — 2026-12-29 — Des jeux et des séances plus justes
 
 - L’écho : l’enfant écoute d’abord, et la suite reste plus courte s’il a calé.

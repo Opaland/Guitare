@@ -13,7 +13,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   jouet : on ne l'accorde pas, tant que vous n'avez pas dit que c'est une vraie.
 - **Vérifier le piano** : quelle note je joue, et un contrôle du clavier en
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
-  qui ne se règle pas s'apprend tel qu'il est.
+  qui ne se règle pas, ou un piano si décalé que les morceaux au micro le
+  suivraient mal, s'apprend tel qu'il est.
 - **Jouer un morceau** en suivant les couleurs : dix-huit morceaux,
   à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour douze
   chansons, les paroles sont écrites sous les notes.

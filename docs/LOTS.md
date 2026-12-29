@@ -56,6 +56,7 @@ suivant ; le reste est noté ici.
 | 43 | L’accordeur d’une vraie guitare : quand une autre corde sonne, « tendez » sans condition passe de 1 285 à 3 cas sur 7 560 sons de synthèse (#131), le progrès dit en mots (#132), ce que le micro entend (#133), six cordes pareilles sont celles d’un jouet (#134) ; revue : `docs/revues/lot-43.md` | livré |
 | 44 | Le micro, l’écran allumé et le hors-ligne : l’état « prête sans réseau » et la reprise d’une installation coupée (#148), l’écran allumé pendant la ronde et « Écouter » (#149), le micro muet annoncé (#150), les gestes du micro par navigateur (#151), le son en pause dès qu’on part (#152) ; revue : `docs/revues/lot-44.md` | livré |
 | 45 | Séances, morceaux et jeux d’oreille : l’écho se tait et s’adoucit (#142), « C’est fait » visible au retour de la dernière activité (#143), « le rond vert » (#144), l’ordre des morceaux calculé (#145), la tuile des accords (#146) ; revue : `docs/revues/lot-45.md` | livré |
+| 46 | Le piano et le clavier appris : le doute du contrôle à l’écran et des ronds en mots (#136), une aide quand un clavier appris n’avance plus (#137), apprendre un piano un peu décalé partout (#138) ; revue : `docs/revues/lot-46.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -152,6 +153,10 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 46 : Contrôle couché à 640 × 360 : quand le doute s'affiche, la touche demandée est coupée en haut.
+- Lot 46 : L'aide du clavier non appris (« Contrôlez le clavier ») fait encore glisser la page sans revenir : à 640 × 360, la note à jouer sort en partie par le haut.
+- Lot 46 : Sous les ronds du contrôle, un nom de note (« Sol♯ ») ne grossit pas au-delà de la largeur de sa colonne : environ 16 px à 360 px de large.
+- Lot 46 : La dérive de 6 centièmes, qui fixe le seuil d'apprentissage, vient d'un seul exemple.
 - Lot 45 : La règle d'effort des morceaux (#145) est un calcul, pas l'avis d'un
   professeur de musique.
 - Lot 45 : Séances 7 et 8 avec une vraie guitare : « Il vous faut » dit « Le clavier »,

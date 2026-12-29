@@ -186,6 +186,7 @@ for (const taille of [100, 150]) {
     // Avant tout clic, qui ferait défiler tout seul.
     await expect(aide).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Écouter' })).toBeInViewport({ ratio: 0.98 })
+    expect((await aide.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
     await expect(page).toHaveURL(/#\/piano\/controle\?de=morceaux%2Fcoucou$/)
   })
@@ -211,13 +212,12 @@ test('pendant « Écouter », le temps ne compte pas : pas d’aide', async ({ p
   await expect(page.getByTestId('vers-controle')).toHaveCount(0)
 })
 
-test('un clavier déjà appris : pas de « contrôlez le clavier » quand rien n’avance', async ({ page }) => {
+test('un clavier déjà appris : quand rien n’avance, on propose de refaire le contrôle, plus de l’apprendre (#137)', async ({ page }) => {
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
   await page.reload()
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await page.waitForTimeout(9_500)
-  await expect(page.getByTestId('entendu')).toBeVisible()
+  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
   await expect(page.getByTestId('vers-controle')).toHaveCount(0)
 })

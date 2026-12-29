@@ -8,8 +8,8 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { LA_REFERENCE, NOMS, nomComplet, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
-import { bilan, justesse, lire, GESTE_TOUCHE_FAUSSE, MOT_JUSTESSE, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
-import { apprendreClavier, ficheDeMesures, MOT_REFUS, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
+import { bilan, justesse, lire, motAuMicro, signeDe, GESTE_TOUCHE_FAUSSE, MOT_JUSTESSE, SIGNES, TOUCHES_BLANCHES, type Mesure } from '../core/piano'
+import { apprendreClavier, ficheDeMesures, MOT_REFUS, MOT_REFUS_SANS_SUITE, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier, lireGuitareJouet } from '../core/reglages'
 import { lien, useIci, useOrigine } from '../route'
@@ -182,10 +182,15 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
     ecrireControle(mesures)
   }, [resultat, mesures])
 
-  // Un clavier qui ne se règle pas (transposé, inégal) peut être appris tel qu'il est.
-  const aApprendre = resultat !== null && (resultat.diagnostic === 'transpose' || resultat.diagnostic === 'inegal')
+  // Un clavier qui ne se règle pas (transposé, inégal), ou si décalé que les morceaux le suivraient mal (#138), peut être appris tel qu'il est.
+  const aApprendre = resultat !== null && (resultat.diagnostic === 'transpose' || resultat.diagnostic === 'inegal' || !resultat.auMicro)
   const apprentissage = useMemo(() => (aApprendre ? apprendreClavier(mesures) : null), [aApprendre, mesures])
-  // Un clavier contrôlé juste (ou seulement décalé) n'a plus besoin de l'ancien apprentissage.
+  // La guitare accordée sur ce clavier, les morceaux écoutent à la même hauteur — sauf si un ancien clavier est encore en mémoire.
+  const auMicro = resultat !== null && (accordeSur !== null && !ancien ? bilan(mesures, accordeSur)! : resultat).auMicro
+  const profil = apprentissage && 'profil' in apprentissage ? apprentissage.profil : null
+  const refus = apprentissage && 'refus' in apprentissage ? apprentissage.refus : null
+  const proposer = profil !== null && !appris && (resultat?.diagnostic !== 'decale' || !auMicro)
+  // Un clavier contrôlé juste (ou seulement un peu décalé) n'a plus besoin de l'ancien apprentissage.
   useEffect(() => {
     if (resultat && !aApprendre) {
       ecrireClavier(null)
@@ -193,6 +198,8 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
       setAncien(false)
     }
   }, [resultat, aApprendre])
+  const lectures = mesures.map((m) => lire(m)).filter((l) => l.demiTons === 0)
+  const legende = SIGNES.filter((s) => lectures.some((l) => signeDe(l.cents) === s))
   const fiche = fini ? ficheDeMesures(mesures) : ''
   const copier = () => {
     const presse = navigator.clipboard
@@ -211,13 +218,22 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
             const mesure = mesures[i]
             const l = mesure ? lire(mesure) : null
             return (
-              <li key={m} aria-label={`${NOMS[rang(m)]} : ${l ? (l.demiTons === 0 ? MOT_JUSTESSE[justesse(l.cents)] : `sonne ${l.nomEntendu}`) : 'à contrôler'}`}>
+              <li key={m} aria-label={`${NOMS[rang(m)]} : ${l ? (l.demiTons === 0 ? signeDe(l.cents).mot : `sonne ${l.nomEntendu}`) : 'à contrôler'}`}>
                 <Pastille midi={m} taille={40} etat={i === etape ? 'active' : mesure ? undefined : 'faite'} />
-                <span>{l ? (l.demiTons === 0 ? arrondi(l.cents) : l.nomEntendu) : '·'}</span>
+                <span className={l && l.demiTons !== 0 ? 'autre-note' : undefined} aria-hidden="true">{l ? (l.demiTons === 0 ? signeDe(l.cents).signe : l.nomEntendu) : '·'}</span>
               </li>
             )
           })}
         </ol>
+        {legende.length > 0 && (
+          <p className="legende" data-testid="legende" aria-hidden="true">
+            {legende.map((s) => (
+              <span key={s.signe}>
+                {s.signe} {s.mot}
+              </span>
+            ))}
+          </p>
+        )}
       </section>
 
       {!fini && demandee !== null && (
@@ -229,7 +245,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
             </p>
             {etape > 0 && (
-              <div className="boutons">
+              <div className="boutons compacts">
                 {effacer ? (
                   // « Non » prend la place de « Recommencer » : le second toucher d'un doigt pressé n'efface rien (#107).
                   <>
@@ -253,17 +269,17 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               </div>
             )}
             {doute !== null && (
-              <>
+              <div className="doute" ref={montrerLeResultat}>
                 <p>
                   J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée à l'écran, dites-le :
                   c'est peut-être le clavier qui est décalé.
                 </p>
-                <div className="boutons">
+                <div className="boutons compacts">
                   <button className="bouton secondaire" onClick={retenirQuandMeme}>
                     Oui, c'est bien cette touche
                   </button>
                 </div>
-              </>
+              </div>
             )}
           </section>
           <p className="discret centre-texte">Le Do est la touche blanche à gauche d'un groupe de deux touches noires.</p>
@@ -271,11 +287,13 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
       )}
 
       {resultat && (
-        <section className={`carte ${resultat.diagnostic === 'juste' ? 'reussite' : 'alerte'}`} role="status" data-testid="bilan" ref={montrerLeResultat}>
+        <section className={`carte ${resultat.diagnostic === 'juste' && resultat.auMicro ? 'reussite' : 'alerte'} bilan`} role="status" data-testid="bilan" ref={montrerLeResultat}>
           <h2>{resultat.titre}</h2>
           {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
-          {!(apprentissage && 'refus' in apprentissage && apprentissage.refus === 'confondues') && (
-            <p>{resultat.explication}</p>
+          {refus !== 'confondues' && <p>{resultat.explication}</p>}
+          {/* Juste, rien de nouveau ; refusé ou appris, la phrase d'après le dit déjà. */}
+          {!appris && refus === null && (resultat.diagnostic !== 'juste' || !auMicro) && (
+            <p data-testid="au-micro">{motAuMicro({ diagnostic: resultat.diagnostic, auMicro })}</p>
           )}
           <div className="boutons">
             {resultat.diagnostic === 'decale' && !lireGuitareJouet() && laValide(laDuClavier) && accordeSur === null && (
@@ -294,12 +312,12 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
                 C'est noté : accorder la guitare
               </a>
             )}
-            {apprentissage && 'profil' in apprentissage && !appris && (
+            {proposer && (
               <button
                 className="bouton"
                 onClick={() => {
                   // Stockage refusé (navigation privée) : appris pour cette fois, et on le dit.
-                  setEchec(!ecrireClavier(apprentissage.profil))
+                  setEchec(!ecrireClavier(profil))
                   setAppris(true)
                   setAncien(false)
                 }}
@@ -314,13 +332,17 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               Recommencer
             </button>
           </div>
-          {apprentissage && 'profil' in apprentissage && !appris && (
+          {proposer && (
             <p>
               Si ce clavier ne se règle pas (un piano-jouet, par exemple) et que vous avez bien appuyé sur les sept touches montrées,
               l'application peut l'apprendre : dans les morceaux, elle reconnaîtra alors chaque touche au son qu'elle fait vraiment.
             </p>
           )}
-          {apprentissage && 'refus' in apprentissage && <p data-testid="refus-clavier">{MOT_REFUS[apprentissage.refus]}</p>}
+          {refus !== null && (
+            <p data-testid="refus-clavier">
+              {!resultat.auMicro ? MOT_REFUS[refus] : ancien ? MOT_REFUS_SANS_SUITE.ancien : `${MOT_REFUS_SANS_SUITE.suivi} ${motAuMicro(resultat)}`}
+            </p>
+          )}
           {aApprendre && ancien && !appris && (
             <p data-testid="ancien-clavier">
               Un clavier appris plus tôt est toujours en mémoire : tant que vous n'apprenez pas celui-ci, les morceaux reconnaissent l'ancien.{' '}
@@ -342,8 +364,15 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
             <div data-testid="clavier-appris">
               <p>
                 <strong>C'est noté : ce clavier est appris tel qu'il est.</strong> Dans les morceaux, « Jouer sur le vrai clavier » reconnaît
-                maintenant ses touches. Ce que l'application joue elle-même (« Écouter », les touches à l'écran) reste aux notes justes : cela
-                ne sonnera pas tout à fait comme votre clavier, et il ne pourra pas jouer juste avec la guitare.
+                maintenant ses touches.
+                {/* Accordée sur ce clavier, l'application joue à sa hauteur, et la guitare aussi. */}
+                {accordeSur === null && (
+                  <>
+                    {' '}
+                    Ce que l'application joue elle-même (« Écouter », les touches à l'écran) reste aux notes justes : cela ne sonnera pas tout à
+                    fait comme votre clavier{resultat.diagnostic === 'inegal' || resultat.diagnostic === 'transpose' ? ', et il ne pourra pas jouer juste avec la guitare.' : '.'}
+                  </>
+                )}
               </p>
               <div className="boutons">
                 <a className="bouton" href={lien('morceaux', ici)}>
