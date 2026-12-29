@@ -68,7 +68,7 @@ test('morceau de guitare au micro : si rien n’avance, le parent a une issue ve
   // Visible sans chercher : avant tout clic, qui ferait défiler tout seul (revue du lot 26).
   await expect(aide).toBeInViewport({ ratio: 1 })
   await aide.getByRole('link', { name: 'Vérifiez la guitare' }).click()
-  await expect(page).toHaveURL(/#\/guitare$/)
+  await expect(page).toHaveURL(/#\/guitare\?de=morceaux%2Fpetit-train$/)
 })
 
 // Relecture du lot 26 : à la guitare ou téléphone couché, la page glissait jusqu'à cacher « Stop ».
@@ -187,7 +187,7 @@ for (const taille of [100, 150]) {
     await expect(aide).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Écouter' })).toBeInViewport({ ratio: 0.98 })
     await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
-    await expect(page).toHaveURL(/#\/piano\/controle$/)
+    await expect(page).toHaveURL(/#\/piano\/controle\?de=morceaux%2Fcoucou$/)
   })
 }
 

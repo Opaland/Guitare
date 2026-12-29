@@ -4,7 +4,7 @@ import { Pastille } from '../composants/Pastille'
 import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
 import { lireEtoiles } from '../core/progres'
 import { estOurs } from '../core/partition'
-import { lien } from '../route'
+import { lien, useIci, useOrigine } from '../route'
 
 export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine?: boolean }) {
   return (
@@ -20,11 +20,11 @@ export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine
   )
 }
 
-function Carte({ m, etoiles }: { m: Morceau; etoiles: number }) {
+function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) {
   // Cinq : à quatre, deux chansons ont le même début.
   const apercu = notesDe(m).slice(0, 5)
   return (
-    <a className="carte-morceau" href={lien(`morceaux/${m.id}`)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
+    <a className="carte-morceau" href={lien(`morceaux/${m.id}`, de)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
       <span className="apercu" aria-hidden="true">
         {apercu.map((n, i) => (
           <Pastille key={i} midi={n.midi} taille={estOurs(n.midi) ? 38 : 30} muette />
@@ -42,6 +42,8 @@ function Carte({ m, etoiles }: { m: Morceau; etoiles: number }) {
 
 export function Morceaux() {
   const etoiles = lireEtoiles()
+  const ici = useIci()
+  const origine = useOrigine()
   const groupe = (instrument: Morceau['instrument']) => MORCEAUX.filter((m) => m.instrument === instrument).sort((a, b) => a.niveau - b.niveau)
   return (
     <Page titre="Jouer un morceau">
@@ -55,13 +57,13 @@ export function Morceaux() {
           <h2 id={`t-${instrument}`}>{titre}</h2>
           <div className="liste-morceaux">
             {groupe(instrument).map((m) => (
-              <Carte key={m.id} m={m} etoiles={etoiles[m.id] ?? 0} />
+              <Carte key={m.id} m={m} etoiles={etoiles[m.id] ?? 0} de={origine && ici} />
             ))}
           </div>
         </section>
       ))}
       <p className="discret">Du plus simple au plus difficile.</p>
-      <a className="lien-parents" href={lien('parents/gommettes', 'morceaux')}>
+      <a className="lien-parents" href={lien('parents/gommettes', ici)}>
         {reperesCourants() === 'piano' ? 'Les dessins du piano, et les gommettes de la guitare' : 'Quelles gommettes coller ?'}
         <small>Tout est dans le coin des parents</small>
       </a>

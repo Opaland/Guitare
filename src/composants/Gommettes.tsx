@@ -7,7 +7,7 @@ import { Repli } from './Repli'
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 
-export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'essai' | null; onChange?: () => void }) {
+export function Gommettes({ retour = null, vers, onChange }: { retour?: 'seance' | 'essai' | null; vers?: string; onChange?: () => void }) {
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const [reperes, setReperes] = useState(reperesCourants)
   const piano = reperes === 'piano'
@@ -147,6 +147,14 @@ export function Gommettes({ retour = null, onChange }: { retour?: 'seance' | 'es
         <div className="boutons">
           <a className="bouton secondaire" href={lien('parents/essai')}>
             Revenir à l'essai
+          </a>
+        </div>
+      )}
+      {/* Venu d'un autre écran, hors séance et essai : « Retour » est loin, tout en haut (revue du lot 40). */}
+      {!retour && vers && (
+        <div className="boutons">
+          <a className="bouton secondaire" href={lien(vers)}>
+            Revenir à l'écran d'avant
           </a>
         </div>
       )}

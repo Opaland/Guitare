@@ -1,8 +1,19 @@
 import { useSyncExternalStore } from 'react'
 
-const ancre = () => window.location.hash.replace(/^#\/?/, '').split('?de=')
-const lire = () => decodeURIComponent(ancre()[0]!)
-const lireOrigine = () => decodeURIComponent(ancre()[1] ?? '')
+const brute = () => window.location.hash.replace(/^#\/?/, '')
+/** Une adresse tronquée (lien mal copié) ne vaut rien, mais n'éteint pas l'écran. */
+const decoder = (texte = '') => {
+  try {
+    return decodeURIComponent(texte)
+  } catch {
+    return ''
+  }
+}
+const lire = () => decoder(brute().split('?de=')[0])
+const lireOrigine = () => decoder(brute().split('?de=')[1])
+/** Au-delà, on ne retient plus que l'écran lui-même : à tourner en rond, l'adresse grandirait sans fin. */
+const ADRESSE_MAX = 200
+const lireIci = () => (brute().length > ADRESSE_MAX ? brute().split('?de=')[0]! : brute())
 const ecouter = (change: () => void) => {
   window.addEventListener('hashchange', change)
   return () => window.removeEventListener('hashchange', change)
@@ -33,6 +44,11 @@ export function useAdresse(): string {
  */
 export function useOrigine(): string {
   return useSyncExternalStore(ecouter, lireOrigine)
+}
+
+/** L'écran courant et d'où il a été ouvert : à donner en `de` pour que « Retour » remonte tout le chemin. */
+export function useIci(): string {
+  return useSyncExternalStore(ecouter, lireIci)
 }
 
 /** `de` : l'écran où « Retour » doit ramener, si ce n'est pas celui d'où cet écran s'ouvre d'habitude. */
