@@ -14,6 +14,8 @@ const CADENCE = 60 * 60_000
 interface Conteneur {
   readonly controller: unknown
   addEventListener(type: 'controllerchange', ecouteur: () => void): void
+  /** La portée une fois servie : c'est à ce travailleur-là qu'on demande les sons. */
+  readonly ready?: Promise<{ active: { postMessage(message: string): void } | null }>
   register(adresse: string): Promise<{ update(): Promise<unknown>; active?: unknown }>
 }
 
@@ -24,6 +26,9 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
   let demandee = 0
   const abonnes = new Set<() => void>()
 
+  // Les sons manqués à l'installation (#124) : le travailleur ne redemande que ceux qu'il n'a pas.
+  const rattraperLesSons = () => void conteneur?.ready?.then(({ active }) => active?.postMessage('sons'))
+
   // Branché tout de suite : une prise de main qui précède l'écoute serait perdue.
   conteneur?.addEventListener('controllerchange', () => {
     // La toute première installation prend la main elle aussi : ce n'est pas une nouveauté.
@@ -31,6 +36,9 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
       dejaServie = true
       return
     }
+    // Un son a pu changer avec la version : l'ancien travailleur ne pouvait pas le garder, le neuf si.
+    // À chaque prise de main, même déjà annoncée ; « sons » n'en provoque aucune, donc pas de boucle.
+    rattraperLesSons()
     if (prete) return
     prete = true
     abonnes.forEach((f) => f())
@@ -48,13 +56,14 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
       // Rechargement forcé : personne aux commandes de la page, mais une version était déjà là.
       if (faite?.active) dejaServie = true
       demandee = maintenant()
+      rattraperLesSons()
     },
     async chercher() {
       if (!inscription || maintenant() - demandee < ECART_MINIMAL) return
       const avant = demandee
       demandee = maintenant()
       // Sans réseau, l'écart n'est pas consommé : « online » redemandera.
-      await inscription.update().catch(() => void (demandee = avant))
+      await inscription.update().then(rattraperLesSons, () => void (demandee = avant))
     },
   }
 }

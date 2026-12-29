@@ -1,7 +1,47 @@
 /* Service worker de Do Ré Mi Couleurs — généré au build (vite.config.ts). */
-/* global self, caches, fetch, Request, Response, URL */
+/* global self, caches, crypto, fetch, setTimeout, AbortController, AbortSignal, Request, Response, URL */
 const CACHE = 'doremi-__VERSION__'
+/** L'application : gardée d'abord, tout ou rien. */
 const FICHIERS = '__FICHIERS__'
+/** Les sons et leur empreinte : un son manqué se rattrape, la note simple sonne en attendant (#124). */
+const SONS = '__SONS__'
+
+// Toujours le cache de cette version : pendant une mise à jour, l'ancien est encore là.
+const lire = (demande) => caches.open(CACHE).then((c) => c.match(demande, { ignoreSearch: true, ignoreVary: true }))
+
+/** Garde un son s'il est entier et de cette version : ni erreur, ni morceau, ni page de connexion au wifi. */
+async function garder(son, reponse) {
+  if (!reponse || reponse.status !== 200) return
+  const octets = await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer())
+  const empreinte = [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('')
+  if (empreinte === SONS[son]) await (await caches.open(CACHE)).put(son, reponse)
+}
+
+/** Un son qui pend retiendrait la version suivante : le navigateur attend qu'on ait fini pour lui passer la main. */
+const DELAI = 60_000
+function abandon() {
+  if (AbortSignal.timeout) return AbortSignal.timeout(DELAI)
+  const c = new AbortController()
+  setTimeout(() => c.abort(), DELAI)
+  return c.signal
+}
+
+/** Les sons en chemin : la page et le rattrapage ne demandent pas deux fois le même. */
+const enChemin = new Map()
+
+function demanderLeSon(son) {
+  if (!enChemin.has(son)) {
+    const demande = fetch(new Request(son, { cache: 'no-cache' }), { signal: abandon() })
+      .then(async (reponse) => {
+        // Téléphone plein : le son se joue, il n'est seulement pas gardé.
+        await garder(son, reponse.clone()).catch(() => undefined)
+        return reponse
+      })
+      .finally(() => enChemin.delete(son))
+    enChemin.set(son, demande)
+  }
+  return enChemin.get(son).then((reponse) => reponse.clone())
+}
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -18,19 +58,39 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((cles) => Promise.all(cles.filter((c) => c.startsWith('doremi-') && c !== CACHE).map((c) => caches.delete(c))))
+      .then(async (cles) => {
+        const anciens = cles.filter((c) => c.startsWith('doremi-') && c !== CACHE)
+        // Les sons qui n'ont pas changé passent d'une version à l'autre sans réseau.
+        for (const nom of anciens) {
+          const ancien = await caches.open(nom)
+          // Un par un, l'ancien effacé à mesure : un téléphone presque plein n'a jamais à les garder tous en double.
+          for (const son of Object.keys(SONS)) {
+            await garder(son, await ancien.match(son)).catch(() => undefined)
+            await ancien.delete(son)
+          }
+        }
+        await Promise.all(anciens.map((c) => caches.delete(c)))
+      })
       .then(() => self.clients.claim()),
   )
 })
 
+// La page le demande à l'ouverture et à son retour (src/miseAJour.ts) : un seul essai par son manquant.
+self.addEventListener('message', (e) => {
+  if (e.data !== 'sons') return
+  e.waitUntil(Promise.all(Object.keys(SONS).map(async (son) => (await lire(son)) || demanderLeSon(son).catch(() => undefined))))
+})
+
 self.addEventListener('fetch', (e) => {
   const { request } = e
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+  const adresse = new URL(request.url)
+  if (request.method !== 'GET' || adresse.origin !== self.location.origin) return
+  const son = Object.keys(SONS).find((s) => new URL(s, self.location).pathname === adresse.pathname)
   e.respondWith(
-    caches.match(request, { ignoreSearch: true, ignoreVary: true }).then(
+    lire(request).then(
       (enCache) =>
         enCache ||
-        fetch(request).catch(() => (request.mode === 'navigate' ? caches.match('./') : Response.error())),
+        (son ? demanderLeSon(son) : fetch(request)).catch(() => (request.mode === 'navigate' ? lire('./') : Response.error())),
     ),
   )
 })

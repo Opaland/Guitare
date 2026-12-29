@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.31.1] — 2026-12-29 — Plus sûre sans réseau
+
+- Un son mal téléchargé n’empêche plus l’application de marcher sans réseau.
+- Accords au clavier, petit téléphone : l’accord, la touche et la consigne ensemble.
+- Sur iPhone, les mots de la barre du bas restent au-dessus du trait.
+
 ## [0.31.0] — 2026-12-29 — Un coin des parents plus court
 
 - Coin des parents : la séance du jour d’abord, le reste s’ouvre d’un geste.

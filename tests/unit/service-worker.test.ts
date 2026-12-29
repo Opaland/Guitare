@@ -1,26 +1,311 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const ORIGINE = 'https://famille.test/Guitare/'
+const adresse = (x: string | Request) => new URL(typeof x === 'string' ? x : x.url, ORIGINE).href
+const empreinte = (texte: string) => createHash('sha256').update(texte).digest('hex')
+
+/** Un cache comme celui du navigateur : `addAll` est tout ou rien, `put` refuse une réponse partielle. */
+class FauxCache {
+  contenu = new Map<string, Response>()
+  /** `place` : le nombre de sons que le téléphone peut garder, tous caches réunis. */
+  constructor(
+    private reseau: (r: Request) => Promise<Response>,
+    private place: () => boolean = () => true,
+  ) {}
+  async addAll(liste: Request[]) {
+    const recues = await Promise.all(liste.map(async (r) => [r.url, await this.reseau(r)] as const))
+    if (recues.some(([, r]) => !r.ok || r.status === 206)) throw new TypeError('addAll')
+    for (const [url, r] of recues) this.contenu.set(url, r)
+  }
+  async put(cle: string, r: Response) {
+    if (r.status === 206) throw new TypeError('put')
+    if (!this.place()) throw new DOMException('plein', 'QuotaExceededError')
+    this.contenu.set(adresse(cle), r)
+  }
+  async match(cle: string | Request, { ignoreSearch = false }: CacheQueryOptions = {}) {
+    const voulue = (url: string) => (ignoreSearch ? url.split('?')[0]! : url)
+    for (const [url, r] of this.contenu) if (voulue(url) === voulue(adresse(cle))) return r.clone()
+    return undefined
+  }
+  async delete(cle: string) {
+    return this.contenu.delete(adresse(cle))
+  }
+  lire = async (cle: string) => (await this.match(cle))?.text()
+}
+
+type Reponse = () => Response | Promise<Response>
+
+/** Le vrai travailleur (src/sw.modele.js), avec un faux réseau et de faux caches qu'on peut lui faire partager. */
+function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string>, place = Infinity, AbortSignal = globalThis.AbortSignal as object } = {}) {
+  const demandes: { url: string; cache: string }[] = []
+  const ecouteurs: Record<string, (e: object) => void> = {}
+  class Demande {
+    url: string
+    cache: string
+    method = 'GET'
+    mode: string
+    constructor(url: string, o: { cache?: string; mode?: string } = {}) {
+      this.url = adresse(url)
+      this.cache = o.cache ?? 'default'
+      this.mode = o.mode ?? 'cors'
+    }
+  }
+  const sonsGardes = () => [...armoire.values()].flatMap((c) => [...c.contenu.keys()]).filter((url) => url.endsWith('.mp3')).length
+  const fetch = async (r: Request, { signal }: { signal?: AbortSignal } = {}) => {
+    const chemin = r.url.slice(ORIGINE.length).split('?')[0] || './'
+    demandes.push({ url: chemin, cache: r.cache })
+    const reponse = reseau[chemin]
+    if (!reponse) throw new TypeError('hors ligne')
+    return Promise.race([reponse(), new Promise<never>((_, non) => signal?.addEventListener('abort', () => non(signal.reason)))])
+  }
+  const caches = {
+    open: async (nom: string) => {
+      if (!armoire.has(nom)) armoire.set(nom, new FauxCache(fetch, () => sonsGardes() < place))
+      return armoire.get(nom)!
+    },
+    keys: async () => [...armoire.keys()],
+    delete: async (nom: string) => armoire.delete(nom),
+    match: async (cle: string | Request) => {
+      for (const c of armoire.values()) if (await c.match(cle)) return c.match(cle)
+      return undefined
+    },
+  }
+  const self = {
+    addEventListener: (nom: string, f: (typeof ecouteurs)[string]) => void (ecouteurs[nom] = f),
+    skipWaiting: vi.fn(async () => undefined),
+    clients: { claim: vi.fn(async () => undefined) },
+    location: new URL('sw.js', ORIGINE),
+  }
+  const source = readFileSync('src/sw.modele.js', 'utf8')
+    .replace('__VERSION__', version)
+    .replace("'__FICHIERS__'", "['./', 'assets/a.js']")
+    .replace("'__SONS__'", JSON.stringify(Object.fromEntries(Object.entries(sons).map(([f, t]) => [f, empreinte(t)]))))
+  new Function('self', 'caches', 'fetch', 'Request', 'AbortSignal', source)(self, caches, fetch, Demande, AbortSignal)
+  const lancer = async (nom: string, e: object = {}) => {
+    let fini: Promise<unknown> = Promise.resolve()
+    ecouteurs[nom]?.({ ...e, waitUntil: (p: Promise<unknown>) => (fini = p) })
+    await fini
+  }
+  return {
+    self,
+    armoire,
+    demandes,
+    cache: () => armoire.get(`doremi-${version}`)!,
+    installer: () => lancer('install'),
+    activer: () => lancer('activate'),
+    rattraper: () => lancer('message', { data: 'sons' }),
+    demander: async (url: string, mode?: string) => {
+      let rendue: Promise<Response> | undefined
+      ecouteurs.fetch!({ request: new Demande(url, { mode }), respondWith: (p: Promise<Response>) => (rendue = p) })
+      return (await rendue)!
+    },
+  }
+}
+
+const dit = (texte: string, status = 200): Reponse => () => new Response(texte, { status })
+const APPLI = { './': dit('page'), 'assets/a.js': dit('code') }
+const TOUT = { ...APPLI, 'sons/a.mp3': dit('son a'), 'sons/b.mp3': dit('son b') }
+
+/** L'ancienne version, gardée en entier, dans l'armoire que la neuve va trouver. */
+async function ancienne(sons: Record<string, string>) {
+  const t = travailleur({ ...APPLI, './': dit('ancienne page'), ...Object.fromEntries(Object.entries(sons).map(([f, s]) => [f, dit(s)])) }, { version: 'ancienne', sons })
+  await t.installer()
+  await t.rattraper()
+  return t.armoire
+}
 
 describe('le service worker', () => {
-  it('précharge les fichiers sans passer par le cache du navigateur', async () => {
-    const ecouteurs: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {}
-    const demandes: { url: string; cache?: string }[] = []
-    const self = { addEventListener: (nom: string, f: (typeof ecouteurs)[string]) => (ecouteurs[nom] = f), skipWaiting: () => undefined }
-    const caches = { open: async () => ({ addAll: async (liste: typeof demandes) => void demandes.push(...liste) }) }
-    class Demande {
-      cache?: string
-      constructor(public url: string, options?: { cache?: string }) {
-        this.cache = options?.cache
-      }
-    }
-    const source = readFileSync('src/sw.modele.js', 'utf8').replace("'__FICHIERS__'", "['./', 'assets/a.js']")
-    new Function('self', 'caches', 'Request', source)(self, caches, Demande)
-    let fini: Promise<unknown> = Promise.resolve()
-    ecouteurs.install!({ waitUntil: (p) => (fini = p) })
-    await fini
-    expect(demandes.map((d) => [d.url, d.cache])).toEqual([
-      ['./', 'reload'],
-      ['assets/a.js', 'reload'],
+  it('précharge l’application sans passer par le cache du navigateur', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    expect(t.demandes.slice(0, 2)).toEqual([
+      { url: './', cache: 'reload' },
+      { url: 'assets/a.js', cache: 'reload' },
     ])
+  })
+
+  it('un son introuvable ou qui n’arrive jamais ne bloque pas l’installation (#124)', async () => {
+    const t = travailleur({ ...APPLI, 'sons/a.mp3': dit('', 404), 'sons/b.mp3': () => new Promise(() => undefined) })
+    await t.installer()
+    expect(t.self.skipWaiting).toHaveBeenCalled()
+    expect(await t.cache().lire('./')).toBe('page')
+    expect(await t.cache().lire('assets/a.js')).toBe('code')
+  })
+
+  it('l’application, elle, reste tout ou rien', async () => {
+    const t = travailleur({ ...TOUT, 'assets/a.js': dit('', 500) })
+    await expect(t.installer()).rejects.toThrow()
+    expect(t.self.skipWaiting).not.toHaveBeenCalled()
+  })
+
+  it('les sons se rattrapent ensuite, et ceux qu’on a ne se redemandent pas (#124)', async () => {
+    const reseau: Record<string, Reponse> = { ...TOUT, 'sons/a.mp3': dit('', 503) }
+    const t = travailleur(reseau)
+    await t.installer()
+    await t.activer()
+    await t.rattraper()
+    expect(await t.cache().lire('sons/a.mp3')).toBeUndefined()
+    expect(await t.cache().lire('sons/b.mp3')).toBe('son b')
+    reseau['sons/a.mp3'] = dit('son a')
+    t.demandes.length = 0
+    await t.rattraper()
+    await t.rattraper()
+    expect(await t.cache().lire('sons/a.mp3')).toBe('son a')
+    // Une demande par son manquant et par passage, pas davantage.
+    expect(t.demandes.map((d) => d.url)).toEqual(['sons/a.mp3'])
+  })
+
+  it('un son manquant est gardé quand la page le demande (#124)', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    expect(await (await t.demander('sons/a.mp3?x')).text()).toBe('son a')
+    expect(await t.cache().lire('sons/a.mp3')).toBe('son a')
+    t.demandes.length = 0
+    expect(await (await t.demander('sons/a.mp3')).text()).toBe('son a')
+    expect(t.demandes).toEqual([])
+  })
+
+  it.each([
+    ['en erreur', 'son a', 404],
+    ['partielle', 'son a', 206],
+    ['tronquée', 'son', 200],
+    ['d’une page de connexion au wifi, ou d’une autre version', '<html>', 200],
+  ])('une réponse %s n’est jamais gardée, mais la page la reçoit (#124)', async (_, texte, status) => {
+    const t = travailleur({ ...APPLI, 'sons/a.mp3': dit(texte, status) })
+    await t.installer()
+    await t.rattraper()
+    const rendue = await t.demander('sons/a.mp3')
+    expect(rendue.status).toBe(status)
+    expect(await rendue.text()).toBe(texte)
+    expect(await t.cache().lire('sons/a.mp3')).toBeUndefined()
+  })
+
+  it('le même son demandé deux fois en même temps ne part qu’une fois sur le réseau', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    t.demandes.length = 0
+    const [, , r] = await Promise.all([t.rattraper(), t.demander('sons/a.mp3'), t.demander('sons/a.mp3')])
+    expect(await r.text()).toBe('son a')
+    expect(t.demandes.filter((d) => d.url === 'sons/a.mp3')).toHaveLength(1)
+  })
+
+  it('à la mise à jour, les sons inchangés sont repris de l’ancienne version, les autres non (#124)', async () => {
+    const armoire = await ancienne({ 'sons/a.mp3': 'son a', 'sons/b.mp3': 'vieux son b' })
+    const t = travailleur(APPLI, { armoire })
+    await t.installer()
+    // Rien n'est jeté tant que la neuve n'est pas là.
+    expect([...armoire.keys()]).toEqual(['doremi-ancienne', 'doremi-neuve'])
+    await t.activer()
+    expect([...armoire.keys()]).toEqual(['doremi-neuve'])
+    expect(await t.cache().lire('sons/a.mp3')).toBe('son a')
+    expect(await t.cache().lire('sons/b.mp3')).toBeUndefined()
+    expect(t.self.clients.claim).toHaveBeenCalled()
+  })
+
+  it('une mise à jour ratée laisse l’ancienne version entière', async () => {
+    const armoire = await ancienne({ 'sons/a.mp3': 'son a' })
+    const t = travailleur({ './': dit('page') }, { armoire })
+    await expect(t.installer()).rejects.toThrow()
+    expect(await armoire.get('doremi-ancienne')!.lire('assets/a.js')).toBe('code')
+    expect(await armoire.get('doremi-ancienne')!.lire('sons/a.mp3')).toBe('son a')
+  })
+
+  it('tué avant d’avoir jeté l’ancienne version, il ne sert pas l’ancienne page', async () => {
+    const armoire = await ancienne({})
+    const t = travailleur(APPLI, { armoire })
+    await t.installer()
+    expect(await (await t.demander('./', 'navigate')).text()).toBe('page')
+  })
+
+  it('un téléphone plein n’empêche ni la prise de main, ni le son demandé', async () => {
+    const armoire = await ancienne({ 'sons/a.mp3': 'son a' })
+    const t = travailleur(TOUT, { armoire })
+    await t.installer()
+    t.cache().put = async () => {
+      throw new DOMException('plein', 'QuotaExceededError')
+    }
+    await t.activer()
+    expect(t.self.clients.claim).toHaveBeenCalled()
+    expect(await (await t.demander('sons/a.mp3')).text()).toBe('son a')
+  })
+
+  it('presque plein, la mise à jour déplace les sons un par un : une seule place libre suffit à tous les garder', async () => {
+    const sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b', 'sons/c.mp3': 'son c' }
+    const armoire = await ancienne(sons)
+    const t = travailleur(APPLI, { armoire, sons, place: 4 })
+    await t.installer()
+    await t.activer()
+    for (const [f, s] of Object.entries(sons)) expect(await t.cache().lire(f), f).toBe(s)
+  })
+
+  it('les caches d’un autre site de la même origine ne sont jamais effacés', async () => {
+    const armoire = await ancienne({})
+    armoire.set('autre-site', new FauxCache(async () => new Response()))
+    const t = travailleur(APPLI, { armoire })
+    await t.installer()
+    await t.activer()
+    expect([...armoire.keys()]).toEqual(['autre-site', 'doremi-neuve'])
+  })
+
+  it('un son gardé répond aussi à une adresse à paramètre, sans réseau', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    await t.rattraper()
+    t.demandes.length = 0
+    expect(await (await t.demander('sons/a.mp3?x')).text()).toBe('son a')
+    expect(await (await t.demander('./?source=icone', 'navigate')).text()).toBe('page')
+    expect(t.demandes).toEqual([])
+  })
+
+  it('un son se redemande au serveur, pas au cache du navigateur, qui rendrait l’ancien', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    t.demandes.length = 0
+    await t.rattraper()
+    expect(t.demandes).toEqual([
+      { url: 'sons/a.mp3', cache: 'no-cache' },
+      { url: 'sons/b.mp3', cache: 'no-cache' },
+    ])
+  })
+
+  it.each([
+    ['AbortSignal.timeout', globalThis.AbortSignal],
+    ['un navigateur qui ne l’a pas', {}],
+  ])('un son qui n’arrive jamais est abandonné au bout d’une minute, puis se redemande (%s)', async (_, signal) => {
+    vi.useFakeTimers()
+    // Celui de Node n'écoute pas les faux minuteurs.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const c = new AbortController()
+      setTimeout(() => c.abort(new DOMException('trop long', 'TimeoutError')), ms)
+      return c.signal
+    })
+    try {
+      const reseau: Record<string, Reponse> = { ...TOUT, 'sons/a.mp3': () => new Promise(() => undefined) }
+      const t = travailleur(reseau, { AbortSignal: signal })
+      await t.installer()
+      let fini = false
+      const passage = t.rattraper().then(() => (fini = true))
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(fini).toBe(false)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await passage // sans délai maximal, il ne finirait jamais
+      reseau['sons/a.mp3'] = dit('son a')
+      await t.rattraper()
+      expect(await t.cache().lire('sons/a.mp3')).toBe('son a')
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('sans réseau : la page s’ouvre, un son manquant échoue sans tout casser', async () => {
+    const reseau: Record<string, Reponse> = { ...APPLI }
+    const t = travailleur(reseau)
+    await t.installer()
+    delete reseau['./']
+    expect(await (await t.demander('ailleurs', 'navigate')).text()).toBe('page')
+    expect((await t.demander('sons/a.mp3')).type).toBe('error')
   })
 })

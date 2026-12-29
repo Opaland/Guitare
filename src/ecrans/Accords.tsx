@@ -106,12 +106,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <button key={i} className="onglet" aria-pressed={instrument === i} onClick={(e) => {
             // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
             if (i !== instrument) {
-              // Arrêter la ronde remet les onglets devant le dessin : la page suit, le bouton reste sous le doigt.
+              // Ce qui est au-dessus change de hauteur (la ronde s'arrête, le dessin change) : la page suit pour garder le bouton sous le doigt,
+              // autant qu'elle peut glisser. Tout en haut, elle ne peut pas descendre : le bouton remonte de la ligne des battements.
               const bouton = e.currentTarget
               const avant = bouton.getBoundingClientRect().top
               arreter()
-              // Le dessin change de hauteur au-dessus des onglets : la page suit.
-              if (dessinDevant) window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
+              window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
             }
             setInstrument(i)
           }}>
@@ -136,10 +136,6 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     ) : (
       <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
         <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
-        <p className="discret">
-          La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
-          seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
-        </p>
       </div>
     )
 
@@ -201,7 +197,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <p>
             {instrument === 'clavier'
               ? qui === 'enfant'
-                ? `L'enfant appuie sur la touche ${teinte.nom}, celle du dessin ci-contre : c'est la note du chef.`
+                ? `L'enfant appuie sur la touche ${teinte.nom}, celle du dessin : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
                 ? consigneEnfant(a)
@@ -209,6 +205,14 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           </p>
         </div>
       </section>
+
+      {/* Après la consigne : sur un petit téléphone, le geste à faire se voit avec le dessin. */}
+      {instrument === 'guitare' && (
+        <p className="discret">
+          La grosse corde est à gauche. Un rond de couleur = un doigt, juste derrière la barrette ; un petit cercle vide, en haut = corde grattée sans doigt. Deux ronds reliés par une barre sombre = un
+          seul doigt couché sur les deux cordes. Une croix = corde qu'on ne gratte pas.
+        </p>
+      )}
 
       <section className="carte" aria-labelledby="t-conseil">
         <h2 id="t-conseil">Pour le parent</h2>

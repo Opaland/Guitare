@@ -65,6 +65,16 @@ test('hors ligne, les instruments sonnent encore', async ({ page, context }) => 
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  // Les sons arrivent après l'application (#124) : tous gardés sans qu'on ait rien touché.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        let n = 0
+        for (const nom of await caches.keys()) for (const r of await (await caches.open(nom)).keys()) if (r.url.endsWith('.mp3')) n++
+        return n
+      }),
+    )
+    .toBe(ENREGISTREMENTS.corde.length + ENREGISTREMENTS.clavier.length)
   await context.setOffline(true)
   const octets = await page.evaluate(async (urls) => Promise.all(urls.map(async (u) => (await (await fetch(u)).arrayBuffer()).byteLength)), [
     ...ENREGISTREMENTS.corde.map((n) => `./sons/guitare/${n}.mp3`),
