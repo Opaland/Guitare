@@ -26,6 +26,8 @@ seule version gardée, ouverture sans réseau.
 - Un son qui n'arrive pas est abandonné au bout de 60 secondes.
 - Stockage presque plein : les sons passent un par un, sans se perdre.
 - « Mi m » tient sur une ligne ; la consigne passe avant l'explication du dessin.
+- Vu par le job WebKit : en police large, « La m » et « Mi m » débordaient de 3 px
+  de leur bouton. Le test joue désormais cette police, à 100, 130 et 200 %.
 - Les six protections ont leur test, vu rouge en cassant le code.
 
 ## Reporté

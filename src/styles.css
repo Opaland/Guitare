@@ -514,8 +514,12 @@ body { overflow-wrap: anywhere; }
   .chef .pastille { zoom: 0.6; }
   .chef p { line-height: 1.35; }
 }
-/* « Mi m » ne se coupe pas : les colonnes grandissent avec le texte (3rem), le nom tient entre les bords. */
-@media (orientation: portrait) { .ronde-magique .accord { padding: 0; white-space: nowrap; } }
+/* « Mi m » ne se coupe pas : les colonnes grandissent avec le texte, le nom tient entre les bords, même en police large. */
+@media (orientation: portrait) {
+  .ronde-magique { grid-template-columns: repeat(auto-fit, minmax(calc(2.95rem + 6px), 1fr)); gap: 4px; }
+  .ronde-magique .accord { padding: 0; white-space: nowrap; font-size: min(1.15rem, 0.95rem + 0.5vw); }
+  section[aria-labelledby='t-ronde'] { padding-inline: 8px; }
+}
 /* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

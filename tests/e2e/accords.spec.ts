@@ -144,17 +144,22 @@ for (const reperes of ['piano', 'gommettes']) test(`à 360 px, le nom de chaque 
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/accords')
   await expect(page.locator('.accord')).toHaveCount(5)
-  for (const bouton of await page.locator('.accord').all()) {
-    const { nom, lignes, deborde } = await bouton.evaluate((b) => {
-      const texte = [...b.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)
-      const r = document.createRange()
-      r.setStartBefore(texte[0]!)
-      r.setEndAfter(texte.at(-1)!)
-      const [t, d] = [r.getBoundingClientRect(), b.getBoundingClientRect()]
-      return { nom: b.textContent, lignes: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, deborde: Math.max(d.left + b.clientLeft - t.left, t.right - (d.right - b.clientLeft)) }
-    })
-    expect(lignes, nom!).toBe(1)
-    expect(deborde, nom!).toBeLessThanOrEqual(0)
+  // La police large d'un poste sans police arrondie (celle du job WebKit) : « La m » y débordait de 3 px.
+  await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans', sans-serif !important; }" })
+  for (const taille of [100, 130, 200]) {
+    await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%` }, taille)
+    for (const bouton of await page.locator('.accord').all()) {
+      const { nom, lignes, deborde } = await bouton.evaluate((b) => {
+        const texte = [...b.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)
+        const r = document.createRange()
+        r.setStartBefore(texte[0]!)
+        r.setEndAfter(texte.at(-1)!)
+        const [t, d] = [r.getBoundingClientRect(), b.getBoundingClientRect()]
+        return { nom: b.textContent, lignes: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, deborde: Math.max(d.left + b.clientLeft - t.left, t.right - (d.right - b.clientLeft)) }
+      })
+      expect(lignes, `${nom}, texte à ${taille} %`).toBe(1)
+      expect.soft(deborde, `${nom}, texte à ${taille} %`).toBeLessThanOrEqual(0)
+    }
   }
 })
 
