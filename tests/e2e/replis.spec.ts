@@ -15,7 +15,7 @@ test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est 
   for (const [titre, dedans] of [
     ['Les gommettes', /Collez une gommette sur chaque touche blanche/],
     ['À 4 ans, ce qui marche', /Une fausse note n'est pas une faute/],
-    ["Sur l'écran d'accueil du téléphone", /Installez-la avant de commencer/],
+    ["Sur l'écran d'accueil du téléphone", /Ouverte seulement dans Safari, l'iPhone peut les effacer/],
   ] as const) {
     const pli = page.locator('summary', { has: page.getByRole('heading', { name: titre, exact: true }) })
     await expect(page.getByText(dedans), titre).toBeHidden()
@@ -25,7 +25,7 @@ test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est 
   }
   // Plié, l'essentiel de l'installation se lit quand même : sans elle, l'iPhone peut tout effacer.
   await page.reload()
-  await expect(page.getByText(/À faire une fois, avant de commencer/)).toBeVisible()
+  await expect(page.getByText("Installez-la avant de commencer : l'application garde alors ses étoiles.", { exact: true })).toBeVisible()
   await expect(page.getByText(/^Une fois ouverte, l'application marche sans réseau.*rien n'est enregistré/)).toBeVisible()
 })
 

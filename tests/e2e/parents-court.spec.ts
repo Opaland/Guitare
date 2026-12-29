@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { deplier, expect, test, vraieGuitare } from './banc'
 import { choisirLesGommettes } from './gommettes'
@@ -131,30 +132,119 @@ test('un choix qui n’a pas pu être gardé se lit sans rien déplier de plus',
   await expect(page.getByTestId('reperes-non-gardes')).toBeVisible()
 })
 
-test('320 px et texte à 200 % : aucun mot coupé, carte pliée ou ouverte, et rien ne dépasse', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('./#/parents')
-  await seance(page).waitFor()
-  await agrandir(page, 200)
-  const coupes = () =>
-    page.locator('main').evaluate((main) => {
-      const fautes: string[] = []
-      const marche = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
-      for (let t = marche.nextNode() as Text | null; t; t = marche.nextNode() as Text | null) {
-        if (!t.parentElement!.checkVisibility()) continue
-        for (const mot of t.data.matchAll(/[^\s-]+/g)) {
-          const plage = document.createRange()
-          plage.setStart(t, mot.index)
-          plage.setEnd(t, mot.index + mot[0].length)
-          if (new Set([...plage.getClientRects()].map((r) => Math.round(r.top))).size > 1) fautes.push(mot[0])
-        }
+/** Les mots écrits sur deux lignes, coupés en leur milieu ; un trait d'union, lui, peut finir une ligne. */
+const motsCoupes = (page: Page) =>
+  page.locator('main').evaluate((main) => {
+    const fautes: string[] = []
+    const marche = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+    for (let t = marche.nextNode() as Text | null; t; t = marche.nextNode() as Text | null) {
+      if (!t.parentElement!.checkVisibility()) continue
+      for (const mot of t.data.matchAll(/[^\s-]+/g)) {
+        const plage = document.createRange()
+        plage.setStart(t, mot.index)
+        plage.setEnd(t, mot.index + mot[0].length)
+        if (new Set([...plage.getClientRects()].map((r) => Math.round(r.top))).size > 1) fautes.push(mot[0])
       }
-      return fautes
+    }
+    return fautes
+  })
+
+// Chaque famille a ses titres et ses phrases : le piano seul ne montrait ni « gommettes », ni « l'accompagnez. ».
+for (const reperes of ['piano', 'gommettes'] as const) {
+  for (const guitare of ['jouet', 'vraie'] as const) {
+    test(`320 px et texte à 200 % (${reperes}, guitare ${guitare}) : aucun mot coupé, carte pliée ou ouverte, à chaque séance`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 })
+      if (reperes === 'gommettes') await choisirLesGommettes({ page })
+      if (guitare === 'vraie') await vraieGuitare(page)
+      await page.goto('./#/parents')
+      await seance(page).waitFor()
+      await agrandir(page, 200)
+      const verifier = async (ou: string) => {
+        expect.soft(await motsCoupes(page), ou).toEqual([])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), ou).toBeLessThanOrEqual(320)
+      }
+      await verifier('plié')
+      for (const [id] of REGLAGES) await deplier(page, id)
+      if (reperes === 'gommettes') await page.locator('.mes-couleurs > summary').click()
+      await verifier('déplié')
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await page.getByRole('button', { name: new RegExp(`^Ouvrir la séance ${n},`) }).click()
+        await expect(seance(page)).toContainText(`n° ${n} sur 8`)
+        await verifier(`séance ${n}`)
+      }
     })
-  const depasse = () => page.evaluate(() => document.documentElement.scrollWidth)
-  expect(await coupes()).toEqual([])
-  expect(await depasse()).toBeLessThanOrEqual(320)
-  for (const [id] of REGLAGES) await deplier(page, id)
-  expect(await coupes()).toEqual([])
-  expect(await depasse()).toBeLessThanOrEqual(320)
+  }
+}
+
+/** La ligne qui se lit sous le titre d'une carte pliée. */
+const resume = (page: Page, id: string) => page.locator('summary', { has: page.locator(`#t-${id}`) }).locator('small')
+/** Le texte exact, aux espaces insécables près. */
+const seul = (texte: string) => new RegExp(`^${texte.replace(/[.?]/g, '\\$&').replace(/ /g, '\\s')}$`)
+
+test('résumé des huit séances : le compte est juste, et après « à demain » il ne propose plus d’en choisir une autre', async ({ page }) => {
+  await page.goto('./#/parents')
+  const autre = 'Il vous manque du matériel ? Choisissez-en une autre.'
+  await expect(resume(page, 'seances')).toHaveText(seul(autre))
+  for (const [faites, compte] of [['[1]', '1 faite sur 8.'], ['[1,4,6]', '3 faites sur 8.'], ['[1,2,3,4,5,6,7,8]', '8 faites sur 8.']] as const) {
+    await page.evaluate((f) => localStorage.setItem('doremi.seances', f), faites)
+    await page.reload()
+    await expect(resume(page, 'seances')).toHaveText(seul(`${compte} ${autre}`))
+  }
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1,4]'))
+  await page.reload()
+  await seance(page).getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
+  await expect(seance(page)).toContainText('à demain')
+  await expect(resume(page, 'seances')).toHaveText(seul('3 faites sur 8.'))
+  // Une séance rouverte quand même : il peut de nouveau manquer du matériel.
+  await seance(page).getByRole('button', { name: 'Voir la prochaine séance' }).click()
+  await expect(resume(page, 'seances')).toHaveText(seul(`3 faites sur 8. ${autre}`))
+})
+
+test('résumé de « Repartir de zéro » : « effacées » seulement après l’effacement, et seulement ce qui l’est', async ({ page }) => {
+  await page.goto('./#/parents')
+  await page.evaluate(() => localStorage.setItem('doremi.seances', '[1]'))
+  await page.reload()
+  const carte = page.locator('details.repli', { has: page.locator('#t-etoiles') })
+  await expect(resume(page, 'etoiles')).toBeVisible()
+  await deplier(page, 'etoiles')
+  await expect(carte).not.toContainText(/effacé/)
+  // Le petit frère ou la petite sœur : dit une fois, pas dans le résumé et de nouveau dessous.
+  expect((await carte.innerText()).match(/petit frère/g)).toHaveLength(1)
+  await page.getByRole('button', { name: 'Tout remettre à zéro' }).click()
+  await expect(resume(page, 'etoiles')).toHaveText(seul('Étoiles et séances effacées.'))
+  // Les réglages, eux, restent : « tout » serait faux.
+  await expect(carte).not.toContainText('Tout est effacé')
+})
+
+test('résumé de « Quoi de neuf ? » : le titre de la dernière version du journal', async ({ page }) => {
+  await page.goto('./#/parents')
+  const [, titre] = /^## \S+ — \S+ — (.+)$/m.exec(readFileSync('CHANGELOG.md', 'utf8'))!
+  await expect(resume(page, 'neuf')).toBeVisible()
+  expect((await resume(page, 'neuf').innerText()).replace(/\s/g, ' ')).toBe(titre)
+})
+
+test('sans déplier : l’auteur et la licence des sons, et l’installation à faire', async ({ page }) => {
+  await page.goto('./#/parents')
+  await expect(resume(page, 'sons')).toBeVisible()
+  await expect(resume(page, 'sons')).toContainText('Nicholaus P. Brosowsky')
+  await expect(resume(page, 'sons')).toContainText('CC BY 3.0')
+  await expect(resume(page, 'installer')).toBeVisible()
+  await expect(resume(page, 'installer')).toContainText('Installez-la')
+  // Un compte écrit à la main ment dès qu'un conseil s'ajoute.
+  await expect(resume(page, 'conseils')).toHaveText('Conseils courts, pour vous.')
+})
+
+test('iPhone, application installée : les étoiles de Safari ne suivent pas, lu sans déplier, avant et après l’effacement', async ({ browser, baseURL }) => {
+  const contexte = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', baseURL })
+  const page = await contexte.newPage()
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.goto('./#/parents')
+  const ligne = resume(page, 'etoiles')
+  await expect(page.locator('details.repli[open]')).toHaveCount(0)
+  await expect(ligne).toBeVisible()
+  await expect(ligne).toContainText(/étoiles gagnées dans Safari avant l'installation ne sont pas reprises/)
+  await deplier(page, 'etoiles')
+  await page.getByRole('button', { name: 'Tout remettre à zéro' }).click()
+  await expect(ligne).toContainText(/^Étoiles et séances effacées\. Les étoiles gagnées dans Safari/)
+  await contexte.close()
 })

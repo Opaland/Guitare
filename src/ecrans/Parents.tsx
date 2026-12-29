@@ -60,11 +60,14 @@ function Seances() {
     carte.current?.scrollIntoView({ block: 'start' })
   }
 
+  const compte = faites.length || montree === null ? `${faites.length} ${faites.length > 1 ? 'faites' : 'faite'} sur ${SEANCES.length}.` : ''
+  // Après « à demain », rien n'est à choisir : une séance par jour suffit (revue du lot 41).
+  const autre = montree === null ? '' : 'Il vous manque du matériel ? Choisissez-en une autre.'
   const liste = (
     <Repli
       id="seances"
       titre="Les huit séances"
-      resume={insecable(`${faites.length ? `${faites.length} ${faites.length > 1 ? 'faites' : 'faite'} sur ${SEANCES.length}. ` : ''}Il vous manque du matériel ? Choisissez-en une autre.`)}
+      resume={insecable([compte, autre].filter(Boolean).join(' '))}
     >
       <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui.</p>
       <ul className="liste-seances">
@@ -204,7 +207,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
   const [efface, setEfface] = useState(false)
   return (
     <>
-      <Repli id="conseils" titre="À 4 ans, ce qui marche" resume="Sept conseils courts, pour vous.">
+      <Repli id="conseils" titre="À 4 ans, ce qui marche" resume="Conseils courts, pour vous.">
         <ul>
           <li>Cinq minutes par jour valent mieux qu'une demi-heure le dimanche.</li>
           <li>Vous à côté, toujours : c'est un jeu à deux, pas un devoir.</li>
@@ -222,7 +225,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
       </Repli>
       {/* Déjà installée : plus rien à faire, on n'en parle plus (lot 23). */}
       {!estInstallee() && (
-      <Repli id="installer" titre="Sur l'écran d'accueil du téléphone" resume="À faire une fois, avant de commencer : l'application garde alors ses étoiles.">
+      <Repli id="installer" titre="Sur l'écran d'accueil du téléphone" resume="Installez-la avant de commencer : l'application garde alors ses étoiles.">
         <ul>
           <li>
             <strong>iPhone, iPad :</strong> dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
@@ -242,9 +245,9 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
       <Repli
         id="etoiles"
         titre="Repartir de zéro"
-        resume={`${efface ? 'Tout est effacé.' : 'Pour un petit frère ou une petite sœur.'}${estInstallee() && surAppareilApple() ? " Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici." : ''}`}
+        resume={`${efface ? 'Étoiles et séances effacées.' : 'Pour un petit frère ou une petite sœur.'}${estInstallee() && surAppareilApple() ? " Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici." : ''}`}
       >
-        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Pour recommencer avec un petit frère ou une petite sœur : efface les étoiles et les séances cochées.'}</p>
+        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Efface les étoiles et les séances cochées.'}</p>
         <div className="boutons">
           <button
             className="bouton secondaire"

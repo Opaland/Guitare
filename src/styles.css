@@ -267,11 +267,16 @@ button.onglet { font-weight: 700; }
 /* —— Séances —— */
 .seance-du-jour { border-color: var(--accent); border-width: 3px; }
 .seance-du-jour h2 small { display: block; font-size: 0.9rem; font-weight: 700; color: var(--accent); }
+/* Texte agrandi : le bord des cartes aussi, « gommettes » tient entier sur 320 px (revue du lot 41). */
+.seance-du-jour, .carte:has(> .repli) { padding-inline: clamp(8px, 34px - 1rem, 18px); }
 /* Texte agrandi : le bord des boutons rétrécit, « aujourd'hui » tient entier sur 320 px (lot 41). */
 .seance-du-jour > .boutons .bouton, .repli .boutons .bouton { padding-inline: clamp(8px, 40px - 1rem, 24px); }
 .etapes-seance { list-style: none; padding: 0 !important; counter-reset: etape; }
 .etapes-seance li { counter-increment: etape; display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; align-items: start; }
-.etapes-seance li::before { content: counter(etape); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; }
+.etapes-seance li::before { content: counter(etape); line-height: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; }
+/* Texte agrandi au-delà de 150 % : la phrase passe sous le numéro, « l’accompagnez. » y tient entier (revue du lot 41). */
+.etapes-seance li::before, .etapes-seance li > span { grid-row: 1; grid-column: 1; }
+.etapes-seance li > span { --marge: clamp(0px, 44px - (1rem - 24px) * 44, 44px); grid-column: 1 / -1; margin-left: var(--marge); text-indent: calc(44px - var(--marge)); }
 .etapes-seance li .bouton { grid-column: 2; justify-self: start; min-height: 52px; font-size: 1rem; }
 /* Texte agrandi : le bouton prend aussi la place du numéro, « Coucou ! » y tient entier (revue du lot 20). */
 @media (max-width: 480px) { .etapes-seance li .bouton { padding-inline: min(1.2rem, 5vw); grid-column: 1 / -1; margin-left: clamp(0px, 44px - (1rem - 16px) * 44, 44px); } }
