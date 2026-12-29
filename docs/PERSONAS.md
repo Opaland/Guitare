@@ -108,3 +108,18 @@ et dit clairement au parent ce que ce jouet permet et ne permet pas.
 *Hypothèses.* Il ne lira pas une explication sur les demi-tons. Si l'écran
 dit « Stop ! » ou « Trop grave » sans issue, il rangera la guitare et
 conclura que l'application ne marche pas.
+
+## Inès — le parent qui ne voit pas l'écran
+
+Accompagne l'enfant comme les autres parents, mais ne voit pas l'écran : elle
+se sert du lecteur d'écran du téléphone, VoiceOver ou TalkBack. Elle entend
+très bien. Fiche ajoutée le 29/12/2026 : six des dix relectures de l'étude
+ont signalé qu'aucune persona ne regardait ce cas.
+
+**Critère.** À l'oreille et au geste du lecteur d'écran, sans aide, elle trouve la
+séance du jour, lance chaque activité, sait quelle note est demandée et si
+c'est réussi, et peut tout arrêter.
+
+*Hypothèses.* Rien ne dit que la famille compte un parent dans ce cas.
+Une voix qui parle pendant qu'on joue la gêne autant que le silence. Ce qui
+l'aide aide aussi qui joue au clavier d'ordinateur.

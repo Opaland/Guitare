@@ -4,8 +4,8 @@ Lire `README.md`, puis `docs/LOTS.md` (où en est-on) avant de reprendre.
 
 ## Propre à Claude Code
 
-- Agents (`.claude/agents/`) : huit personas (`cedric`, `petit-loup`, `samia`,
-  `claire`, `gaspard`, `mamie-odile`, `noe`, `tonton-marc`), `revue-personas` qui les fait passer
+- Agents (`.claude/agents/`) : neuf personas (`cedric`, `petit-loup`, `samia`,
+  `claire`, `gaspard`, `mamie-odile`, `noe`, `tonton-marc`, `ines`), `revue-personas` qui les fait passer
   entre deux lots, `relecteur-adverse` et `verificateur-de-tests` avant de
   fusionner. Aucun n'écrit dans le dépôt.
 - Compétences (`.claude/skills/`) : `livrer-un-lot` (l'ordre des opérations),
