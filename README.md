@@ -27,6 +27,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   de couleur, par défaut) ou sept gommettes à coller — avec, au besoin, les
   couleurs que le piano porte déjà —, huit séances de cinq minutes, puis une
   séance du jour sans fin, conseils.
+- **Se repérer** : une barre en bas mène à « Jouer », « Instruments » (la
+  guitare et le piano) et « Parents ».
 - **L'essai en famille** : dix minutes pour mesurer vos vrais instruments, et un
   compte rendu à copier.
 

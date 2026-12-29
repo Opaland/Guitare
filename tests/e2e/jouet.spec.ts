@@ -45,8 +45,8 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
 
   await expect(page.getByText(/sur le vrai instrument/)).toHaveCount(0)
   // L'accueil n'invite plus à l'accorder.
-  await page.goto('./')
-  const outil = page.getByRole('navigation', { name: /Pour les parents/ }).getByRole('link', { name: /guitare/i })
+  await page.goto('./#/instruments')
+  const outil = page.getByRole('navigation', { name: 'Préparer les instruments' }).getByRole('link', { name: /guitare/i })
   await expect(outil).toContainText('On ne l’accorde pas')
 
   // Les accords à la guitare préviennent, le clavier non.

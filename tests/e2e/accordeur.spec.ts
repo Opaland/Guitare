@@ -130,7 +130,7 @@ test('quitter l’écran rend le micro', async ({ page }) => {
   await expect(page.getByTestId('verdict')).toContainText('Stop')
   expect(await etatDuFauxMicro(page)).toBe('live')
   await page.getByRole('link', { name: 'Retour' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Instruments' })).toBeVisible()
   expect(await etatDuFauxMicro(page)).toBe('ended')
 })
 
@@ -140,7 +140,7 @@ test('quitter l’écran pendant que le micro démarre : il est rendu dès qu’
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await page.getByRole('link', { name: 'Retour' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Instruments' })).toBeVisible()
   // Le micro répond après le départ : la piste doit être coupée aussitôt, pas laissée ouverte.
   await page.waitForFunction(() => 'fauxFlux' in window)
   await expect.poll(() => etatDuFauxMicro(page), { timeout: 2000 }).toBe('ended')
