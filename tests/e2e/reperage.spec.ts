@@ -118,7 +118,7 @@ test('les icônes installées ont le fond de l’application', async ({ page, re
 
 test('dans « Instruments », le lien des dessins mène aux gommettes, et la guitare a sa teinte', async ({ page }) => {
   await page.goto('./#/instruments')
-  await expect(page.locator('.lien-parents')).toHaveAttribute('href', '#/parents/gommettes')
+  await expect(page.locator('.lien-parents')).toHaveAttribute('href', '#/parents/gommettes?de=instruments')
   await expect(page.locator('.outil').first()).toHaveCSS('background-color', 'rgb(242, 217, 176)')
 })
 

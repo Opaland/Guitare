@@ -60,7 +60,7 @@ export function Morceaux() {
         </section>
       ))}
       <p className="discret">Du plus simple au plus difficile.</p>
-      <a className="lien-parents" href={lien('parents/gommettes')}>
+      <a className="lien-parents" href={lien('parents/gommettes', 'morceaux')}>
         {reperesCourants() === 'piano' ? 'Les dessins du piano, et les gommettes de la guitare' : 'Quelles gommettes coller ?'}
         <small>Tout est dans le coin des parents</small>
       </a>

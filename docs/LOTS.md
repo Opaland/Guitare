@@ -50,7 +50,8 @@ suivant ; le reste est noté ici.
 | 37 | Refonte graphique, première étape : audit et deux maquettes (`docs/design/`), étude d’une clé d’API (`docs/ETUDE_CLE_API.md`) ; rien de visible ne change ; revue : `docs/revues/lot-37.md`. Direction A choisie par Cédric | livré |
 | 38 | Refonte, le style de la direction A : couleurs du jouet, bandeau des pages, titres des morceaux entiers en gros texte ; revue : `docs/revues/lot-38.md` | livré |
 | 39 | Refonte : barre du bas, page « Instruments » (#118) et restes de la revue du lot 38 (#119) ; revue : `docs/revues/lot-39.md` | livré |
-| 40 | Ramener d’où l’on vient (#120), puis le coin des parents de la direction A : moins de texte | à faire |
+| 40 | « Retour » ramène d’où l’on vient, « Revenir à la séance » seulement pendant une séance, l’annonce aussi dans « Instruments » (#120) ; revue : `docs/revues/lot-40.md` | livré |
+| 41 | Le coin des parents de la direction A : moins de texte | à faire |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

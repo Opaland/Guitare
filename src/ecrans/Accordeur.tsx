@@ -220,10 +220,10 @@ export function Accordeur() {
           </p>
           {pasGarde && <PasGarde />}
           <div className="boutons">
-            <a className="bouton" href={lien('oreille')}>
+            <a className="bouton" href={lien('oreille', 'guitare')}>
               Les jeux d'oreille
             </a>
-            <a className="bouton secondaire" href={lien('morceaux')}>
+            <a className="bouton secondaire" href={lien('morceaux', 'guitare')}>
               Les morceaux
             </a>
           </div>

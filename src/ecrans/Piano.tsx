@@ -12,7 +12,7 @@ import { bilan, justesse, lire, GESTE_TOUCHE_FAUSSE, MOT_JUSTESSE, TOUCHES_BLANC
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier, lireGuitareJouet } from '../core/reglages'
-import { lien } from '../route'
+import { lien, useOrigine } from '../route'
 
 /** Temps pendant lequel une note doit tenir pour être retenue. */
 const TENUE = 350
@@ -23,6 +23,7 @@ function arrondi(cents: number): string {
 }
 
 function QuelleNote({ hz }: { hz: number | null }) {
+  const origine = useOrigine()
   const [derniere, setDerniere] = useState<number | null>(null)
   const profil = useMemo(lireClavier, [])
   useEffect(() => {
@@ -53,7 +54,7 @@ function QuelleNote({ hz }: { hz: number | null }) {
           </details>
           <p className="discret">
             Ce clavier a été appris tel qu'il est : je reconnais ses touches, je ne juge plus sa justesse.{' '}
-            <a href={lien('piano/controle')}>Refaire le contrôle</a>
+            <a href={lien('piano/controle', origine)}>Refaire le contrôle</a>
           </p>
         </section>
         {touche !== null && <Clavier enAvant={new Set([60 + touche])} etiquette="La touche entendue" />}
@@ -81,7 +82,7 @@ function QuelleNote({ hz }: { hz: number | null }) {
         {j !== 'juste' && (
           <section className="carte" data-testid="geste">
             <p>{GESTE_TOUCHE_FAUSSE}</p>
-            <a className="bouton secondaire" href={lien('piano/controle')}>
+            <a className="bouton secondaire" href={lien('piano/controle', origine)}>
               Contrôler le clavier
             </a>
           </section>
@@ -288,7 +289,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               </button>
             )}
             {accordeSur !== null && (
-              <a className="bouton" href={lien('guitare')}>
+              <a className="bouton" href={lien('guitare', 'piano/controle')}>
                 C'est noté : accorder la guitare
               </a>
             )}
@@ -344,7 +345,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
                 ne sonnera pas tout à fait comme votre clavier, et il ne pourra pas jouer juste avec la guitare.
               </p>
               <div className="boutons">
-                <a className="bouton" href={lien('morceaux')}>
+                <a className="bouton" href={lien('morceaux', 'piano/controle')}>
                   Voir les morceaux
                 </a>
                 <button
@@ -380,6 +381,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
 }
 
 export function Piano({ mode }: { mode: 'note' | 'controle' }) {
+  const origine = useOrigine()
   const ecoute = useEcoute(PLAGE_CLAVIER)
   // Gardées ici, pas dans le contrôle : une notification ou un écran verrouillé coupe le micro,
   // et ne doit pas faire perdre les touches déjà faites (audit du 27/12).
@@ -397,10 +399,10 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   return (
     <Page titre="Vérifier le piano" retour="instruments">
       <nav className="onglets" aria-label="Deux façons de vérifier">
-        <a className="onglet" href={lien('piano')} aria-current={mode === 'note' ? 'page' : undefined}>
+        <a className="onglet" href={lien('piano', origine)} aria-current={mode === 'note' ? 'page' : undefined}>
           Quelle note je joue&nbsp;?
         </a>
-        <a className="onglet" href={lien('piano/controle')} aria-current={mode === 'controle' ? 'page' : undefined}>
+        <a className="onglet" href={lien('piano/controle', origine)} aria-current={mode === 'controle' ? 'page' : undefined}>
           Contrôler le clavier
         </a>
       </nav>
@@ -423,11 +425,11 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
               <p className="discret">
                 {reperesCourants() === 'piano' ? (
                   <>
-                    L'écran montre les ronds et les lapins de votre piano. Ce n'est pas le vôtre ? <a href={lien('parents/gommettes')}>Changez de repères</a>.
+                    L'écran montre les ronds et les lapins de votre piano. Ce n'est pas le vôtre ? <a href={lien('parents/gommettes', mode === 'note' ? 'piano' : 'piano/controle')}>Changez de repères</a>.
                   </>
                 ) : (
                   <>
-                    Votre piano porte déjà des pastilles de couleur ? <a href={lien('parents/gommettes')}>Montrez-les à l'application</a>, inutile
+                    Votre piano porte déjà des pastilles de couleur ? <a href={lien('parents/gommettes', mode === 'note' ? 'piano' : 'piano/controle')}>Montrez-les à l'application</a>, inutile
                     de coller par-dessus.
                   </>
                 )}

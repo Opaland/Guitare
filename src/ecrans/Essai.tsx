@@ -179,7 +179,7 @@ function Questions({ questions, essai, changer }: { questions: readonly Question
           {q.liens && (
             <p className="liens-essai">
               {q.liens.map(([route, nom]) => (
-                <a key={route} href={lien(route)} onClick={partirEnEssai}>
+                <a key={route} href={lien(route, 'parents/essai')} onClick={partirEnEssai}>
                   Ouvrir « {nom} »
                 </a>
               ))}
@@ -254,10 +254,10 @@ export function Essai() {
             : 'Si une pastille de couleur est peinte au-dessus de chaque touche, donnez aussi ces couleurs.'}
         </p>
         <div className="boutons">
-          <a className="bouton secondaire" href={lien('piano/controle')} onClick={partirEnEssai}>
+          <a className="bouton secondaire" href={lien('piano/controle', 'parents/essai')} onClick={partirEnEssai}>
             {controle ? 'Refaire le contrôle' : 'Contrôler le clavier'}
           </a>
-          <a className="bouton secondaire" href={lien('parents/gommettes')} onClick={partirEnEssai}>
+          <a className="bouton secondaire" href={lien('parents/gommettes', 'parents/essai')} onClick={partirEnEssai}>
             {reperesCourants() === 'piano' ? 'Voir les repères' : 'Donner ses couleurs'}
           </a>
         </div>

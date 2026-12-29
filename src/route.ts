@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
-const lire = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, ''))
+const ancre = () => window.location.hash.replace(/^#\/?/, '').split('?de=')
+const lire = () => decodeURIComponent(ancre()[0]!)
+const lireOrigine = () => decodeURIComponent(ancre()[1] ?? '')
 const ecouter = (change: () => void) => {
   window.addEventListener('hashchange', change)
   return () => window.removeEventListener('hashchange', change)
@@ -25,6 +27,15 @@ export function useAdresse(): string {
   return useSyncExternalStore(ecouter, lire)
 }
 
-export function lien(route: string): string {
-  return route ? `#/${route}` : '#/'
+/**
+ * L'écran d'où l'on vient, quand le lien suivi l'a dit ; vide sinon. Il est dans l'adresse :
+ * il survit à un rechargement et ne peut pas rester d'un autre chemin (ticket 120).
+ */
+export function useOrigine(): string {
+  return useSyncExternalStore(ecouter, lireOrigine)
+}
+
+/** `de` : l'écran où « Retour » doit ramener, si ce n'est pas celui d'où cet écran s'ouvre d'habitude. */
+export function lien(route: string, de = ''): string {
+  return `#/${route}${de && `?de=${encodeURIComponent(de)}`}`
 }

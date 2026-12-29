@@ -308,6 +308,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     })
   }
 
+  const ici = `morceaux/${morceau.id}${ligne ? `/ligne/${ligne}` : ''}`
+
   return (
     <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
       <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
@@ -431,11 +433,11 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             <p className="carte aide-bloque" ref={montrer} role="status">
               {morceau.instrument === 'guitare' ? (
                 <span data-testid="vers-accordeur">
-                  Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
+                  Rien n'avance{'\u00a0'}? <a href={lien('guitare', ici)}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
                 </span>
               ) : (
                 <span data-testid="vers-controle">
-                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
+                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle', ici)}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
                 </span>
               )}
             </p>
@@ -461,13 +463,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
-            tout à fait comme lui. <a href={lien('piano/controle')}>Refaire le contrôle</a>
+            tout à fait comme lui. <a href={lien('piano/controle', ici)}>Refaire le contrôle</a>
           </p>
         )}
         <div className="boutons">
           {guitareJouet ? (
             <p className="discret" data-testid="guitare-jouet">
-              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>C'est une vraie guitare ?</a>
+              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare', ici)}>C'est une vraie guitare ?</a>
             </p>
           ) : auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>
