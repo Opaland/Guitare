@@ -29,6 +29,8 @@ La séance du jour compte 96 de ces mots ; elle n'a pas changé.
 - « Étoiles et séances effacées. » au lieu de « Tout est effacé. ».
 - Les résumés, l'auteur et la licence des sons sont tenus par des tests.
 - « gommettes » et « l'accompagnez. » ne sont plus coupés à 320 px et 200 %.
+- Vu par le job WebKit : avec une police plus large, « gommettes » et
+  « instruments » l'étaient encore. Le test joue désormais cette police partout.
 
 ## Reporté
 
