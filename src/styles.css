@@ -492,6 +492,17 @@ body { overflow-wrap: anywhere; }
 
 /* —— Lot 26 : à 320 px, sept touches vont d'un bord à l'autre (#92) —— */
 @media (max-width: 340px) { .clavier-large { margin: 0 -16px; } }
+/* Petit téléphone : l'accord, la touche et la consigne tiennent ensemble, ronde comprise (#125). */
+@media (max-height: 840px) and (orientation: portrait) {
+  .page:has(.ronde-magique) { gap: 8px; --haut: 8px; }
+  section[aria-labelledby='t-ronde'] { padding-block: 8px 10px; gap: 8px; }
+  section[aria-labelledby='t-ronde'] .accord { min-height: 64px; line-height: 1.1; }
+  section[aria-labelledby='t-ronde'] .bouton.grand { min-height: 56px; padding-block: 6px; }
+  .page:has(.ronde-magique) .clavier { height: 150px; }
+  .chef { padding: 8px 12px; }
+  .chef .pastille { zoom: 0.6; }
+  .chef p { line-height: 1.35; }
+}
 /* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

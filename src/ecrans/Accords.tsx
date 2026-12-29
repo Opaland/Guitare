@@ -106,12 +106,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <button key={i} className="onglet" aria-pressed={instrument === i} onClick={(e) => {
             // La ronde lancée garde le son de son instrument : on l'arrête plutôt que de mentir.
             if (i !== instrument) {
-              // Arrêter la ronde remet les onglets devant le dessin : la page suit, le bouton reste sous le doigt.
+              // Ce qui est au-dessus change de hauteur (la ronde s'arrête, le dessin change) : la page suit, le bouton reste sous le doigt.
               const bouton = e.currentTarget
               const avant = bouton.getBoundingClientRect().top
               arreter()
-              // Le dessin change de hauteur au-dessus des onglets : la page suit.
-              if (dessinDevant) window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
+              window.requestAnimationFrame(() => window.scrollBy(0, bouton.getBoundingClientRect().top - avant))
             }
             setInstrument(i)
           }}>

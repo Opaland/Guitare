@@ -110,3 +110,30 @@ test('la ronde sonne au diapason du clavier quand la guitare a été accordée d
   for (const c of await page.evaluate(() => (window as unknown as { centiemes: number[] }).centiemes))
     expect(Math.abs(c - 100 * Math.round(c / 100) - 30)).toBeLessThan(1)
 })
+
+for (const [largeur, hauteur] of [[360, 640], [360, 740], [390, 844]] as const) test(`sur un téléphone de ${largeur} × ${hauteur}, l’accord, la touche et la consigne se voient ensemble, ronde comprise (#125)`, async ({ page }) => {
+  await page.setViewportSize({ width: largeur, height: hauteur })
+  await page.goto('./#/accords')
+  const accords = page.getByRole('group', { name: /quatre accords magiques/ }).getByRole('button')
+  const ensemble = async (quand: string) => {
+    await expect(page.locator('.accord.choisi'), quand).toBeInViewport({ ratio: 1 })
+    for (const touche of await page.locator('.clavier .touche.en-avant').all()) await expect(touche, quand).toBeInViewport({ ratio: 1 })
+    // La carte entière : la dernière ligne de la consigne comprise.
+    await expect(page.getByTestId('chef'), quand).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => window.scrollY), quand).toBe(0)
+  }
+  for (const version of ['Version enfant', 'Version parent']) {
+    await page.getByRole('button', { name: version }).click()
+    for (let i = 0; i < 5; i++) {
+      await accords.nth(i).click()
+      await ensemble(`${version}, accord ${i + 1}`)
+      const b = (await accords.nth(i).boundingBox())!
+      expect(b.width).toBeGreaterThanOrEqual(48)
+      expect(b.height).toBeGreaterThanOrEqual(64)
+    }
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
+    await ensemble(`${version}, ronde`)
+    await page.getByRole('button', { name: 'Stop' }).click()
+  }
+})
