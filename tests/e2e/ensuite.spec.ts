@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { morceau } from '../../src/core/morceaux'
-import { expect, test } from './banc'
+import { deplier, expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
 
 async function huitFaites(page: Page) {
@@ -44,11 +44,13 @@ test('après les huit séances : une ancienne séance s’ouvre à la demande, e
   await huitFaites(page)
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: 'Ouvrir la séance 8, Le concert' }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 8 sur 8')
   await seance.getByRole('button', { name: 'Revenir à la séance du jour' }).click()
   await expect(seance).toContainText('Un air connu, un peu de neuf')
   // Tout remettre à zéro : la première séance revient.
+  await deplier(page, 'etoiles')
   await page.getByRole('button', { name: 'Tout remettre à zéro' }).click()
   await expect(seance).toContainText('n° 1 sur 8')
   expect(await page.evaluate(() => localStorage.getItem('doremi.ensuite'))).toBeNull()

@@ -1,4 +1,4 @@
-import { expect, test } from './banc'
+import { deplier, expect, test } from './banc'
 
 // Lot 39 : se repérer (ticket 118) et les restes de la nouvelle allure (ticket 119).
 
@@ -161,6 +161,8 @@ test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
   await page.locator('h1').waitFor()
+  // Pliée depuis le lot 41 : ouverte, la liste donne de quoi faire vingt-cinq pas.
+  await deplier(page, 'seances')
   const caches: string[] = []
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab')
@@ -179,6 +181,7 @@ test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du
 test('un élément qui prend le focus sous la barre remonte, même si le navigateur ne défile pas (WebKit)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
+  await deplier(page, 'essai')
   const cible = page.getByRole('link', { name: 'Faire l\'essai' })
   await cible.waitFor()
   // Une touche d'abord : le focus qui suit est un focus de clavier.

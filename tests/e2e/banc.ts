@@ -57,4 +57,10 @@ export async function vraieGuitare(page: Page) {
   })
 }
 
+/** Ouvre une carte pliée du coin des parents, comme un parent : en touchant son titre. Déjà ouverte, elle le reste. */
+export async function deplier(page: Page, id: string) {
+  const carte = page.locator('details.repli', { has: page.locator(`#t-${id}`) })
+  if (!(await carte.evaluate((d: HTMLDetailsElement) => d.open))) await carte.locator(':scope > summary').click()
+}
+
 export { expect }
