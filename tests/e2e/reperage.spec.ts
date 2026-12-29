@@ -195,3 +195,51 @@ test('un élément qui prend le focus sous la barre remonte, même si le navigat
   expect(sous).toBeGreaterThan(20)
   await expect.poll(async () => (await cible.boundingBox())!.y + (await cible.boundingBox())!.height - (await barre(page).boundingBox())!.y).toBeLessThanOrEqual(1)
 })
+
+test('sur un grand écran, la barre va d’un bord à l’autre, ses trois liens au centre, sans défilement de côté (#126)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  for (const route of ['', 'instruments', 'parents']) {
+    await page.goto(`./#/${route}`)
+    const b = (await barre(page).boundingBox())!
+    const png = await page.screenshot({ scale: 'css' })
+    for (const x of [4, 640, 1260]) {
+      expect(await couleur(page, png, x, Math.floor(b.y) + 1), `trait à ${x}, #/${route}`).toEqual([0xd5, 0xdd, 0xed])
+      expect(await couleur(page, png, x, 796), `fond à ${x}, #/${route}`).toEqual([0xff, 0xff, 0xff])
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    const liens = await barre(page).getByRole('link').all()
+    const premier = (await liens[0]!.boundingBox())!
+    const dernier = (await liens[2]!.boundingBox())!
+    const largeur = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(Math.abs(premier.x + dernier.x + dernier.width - largeur)).toBeLessThanOrEqual(2)
+    expect(dernier.x + dernier.width - premier.x).toBeLessThanOrEqual(760)
+  }
+})
+
+test('avec la marge de sécurité de l’iPhone, les mots de la barre restent au-dessus et son fond descend jusqu’au bord (#126)', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'la marge ne se simule que dans Chromium')
+  const cdp = await context.newCDPSession(page)
+  for (const [largeur, hauteur, bas] of [[390, 844, 34], [844, 390, 21]] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: bas } })
+    for (const route of ['', 'instruments', 'parents']) {
+      await page.goto(`./#/${route}`)
+      await page.locator('h1').waitFor()
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom), 'la marge est bien simulée').toBe(`${bas}px`)
+      // En haut de la page, où la barre est collée à l'écran, puis tout au bout. Couché, elle n'est qu'au bout.
+      for (const fin of hauteur > 450 ? [false, true] : [true]) {
+        await page.evaluate((f) => window.scrollTo(0, f ? document.documentElement.scrollHeight : 0), fin)
+        const quand = `#/${route}, ${largeur} px, ${fin ? 'au bout' : 'en haut'}`
+        for (const lien of await barre(page).getByRole('link').all()) {
+          const l = (await lien.boundingBox())!
+          expect(l.y + l.height, quand).toBeLessThanOrEqual(hauteur - bas + 1)
+          expect(l.height, quand).toBeGreaterThanOrEqual(48)
+        }
+        const b = (await barre(page).boundingBox())!
+        expect(Math.abs(b.y + b.height - hauteur), quand).toBeLessThanOrEqual(1)
+        const png = await page.screenshot({ scale: 'css' })
+        for (const x of [2, largeur - 2]) expect(await couleur(page, png, x, hauteur - 2), quand).toEqual([0xff, 0xff, 0xff])
+      }
+    }
+  }
+})

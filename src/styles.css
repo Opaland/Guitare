@@ -569,14 +569,16 @@ html:has(.nouveaute) {
 }
 
 /* La barre du bas (lot 39) : au bas de l'écran, sur une page courte comme sur une longue. */
-.barre { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; margin: auto -16px 0; background: var(--carte); border-top: 2px solid var(--trait); }
+/* Son fond et son trait vont d'un bord à l'autre (comme le bandeau, sans défilement de côté), et descendent sous la marge
+   de l'iPhone que `body` réserve ; ses mots restent au-dessus (#126). */
+.barre { --marge: env(safe-area-inset-bottom, 0px); position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; margin: auto -16px calc(-1 * var(--marge)); padding: 2px 0 var(--marge); border-image: linear-gradient(var(--trait) 2px, var(--carte) 2px) fill 0 / 0 / 0 100vmax; }
 .barre a { flex: 1 1 auto; display: grid; place-items: center; min-height: 56px; padding: 0 8px; font-weight: 800; text-decoration: none; color: var(--encre-douce); border-top: 5px solid transparent; }
 .barre a[aria-current='page'] { border-top-color: var(--jouet-manche); color: var(--jouet-manche); }
 .page:has(> .barre) { display: flex; flex-direction: column; min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-bottom: 0; }
 /* Ce qu'on amène à l'écran (clavier, version ouverte) s'arrête au-dessus d'elle, même sur deux lignes. */
-html:has(.barre) { scroll-padding-bottom: calc(66px + (1rem - 16px) * 3.5); }
+html:has(.barre) { scroll-padding-bottom: calc(66px + (1rem - 16px) * 3.5 + env(safe-area-inset-bottom, 0px)); }
 /* L'annonce d'une nouvelle version passe devant : la barre attend au bout de la page. */
-body:has(.nouveaute) .barre { position: static; }
+body:has(.nouveaute) .barre { --marge: 0px; position: static; }
 body:has(.nouveaute) .page:has(> .barre) { min-height: 0; }
 html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 /* Sur un petit téléphone, l'accueil se serre : les quatre jeux restent au-dessus de la barre. */
