@@ -38,9 +38,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Le bandeau du jouet : le bleu du manche, bordé de bois clair. Il va jusqu'aux bords de la page. */
 .entete { position: relative; box-shadow: 0 0 0 100vmax var(--jouet-manche); clip-path: inset(0 -100vmax); border-image: linear-gradient(var(--bois), var(--bois)) 1 / 0 0 6px / 0 100vmax; display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--haut)) calc(-1 * var(--cote)) 0; padding: 8px var(--cote); background: var(--jouet-manche); color: #fff; border-bottom: 6px solid var(--bois); }
 /* Dans le bouton blanc : autour, le contour sortirait du bandeau et se perdrait sur le bois. */
+/* Sur un écran étroit, le bandeau rend au titre la place qu’il peut. */
+@media (max-width: 340px) { .page .entete { gap: 8px; } }
 .entete :focus-visible { outline-color: var(--encre); outline-offset: -4px; }
 /* En gros texte sur un écran étroit, le titre cesse de grandir avant de couper ses mots. */
-.entete h1 { font-size: min(1.5rem, max(7vw, 1.05rem)); line-height: 1.2; }
+.entete h1 { font-size: min(1.5rem, max(6.4vw, 1rem)); line-height: 1.2; }
 /* Écran bas : le bandeau se serre, l’instrument garde sa place (« Retour » reste à 48 px). */
 @media (max-height: 700px) {
   .page .entete { padding-block: 2px; border-bottom-width: 4px; border-image-width: 0 0 4px; }
@@ -568,8 +570,9 @@ body:has(.nouveaute) .page:has(> .barre) { min-height: 0; }
 html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 /* Sur un petit téléphone, l'accueil se serre : les quatre jeux restent au-dessus de la barre. */
 @media (max-height: 700px) and (orientation: portrait) {
-  .page.accueil { gap: 10px; padding-top: 10px; }
-  .accueil .tuile { min-height: 108px; padding-block: 10px; }
+  .page.accueil { gap: 8px; padding-top: 8px; }
+  .accueil .tuiles { gap: 10px; }
+  .accueil .tuile { min-height: 104px; padding-block: 8px; gap: 4px; }
 }
 /* Couché et bas, elle reste à sa place au bout de la page. */
 @media (max-height: 450px) { .barre { position: static; } }
