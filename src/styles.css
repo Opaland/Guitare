@@ -598,8 +598,8 @@ body { overflow-wrap: anywhere; }
   .battements { gap: 5px; }
   .battements span { width: 12px; height: 12px; }
   .rang-de-la-ronde { column-gap: 8px; }
-  /* Sept touches de 48 px d'abord (#140) ; les accords prennent le reste, sur deux rangées s'il le faut. */
-  .page:has(.ronde-magique):has(.clavier-large) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) max(336px, 50% - 4px); }
+  /* Sept touches de 48 px d'abord (#140) ; les accords prennent le reste, sur deux rangées s'il le faut. ; 4 px de marge, Safari arrondit au 64e. */
+  .page:has(.ronde-magique):has(.clavier-large) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 4px); }
 }
 
 /* Très petit téléphone couché : les accords sur deux rangées, « Stop » et les étoiles tiennent sans le titre (#140). */
