@@ -4,9 +4,10 @@ import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSean
 import { useJour } from '../jour'
 import { Gommettes } from '../composants/Gommettes'
 import { RienGarde } from '../composants/RienGarde'
+import { clavierDecale } from '../core/accords'
 import { dateEnFrancais } from '../core/journal'
 import { direCouleurs, reperesCourants } from '../core/notes'
-import { lireGuitareJouet } from '../core/reglages'
+import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
 import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
@@ -23,7 +24,7 @@ const CONCERT = 8
 
 function Seances() {
   const reperes = reperesCourants()
-  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet(), reperes), [reperes])
+  const SEANCES = useMemo(() => seancesPour(lireGuitareJouet(), reperes, clavierDecale(lireClavier(), lireLa())), [reperes])
   const [faites, setFaites] = useState(lireSeancesFaites)
   const [derniere, setDerniere] = useState(lireDerniere)
   /** Une séance ouverte à la demande depuis la liste, ou la suivante réclamée après « à demain ». */

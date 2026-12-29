@@ -1,9 +1,9 @@
-import { ACCORDS } from './core/accords'
+import { ACCORDS, clavierDecale } from './core/accords'
 import { morceau } from './core/morceaux'
 import { seanceEnsuite } from './core/ensuite'
 import { lireEtoiles, lireLignes } from './core/progres'
 import { lireDerniere, lireSeancesFaites, programme, seancesPour } from './core/seances'
-import { lireGuitareJouet } from './core/reglages'
+import { lireClavier, lireGuitareJouet, lireLa } from './core/reglages'
 import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
@@ -63,5 +63,5 @@ export function App() {
   if (route === 'instruments') {
     return <Instruments outils={jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS} />
   }
-  return <Accueil tuiles={TUILES} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet), () => seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()))} />
+  return <Accueil tuiles={TUILES} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet, undefined, clavierDecale(lireClavier(), lireLa())), () => seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()))} />
 }

@@ -185,3 +185,110 @@ test('essai en famille : « passer » ne bouge pas sous le doigt quand la phrase
   expect(new Set(vu.map(([phrase]) => phrase)).size).toBeGreaterThanOrEqual(2)
   expect([...new Set(vu.map(([, haut]) => haut))]).toHaveLength(1)
 })
+
+for (const police of ['celle du poste', 'DejaVu Sans']) test(`essai en famille, à 360 × 640 : la corde à pincer et l’état de l’écoute restent à l’écran pour les six cordes, police ${police} (#135)`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  // Un micro qui n'entend rien : chaque corde se passe, la page n'est jamais remontée.
+  await fauxMicro(page, [])
+  await page.goto('./#/parents/essai')
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  if (police !== 'celle du poste') await page.addStyleTag({ content: `body { font-family: '${police}', sans-serif !important; }` })
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  for (const corde of [6, 5, 4, 3, 2, 1]) {
+    await expect(page.getByTestId('corde-demandee')).toContainText(`corde ${corde}`)
+    await expect(page.getByTestId('corde-demandee'), `corde ${corde}`).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('etat-mesure'), `corde ${corde}`).toBeInViewport({ ratio: 1 })
+    // Sans `click()`, qui ferait défiler tout seul ; et pas avant que le bouton n'écoute.
+    const passer = page.getByRole('button', { name: 'Rien ne se passe : passer' })
+    await expect(passer).toBeEnabled()
+    await passer.dispatchEvent('click')
+  }
+  await expect(mesurees(page)).toHaveCount(6)
+})
+
+for (const police of ['celle du poste', 'DejaVu Sans']) test(`essai en famille, à 360 × 640 : chaque corde trop haute est annoncée à l’écran, avec la corde suivante, police ${police} (règle 4)`, async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 360, height: 640 })
+  // Trois demi-tons trop haut : noté sans confirmation, et c'est là qu'une corde peut casser.
+  await fauxMicro(page, [40, 45, 50, 55, 59, 64].map((midi, i) => ({ midi: midi + 3, debut: 0.4 + i * 2.8, duree: 1.7 })))
+  await page.goto('./#/parents/essai')
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  if (police !== 'celle du poste') await page.addStyleTag({ content: `body { font-family: '${police}', sans-serif !important; }` })
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  for (const corde of [6, 5, 4, 3, 2, 1]) {
+    // La dernière mesure est en tête de liste.
+    const alerte = mesurees(page).first().getByRole('alert')
+    await expect(alerte).toContainText(`Corde ${corde} `, { timeout: 10_000 })
+    await expect(alerte).toContainText('peut-être trop tendue, ne la tendez plus')
+    await expect(alerte, `corde ${corde}`).toBeInViewport({ ratio: 1 })
+    if (corde === 1) break
+    await expect(page.getByTestId('corde-demandee')).toContainText(`corde ${corde - 1}`)
+    await expect(page.getByTestId('corde-demandee'), `corde ${corde}`).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('etat-mesure'), `corde ${corde}`).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test('essai en famille : une corde à sa note se lit sans alerte', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 40, debut: 0.4, duree: 1.7 }])
+  await page.goto('./#/parents/essai')
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await expect(mesurees(page)).toContainText(['à sa note'], { timeout: 10_000 })
+  await expect(mesurees(page).getByRole('alert')).toHaveCount(0)
+})
+
+/** Deux touchers au même endroit de l'écran, comme un doigt pressé. */
+async function doubleToucher(page: Page, nom: string, pause: number) {
+  const bouton = page.getByRole('button', { name: nom })
+  await expect(bouton).toBeEnabled()
+  await bouton.scrollIntoViewIfNeeded()
+  const b = (await bouton.boundingBox())!
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(pause)
+  await page.mouse.click(x, y)
+}
+
+for (const pause of [150, 250]) test(`essai en famille : un double toucher (${pause} ms) passe ou refait une seule corde (#107)`, async ({ page }) => {
+  await fauxMicro(page, [])
+  await page.goto('./#/parents/essai')
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await doubleToucher(page, 'Rien ne se passe : passer', pause)
+  await expect(page.getByTestId('corde-demandee')).toContainText('corde 5')
+  await expect(mesurees(page)).toHaveCount(1)
+  // Le parent qui passe vraiment la suivante le peut, une fois la consigne lue.
+  await page.getByRole('button', { name: 'Rien ne se passe : passer' }).click()
+  await expect(mesurees(page)).toHaveCount(2)
+  await doubleToucher(page, 'Refaire la corde 5', pause)
+  await expect(mesurees(page)).toHaveCount(1)
+})
+
+test('essai en famille : le micro vient de noter la corde, le doigt qui allait « passer » ne note pas la suivante', async ({ page }) => {
+  await fauxMicro(page, [{ midi: 40, debut: 1.2, duree: 1.7 }])
+  await page.goto('./#/parents/essai')
+  // Le toucher tombe 150 ms après la mesure, sans attendre l'aller-retour du test.
+  await page.evaluate(() => {
+    new MutationObserver((_, o) => {
+      if (!document.querySelector('[data-testid="cordes-mesurees"]')) return
+      o.disconnect()
+      setTimeout(() => {
+        ;[...document.querySelectorAll('button')].find((b) => b.textContent!.includes('passer'))!.click()
+        document.body.dataset.touche = 'oui'
+      }, 150)
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-touche', 'oui', { timeout: 10_000 })
+  await expect(mesurees(page)).toHaveCount(1)
+  await expect(page.getByTestId('corde-demandee')).toContainText('corde 5')
+})
+
+for (const police of ['celle du poste', 'DejaVu Sans']) test(`essai en famille, à 360 × 640 : la question sur un son douteux et ses deux réponses sont à l’écran, police ${police}`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 57, debut: 0.8, duree: 1.7 }])
+  await page.goto('./#/parents/essai')
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  if (police !== 'celle du poste') await page.addStyleTag({ content: `body { font-family: '${police}', sans-serif !important; }` })
+  await page.getByRole('button', { name: 'Mesurer les cordes' }).click()
+  await expect(page.getByText('Était-ce bien la corde 6')).toBeInViewport({ ratio: 1, timeout: 10_000 })
+  for (const reponse of ['Oui, c\'était elle', 'Non, je recommence']) await expect(page.getByRole('button', { name: reponse }), reponse).toBeInViewport({ ratio: 1 })
+})

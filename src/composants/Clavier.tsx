@@ -17,6 +17,8 @@ interface Props {
   deuxRangees?: boolean
   /** Nombre de blanches de chaque rangée. */
   rangs?: readonly [number, number]
+  /** La bonne touche vient d'être touchée : son rond saute, entouré d'un éclat. `fois` relance l'éclat à chaque toucher. */
+  fetee?: { midi: number; fois: number } | null
 }
 
 /** Les touches d'un clavier : ses blanches et les noires entre elles. */
@@ -31,8 +33,19 @@ function touchesDe(debut: number, blanches: number): number[] {
   return touches
 }
 
+/** Huit rayons, à l'encre : une forme, pas une couleur (Noé). */
+function Eclat() {
+  return (
+    <svg className="eclat" viewBox="-40 -40 80 80" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <line key={i} y1={-29} y2={-38} transform={`rotate(${i * 45 + 22.5})`} stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+      ))}
+    </svg>
+  )
+}
+
 /** Un bout de clavier avec ses repères : le même dessin que sur le vrai. */
-export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente = false, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4] }: Props) {
+export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente = false, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4], fetee = null }: Props) {
   const piano = reperesCourants() === 'piano'
   // Un dessin qui ne se touche pas montre les onze blanches du piano de la famille.
   const nombre = piano && !onJouer && debut === 60 ? 11 : blanches
@@ -50,19 +63,22 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente 
         const style = noire
           ? { left: `${(rangBlanche + 1) * largeur - largeur * 0.3}%`, width: `${largeur * 0.6}%` }
           : { left: `${rangBlanche * largeur}%`, width: `${largeur}%` }
+        const fete = fetee?.midi === m
         const contenu = noire ? null : (
-          <span className="gommette" style={{ background: c.fond, color: c.texte }}>
+          // Un rond neuf à chaque toucher réussi : sinon le même, retouché pendant le signe, ne resaute pas.
+          <span key={`rond ${fete ? fetee.fois : 0}`} className="gommette" style={{ background: c.fond, color: c.texte }}>
             <Signe midi={m} taille={piano ? (onJouer ? 22 : 18) * echelleDuRepere(m) : 15} />
             {nom(m)}
           </span>
         )
-        const classe = `touche ${noire ? 'noire' : 'blanche'}${avant ? ' en-avant' : ''}`
+        const classe = `touche ${noire ? 'noire' : 'blanche'}${avant ? ' en-avant' : ''}${fete ? ' fetee' : ''}`
         // Une touche noire ne se touche pas : posée sur le haut des blanches, elle détournait
         // le doigt de l'enfant vers une note grise (revue globale, P3). Le toucher la traverse
         // et joue la blanche qui est dessous.
         return onJouer && !noire ? (
           <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} aria-disabled={enAttente || undefined} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
             {contenu}
+            {fete && <Eclat key={`éclat ${fetee.fois}`} />}
           </button>
         ) : (
           <span key={m} className={`${classe}${onJouer ? ' traversee' : ''}`} style={style} aria-hidden="true">

@@ -1,5 +1,7 @@
 import { CORDES } from './guitare'
-import { rang } from './notes'
+import { ecartCirculaire, type ProfilClavier } from './instruments'
+import { frequence, LA_REFERENCE, rang } from './notes'
+import { TOLERANCE_DECALE, TOUCHES_BLANCHES } from './piano'
 
 /**
  * Les « accords magiques » : Do, Sol, La mineur, Fa. Joués dans cet ordre et
@@ -86,6 +88,67 @@ export function accord(id: Accord['id']): Accord {
 
 /** La ronde magique, dans l'ordre. */
 export const RONDE: readonly Accord['id'][] = ['do', 'sol', 'lam', 'fa']
+
+/** Durée d'un temps, en secondes. Quatre temps par accord, à un tempo où un enfant a le temps de trouver sa touche. */
+export const TEMPS = 0.85
+
+/** L'accord change pendant que le doigt descend : un temps de retard ne se punit pas (en millisecondes). */
+export const RETARD_TOLERE = TEMPS * 1000
+
+/** Où en est la ronde quand l'enfant touche. */
+export interface MomentDeLaRonde {
+  /** L'accord qui sonne. */
+  id: Accord['id']
+  /** Celui d'avant ; null au tout premier. */
+  precedent: Accord['id'] | null
+  /** Millisecondes depuis que l'accord a changé. */
+  depuis: number
+  /** Combien d'accords ont sonné avant lui depuis que la ronde tourne : 0 pour le premier. */
+  passage: number
+}
+
+/** Ce que l'enfant a réussi depuis que la ronde tourne. */
+export interface PartieDeRonde {
+  /** Les accords dont il a trouvé la touche, dans le tour qu'il est en train de réussir. */
+  trouves: readonly Accord['id'][]
+  etoiles: number
+  /** Le passage le plus avancé où il a trouvé une touche ; −1 au départ. */
+  dernier: number
+  /** Le tour récompensé va jusqu'à ce passage, compris : ce qu'on y touche encore ne vaut pas pour le suivant. */
+  fini: number
+}
+
+export const DEBUT_DE_RONDE: PartieDeRonde = { trouves: [], etoiles: 0, dernier: -1, fini: -1 }
+
+/**
+ * L'enfant touche une note pendant la ronde (#141).
+ *
+ * La bonne touche est la note du chef de l'accord en cours, celle que la consigne demande — en version parent aussi :
+ * le parent joue les trois touches, l'enfant garde le chef. Juste après un changement, celle de l'accord d'avant compte encore.
+ *
+ * Un tour est réussi quand les quatre touches ont été trouvées, chacune sous son accord. Un accord manqué ne retire
+ * rien : il se rattrape au passage suivant. L'étoile gagnée, le même accord retouché se fête encore, mais ne compte
+ * pas pour le tour d'après : cinq étoiles demandent cinq tours.
+ */
+export function toucherLaRonde(partie: PartieDeRonde, midi: number, moment: MomentDeLaRonde): { bonne: boolean; partie: PartieDeRonde } {
+  const acceptes = moment.precedent !== null && moment.depuis <= RETARD_TOLERE ? [moment.id, moment.precedent] : [moment.id]
+  const trouve = acceptes.find((id) => accord(id).fondamentale === midi)
+  if (trouve === undefined) return { bonne: false, partie }
+  const passage = trouve === moment.id ? moment.passage : moment.passage - 1
+  if (passage <= partie.fini) return { bonne: true, partie }
+  const dernier = Math.max(partie.dernier, passage)
+  const trouves = partie.trouves.includes(trouve) ? partie.trouves : [...partie.trouves, trouve]
+  return { bonne: true, partie: trouves.length === RONDE.length ? { trouves: [], etoiles: partie.etoiles + 1, dernier, fini: dernier } : { ...partie, trouves, dernier } }
+}
+
+/**
+ * Le clavier appris sonne-t-il à côté de la ronde (#139) ? Une seule touche trop loin de ce que l'écran joue suffit :
+ * chacune des sept sert à un accord. L'octave ne compte pas.
+ */
+export function clavierDecale(profil: ProfilClavier | null, la = LA_REFERENCE): boolean {
+  // Un millième de marge : les fréquences gardées sont arrondies.
+  return profil !== null && profil.hz.some((hz, i) => Math.abs(ecartCirculaire(hz, frequence(TOUCHES_BLANCHES[i]!, la))) > TOLERANCE_DECALE + 0.001)
+}
 
 /** Les notes que sonne un doigté, de la corde grave à la corde aiguë. */
 export function notesDuDoigte(doigte: Doigte): number[] {
