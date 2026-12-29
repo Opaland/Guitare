@@ -14,10 +14,14 @@ interface Props {
 }
 
 const CLE = 'doremi.seance-en-cours'
+/** La séance dont on fait la dernière activité, et le jour : « 4@2027-01-10 ». */
+const CLE_DERNIERE = 'doremi.derniere-activite'
 
-/** On vient d'une étape de séance : les écrans suivants proposent d'y revenir. */
-export function partirEnSeance(auConcert = false): void {
+/** On vient d'une étape de séance : les écrans suivants proposent d'y revenir. `derniere` : il ne restera qu'à noter cette séance, ce jour-là. */
+export function partirEnSeance({ auConcert = false, derniere }: { auConcert?: boolean; derniere?: { numero: number; jour: string } } = {}): void {
   try {
+    if (derniere) sessionStorage.setItem(CLE_DERNIERE, `${derniere.numero}@${derniere.jour}`)
+    else sessionStorage.removeItem(CLE_DERNIERE)
     // Le concert (séance 8) : l'enfant choisit dans la liste, et après un morceau il en choisit un autre (lot 24).
     sessionStorage.setItem(CLE, auConcert ? 'concert' : '1')
   } catch {
@@ -37,6 +41,7 @@ export function partirEnEssai(): void {
 export function finDeSeance(): void {
   try {
     sessionStorage.removeItem(CLE)
+    sessionStorage.removeItem(CLE_DERNIERE)
   } catch {
     /* rien à retirer */
   }
@@ -78,6 +83,14 @@ function venuDe(quoi: '1' | 'concert' | 'essai'): boolean {
 
 export const venuDeLEssai = (): boolean => venuDe('essai')
 export const venuDUneSeance = (): boolean => venuDe('1') || venuDe('concert')
+/** De retour de la dernière activité de cette séance, commencée ce jour-là : le lendemain, plus rien n'est joué (#143). */
+export function venuDeLaDerniereActivite(numero: number, aujourdhui: string): boolean {
+  try {
+    return sessionStorage.getItem(CLE_DERNIERE) === `${numero}@${aujourdhui}`
+  } catch {
+    return false
+  }
+}
 export const venuDuConcert = (): boolean => venuDe('concert')
 
 export function Page({ titre, retour = '', retourSeance = true, barre, children }: Props) {

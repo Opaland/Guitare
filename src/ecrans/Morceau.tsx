@@ -11,7 +11,7 @@ import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, direCouleurs, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
+import { couleur, direCouleur, direCouleurs, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
@@ -308,8 +308,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                   : entendue === null
                     ? 'Pour le parent : je n’entends aucune note pour l’instant.'
                     : clavierAppris
-                      ? `Pour le parent : j’entends la touche ${nom(entendue)} (${couleur(entendue).nom}) de votre clavier.`
-                      : `Pour le parent : j’entends ${nom(entendue)} (${couleur(entendue).nom}).`}
+                      ? `Pour le parent : j’entends la touche ${nom(entendue)} (${direCouleur(entendue)}) de votre clavier.`
+                      : `Pour le parent : j’entends ${nom(entendue)} (${direCouleur(entendue)}).`}
               </p>
             </section>
           )}

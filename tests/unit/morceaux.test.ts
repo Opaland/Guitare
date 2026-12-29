@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORDES } from '../../src/core/guitare'
-import { MORCEAUX, morceau, notesDe, phrase, suivant } from '../../src/core/morceaux'
+import { effort, MORCEAUX, morceau, notesDe, phrase, ranger, suivant } from '../../src/core/morceaux'
 import { estTouchNoire, nom } from '../../src/core/notes'
 import { ajouterEtoile, effacerEtoiles, lireEtoiles } from '../../src/core/progres'
 
@@ -91,12 +91,43 @@ describe('adaptés à 4 ans', () => {
     }
   })
 
-  it('les chansons du lot 31 vont de la plus courte à la plus longue, avant la touche nouvelle', () => {
-    const tailles = MORCEAUX.filter((m) => m.instrument === 'clavier' && m.niveau >= 10 && m.niveau <= 13)
-      .sort((a, b) => a.niveau - b.niveau)
-      .map((m) => notesDe(m).length)
-    expect(tailles).toHaveLength(4)
-    expect(tailles).toEqual([...tailles].sort((a, b) => a - b))
+  it('aucun morceau court, lent et sur quatre touches au plus ne vient après un morceau de 40 notes ou plus (#145)', () => {
+    const clavier = MORCEAUX.filter((m) => m.instrument === 'clavier')
+    const longs = clavier.filter((m) => notesDe(m).length >= 40)
+    const simples = clavier.filter((m) => notesDe(m).length <= 30 && m.tempo <= 90 && new Set(notesDe(m).map((n) => n.midi)).size <= 4)
+    expect(longs).toHaveLength(5)
+    expect(simples.map((m) => m.id)).toEqual(['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'dodo-lenfant-do', 'dansons-la-capucine'])
+    for (const s of simples) for (const l of longs) expect(s.niveau, `${s.titre}, avant ${l.titre}`).toBeLessThan(l.niveau)
+  })
+
+  it('l’effort compte un point par note à apprendre, touche d’étendue, saut et note à la seconde', () => {
+    const essai = (tempo: number, ...lignes: string[]) => effort({ ...morceau('coucou')!, tempo, lignes: lignes.map(phrase) })
+    // Trois notes, trois touches voisines, trois notes en trois secondes.
+    expect(essai(60, 'do re mi')).toBeCloseTo(3 + 3 + 0 + 1)
+    expect(essai(120, 'do re mi'), 'plus vite').toBeCloseTo(3 + 3 + 0 + 2)
+    expect(essai(60, 'do re sol'), 'plus large, avec un saut').toBeCloseTo(3 + 5 + 1 + 1)
+    expect(essai(60, 'do re mi', 'do re mi'), 'une ligne répétée ne s’apprend qu’une fois').toBeCloseTo(3 + 3 + 0 + 1)
+    expect(essai(60, 'do re mi', 'mi re do'), 'une ligne de plus').toBeCloseTo(6 + 3 + 0 + 1)
+    // Du Sol grave au La : neuf touches blanches.
+    expect(effort(morceau('frere-jacques')!)).toBeCloseTo(16 + 9 + 4 + 1.4)
+  })
+
+  it('l’ordre de la liste suit l’effort au clavier, puis à la guitare le nombre de cordes et la longueur', () => {
+    const efforts = MORCEAUX.filter((m) => m.instrument === 'clavier').map(effort)
+    expect(efforts).toEqual([...efforts].sort((a, b) => a - b))
+    expect(MORCEAUX.map((m) => m.id)).toEqual([
+      'coucou', 'mi-re-do', 'au-clair-de-la-lune', 'dodo-lenfant-do', 'ah-vous-dirai-je-maman', 'ode-a-la-joie', 'frere-jacques', 'dansons-la-capucine',
+      'ainsi-font', 'jai-du-bon-tabac', 'vive-le-vent', 'fais-dodo-colas', 'il-etait-une-bergere', 'a-la-claire-fontaine', 'le-bon-roi-dagobert',
+      'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train',
+    ])
+  })
+
+  it('le rangement ne doit rien à l’ordre du recueil ; à la guitare, les cordes comptent avant la longueur', () => {
+    expect(ranger([...MORCEAUX].reverse())).toEqual(MORCEAUX)
+    // Deux cordes, mais plus long que tous : il reste avant ceux de trois cordes.
+    const deuxVoix = morceau('grosse-voix-petite-voix')!
+    const long = { ...deuxVoix, id: 'long', lignes: Array.from({ length: 10 }, () => deuxVoix.lignes[0]!) }
+    expect(ranger([long, morceau('petit-train')!, morceau('escalier-trois-cordes')!, deuxVoix]).map((m) => m.id)).toEqual(['grosse-voix-petite-voix', 'long', 'escalier-trois-cordes', 'petit-train'])
   })
 
   it('identifiants uniques, niveaux sans trou, et un « suivant » jusqu’au dernier', () => {
@@ -106,9 +137,10 @@ describe('adaptés à 4 ans', () => {
       expect(niveaux).toEqual(niveaux.map((_, i) => i + 1))
     }
     expect(suivant(morceau('coucou')!)?.id).toBe('mi-re-do')
-    expect(suivant(morceau('frere-jacques')!)?.id).toBe('ode-a-la-joie')
-    const lot31 = ['jai-du-bon-tabac', 'dodo-lenfant-do', 'ainsi-font', 'dansons-la-capucine', 'fais-dodo-colas', 'il-etait-une-bergere', 'le-bon-roi-dagobert']
-    lot31.slice(1).forEach((id, i) => expect(suivant(morceau(lot31[i]!)!)?.id).toBe(id))
+    for (const instrument of ['clavier', 'guitare'] as const) {
+      const liste = MORCEAUX.filter((m) => m.instrument === instrument)
+      liste.forEach((m, i) => expect(suivant(m)?.id, m.id).toBe(liste[i + 1]?.id))
+    }
     expect(suivant(morceau('le-bon-roi-dagobert')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')
   })

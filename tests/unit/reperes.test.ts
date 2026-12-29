@@ -67,8 +67,9 @@ describe('le piano-jouet de la famille (lot 29)', () => {
   })
 
   it('les phrases disent le rond par sa couleur, et le lapin', () => {
-    expect(direCouleurs('{Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}')).toBe('rouge, orange, lapin orange, jaune, vert, lapin vert, bleu clair')
+    expect(direCouleurs('{Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}')).toBe('rouge, rond orange, lapin orange, jaune, rond vert, lapin vert, bleu clair')
     expect(direCouleurs('deux gommettes de couleur {Mi} : voilà')).toBe('deux gommettes « lapin orange » : voilà')
+    expect(direCouleurs('les gommettes de couleur {Sol} et {Si}')).toBe('les gommettes « rond vert » et bleu clair')
     utiliserReperes('gommettes')
     expect(direCouleurs('deux gommettes de couleur {Mi}, et {Sol}')).toBe('deux gommettes de couleur jaune, et bleu')
     expect(couleur(72).fond).toBe(PALETTE.rouge.fond)

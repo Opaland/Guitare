@@ -205,15 +205,26 @@ export function couleur(midi: number): Couleur {
 }
 
 /**
+ * La couleur, dite sans hésitation possible : sur le piano, le vert est sur deux touches,
+ * alors on dit « rond vert » ou « lapin vert » (#144). Une couleur unique reste simple.
+ */
+export function direCouleur(midi: number): string {
+  const c = couleur(midi).nom
+  const t = reperes === 'piano' ? toucheDuPiano(midi) : undefined
+  const deuxTouches = t !== undefined && PIANO_DE_LA_FAMILLE.filter((x) => x.couleur === t.couleur).length > 1
+  return deuxTouches && t.forme === 'rond' ? `rond ${c}` : c
+}
+
+/**
  * Écrit les couleurs dans une phrase : « {Sol}, {Mi} » devient « bleu, jaune »
  * — ou les couleurs du piano de la famille. Aucun texte ne nomme une couleur
  * en dur (tenu par un test).
  */
 export function direCouleurs(texte: string): string {
-  const dire = (n: NoteBlanche) => couleur(60 + NOMS.indexOf(n)).nom
+  const dire = (n: NoteBlanche) => direCouleur(60 + NOMS.indexOf(n))
   return texte
-    // « de couleur lapin orange » ne se dit pas.
-    .replace(/de couleur \{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => (dire(n).startsWith('lapin ') ? `« ${dire(n)} »` : `de couleur ${dire(n)}`))
+    // « de couleur lapin orange » ne se dit pas, « de couleur rond vert » non plus.
+    .replace(/de couleur \{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => (/^(lapin|rond) /.test(dire(n)) ? `« ${dire(n)} »` : `de couleur ${dire(n)}`))
     .replace(/\{(Do|Ré|Mi|Fa|Sol|La|Si)\}/g, (_, n: NoteBlanche) => dire(n))
 }
 

@@ -22,7 +22,7 @@ export interface Morceau {
   id: string
   titre: string
   instrument: 'clavier' | 'guitare'
-  /** 1 = le tout premier ; ensuite, de plus en plus difficile. */
+  /** 1 = le tout premier ; ensuite, de plus en plus difficile. Calculé (`parDifficulte`), jamais écrit à la main. */
   niveau: number
   origine: 'traditionnel' | 'classique' | 'jeu'
   /** Pulsations par minute pour « Écouter ». */
@@ -39,6 +39,8 @@ export interface Morceau {
   /** Le même conseil quand la guitare est un jouet : le morceau se joue sur les cordes de l'écran. */
   aLEcran?: string
 }
+
+type SansNiveau = Omit<Morceau, 'niveau'>
 
 const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, do2: 72, MI: 40 }
 
@@ -86,12 +88,12 @@ export function motsDeLaLigne(paroles: readonly string[], ligne: number): string
 
 const lignes = (...phrases: string[]) => phrases.map(phrase)
 
-export const MORCEAUX: readonly Morceau[] = [
+/** Dans l'ordre où ils ont été ajoutés ; celui de l'écran est `MORCEAUX`. */
+const RECUEIL: readonly SansNiveau[] = [
   {
     id: 'coucou',
     titre: 'Coucou !',
     instrument: 'clavier',
-    niveau: 1,
     origine: 'jeu',
     tempo: 76,
     lignes: lignes('sol mi-', 'sol mi-', 'sol sol mi-'),
@@ -103,7 +105,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'mi-re-do',
     titre: 'Je descends l’escalier',
     instrument: 'clavier',
-    niveau: 2,
     origine: 'traditionnel',
     tempo: 76,
     lignes: lignes('mi re do-', 'mi re do-', 'do. do. do. do. re. re. re. re.', 'mi re do-'),
@@ -114,7 +115,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'au-clair-de-la-lune',
     titre: 'Au clair de la lune',
     instrument: 'clavier',
-    niveau: 3,
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes('do do do re', 'mi- re-', 'do mi re re', 'do--'),
@@ -126,7 +126,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'ah-vous-dirai-je-maman',
     titre: 'Ah ! vous dirai-je, maman',
     instrument: 'clavier',
-    niveau: 4,
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes('do do sol sol', 'la la sol-', 'fa fa mi mi', 're re do-'),
@@ -138,7 +137,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'frere-jacques',
     titre: 'Frère Jacques',
     instrument: 'clavier',
-    niveau: 5,
     origine: 'traditionnel',
     tempo: 84,
     lignes: lignes('do re mi do', 'do re mi do', 'mi fa sol-', 'mi fa sol-', 'sol. la. sol. fa. mi do', 'sol. la. sol. fa. mi do', 'do sol0 do-', 'do sol0 do-'),
@@ -150,7 +148,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'ode-a-la-joie',
     titre: 'Ode à la joie',
     instrument: 'clavier',
-    niveau: 6,
     origine: 'classique',
     tempo: 96,
     lignes: lignes('mi mi fa sol', 'sol fa mi re', 'do do re mi', 'mi+ re. re-', 'mi mi fa sol', 'sol fa mi re', 'do do re mi', 're+ do. do-'),
@@ -161,7 +158,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'vive-le-vent',
     titre: 'Vive le vent (Jingle Bells)',
     instrument: 'clavier',
-    niveau: 7,
     origine: 'classique',
     tempo: 120,
     lignes: lignes(
@@ -175,7 +171,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'a-la-claire-fontaine',
     titre: 'À la claire fontaine',
     instrument: 'clavier',
-    niveau: 8,
     origine: 'traditionnel',
     tempo: 126,
     lignes: lignes(
@@ -192,7 +187,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'jai-du-bon-tabac',
     titre: 'J’ai du bon tabac',
     instrument: 'clavier',
-    niveau: 9,
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes(
@@ -210,7 +204,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'dodo-lenfant-do',
     titre: 'Dodo, l’enfant do',
     instrument: 'clavier',
-    niveau: 10,
     origine: 'traditionnel',
     tempo: 60,
     lignes: lignes('re do re. re. do', 're. mi. fa. mi. re. mi. do'),
@@ -222,7 +215,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'ainsi-font',
     titre: 'Ainsi font, font, font',
     instrument: 'clavier',
-    niveau: 11,
     origine: 'traditionnel',
     tempo: 100,
     lignes: lignes('do. mi. sol la sol', 'do. do. re. fa. mi. re. mi. do.', 'do. mi. sol la sol', 'do. do. re. fa. mi. re. do'),
@@ -234,7 +226,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'dansons-la-capucine',
     titre: 'Dansons la capucine',
     instrument: 'clavier',
-    niveau: 12,
     origine: 'traditionnel',
     tempo: 90,
     lignes: lignes('do re. re. sol. sol. mi. mi.', 'do re. re. sol. sol. mi', 'do re. re. sol. sol. mi. mi.', 'do re. re. sol. sol. do'),
@@ -246,7 +237,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'fais-dodo-colas',
     titre: 'Fais dodo Colas',
     instrument: 'clavier',
-    niveau: 13,
     origine: 'traditionnel',
     tempo: 80,
     lignes: lignes(
@@ -266,7 +256,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'il-etait-une-bergere',
     titre: 'Il était une bergère',
     instrument: 'clavier',
-    niveau: 14,
     origine: 'traditionnel',
     tempo: 110,
     lignes: lignes(
@@ -284,7 +273,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'le-bon-roi-dagobert',
     titre: 'Le bon roi Dagobert',
     instrument: 'clavier',
-    niveau: 15,
     origine: 'traditionnel',
     tempo: 100,
     lignes: lignes(
@@ -304,7 +292,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'grosse-voix-petite-voix',
     titre: 'La grosse voix et la petite voix',
     instrument: 'guitare',
-    niveau: 1,
     origine: 'jeu',
     tempo: 66,
     lignes: lignes('MI MI mi mi', 'MI mi MI-'),
@@ -316,7 +303,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'escalier-trois-cordes',
     titre: 'L’escalier des trois cordes',
     instrument: 'guitare',
-    niveau: 2,
     origine: 'jeu',
     tempo: 66,
     lignes: lignes('sol0 si0 mi-', 'mi si0 sol0-', 'sol0 sol0 si0 si0', 'mi--'),
@@ -328,7 +314,6 @@ export const MORCEAUX: readonly Morceau[] = [
     id: 'petit-train',
     titre: 'Le petit train',
     instrument: 'guitare',
-    niveau: 3,
     origine: 'jeu',
     tempo: 72,
     lignes: lignes('sol0 sol0 si0 si0', 'mi mi si0-', 'sol0 sol0 si0 si0', 'mi si0 sol0-'),
@@ -336,6 +321,49 @@ export const MORCEAUX: readonly Morceau[] = [
       'Le même jeu que l’escalier, en rythme de train : « tchou-tchou » sur chaque corde. Régulier vaut mieux que vite.',
   },
 ]
+
+/** Les lignes à apprendre : une ligne qui en répète une autre ne coûte rien de plus. */
+function lignesUniques(m: SansNiveau): number[] {
+  const textes = m.lignes.map((l) => l.map((n) => `${n.midi}:${n.temps}`).join(' '))
+  return textes.flatMap((t, i) => (textes.indexOf(t) === i ? [i] : []))
+}
+
+/** Le rang d'une touche blanche : d'une blanche à sa voisine, 1. */
+const BLANCHES = [0, 2, 4, 5, 7, 9, 11]
+const rangBlanche = (midi: number) => Math.floor(midi / 12) * 7 + BLANCHES.indexOf(midi % 12)
+
+/**
+ * Ce qu'un morceau de clavier demande à l'enfant, un point pour chaque (#145) :
+ * - longueur : une note à apprendre (les lignes répétées ne comptent qu'une fois) ;
+ * - étendue : une touche blanche, de la plus grave à la plus aiguë ;
+ * - sauts : une note qui n'est pas sur la même touche ni sur la voisine, dans une ligne à apprendre ;
+ * - vitesse : une note par seconde, en moyenne, quand on l'écoute.
+ */
+export function effort(m: SansNiveau): number {
+  const apprises = lignesUniques(m).map((i) => m.lignes[i]!.map((n) => rangBlanche(n.midi)))
+  const rangs = apprises.flat()
+  const etendue = Math.max(...rangs) - Math.min(...rangs) + 1
+  const sauts = apprises.flatMap((l) => l.slice(1).filter((r, i) => Math.abs(r - l[i]!) > 1)).length
+  const notes = m.lignes.flat()
+  const secondes = (notes.reduce((a, n) => a + n.temps, 0) * 60) / m.tempo
+  return rangs.length + etendue + sauts + notes.length / secondes
+}
+
+/** Du plus simple au plus difficile. À la guitare, tout est à vide : c'est le nombre de cordes qui compte, puis la longueur. */
+function parDifficulte(a: SansNiveau, b: SansNiveau): number {
+  if (a.instrument === 'clavier') return effort(a) - effort(b)
+  const cordes = (m: SansNiveau) => new Set(m.lignes.flat().map((n) => n.midi)).size
+  return cordes(a) - cordes(b) || a.lignes.flat().length - b.lignes.flat().length
+}
+
+/** Le clavier puis la guitare, chacun du plus simple au plus difficile, quel que soit l'ordre du recueil. */
+export const ranger = (recueil: readonly SansNiveau[]): Morceau[] => (['clavier', 'guitare'] as const).flatMap((instrument) =>
+  recueil.filter((m) => m.instrument === instrument)
+    .sort(parDifficulte)
+    .map((m, i) => ({ ...m, niveau: i + 1 })),
+)
+
+export const MORCEAUX: readonly Morceau[] = ranger(RECUEIL)
 
 export function morceau(id: string): Morceau | undefined {
   return MORCEAUX.find((m) => m.id === id)
@@ -347,8 +375,7 @@ export function notesDe(m: Morceau): Note[] {
 
 /** Les numéros (à partir de 1) des lignes à apprendre : ni une ligne qui en répète une autre, ni une note seule. */
 export function lignesDifferentes(m: Morceau): number[] {
-  const textes = m.lignes.map((l) => l.map((n) => `${n.midi}:${n.temps}`).join(' '))
-  return textes.flatMap((t, i) => (textes.indexOf(t) === i && m.lignes[i]!.length > 1 ? [i + 1] : []))
+  return lignesUniques(m).flatMap((i) => (m.lignes[i]!.length > 1 ? [i + 1] : []))
 }
 
 /** Le morceau suivant du même instrument, s'il y en a un. */

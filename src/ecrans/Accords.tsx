@@ -7,7 +7,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { Signe } from '../composants/Signe'
 import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
-import { couleur, nom, reperesCourants } from '../core/notes'
+import { couleur, direCouleur, nom, reperesCourants } from '../core/notes'
 import { lireGuitareJouet, lireLa } from '../core/reglages'
 import { useEcranAllume } from '../ecranAllume'
 
@@ -200,7 +200,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           <p>
             {instrument === 'clavier'
               ? qui === 'enfant'
-                ? `L'enfant appuie sur la touche ${teinte.nom}, celle du dessin : c'est la note du chef.`
+                ? `L'enfant appuie sur la touche ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}), celle du dessin : c'est la note du chef.`
                 : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}.`
               : qui === 'enfant'
                 ? consigneEnfant(a)
