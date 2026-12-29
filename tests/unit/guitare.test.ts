@@ -120,7 +120,7 @@ describe('verdict sur une corde', () => {
   })
 
   it('loin de la note, le geste donne la distance, pour voir qu’on tourne la bonne mécanique', () => {
-    expect(jugerCorde(frequence(42), corde(5)).geste).toMatch(/environ 3 demi-tons trop bas.*S'il ne bouge pas, arrêtez/)
+    expect(jugerCorde(frequence(42), corde(5)).geste).toMatch(/environ 3 demi-tons trop bas.*S'il ne le dit pas, arrêtez/)
     expect(jugerCorde(frequence(44), corde(5)).geste).toMatch(/environ 1 demi-ton trop bas/)
     expect(jugerCorde(frequence(45.9), corde(5)).geste).toMatch(/Environ 1 demi-ton trop haut/)
     expect(jugerCorde(frequence(44.6), corde(5)).geste).not.toMatch(/demi-ton/)

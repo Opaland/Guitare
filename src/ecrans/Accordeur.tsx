@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
@@ -8,20 +8,24 @@ import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
-import { CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
+import { VOLUME_AUDIBLE } from '../core/essai'
+import { CORDES, CORDES_NEUVES, gesteAvecProgres, gesteDansLeDoute, jugerEcoute, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
+import { Pincements, SILENCE } from '../core/pincements'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
 import { lien, useIci } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
 const TENUE = 600
-/** Silence (ms) après lequel une note est un nouveau pincement : le détecteur hésite parfois une trame ou deux. */
-const SILENCE = 300
+/** Un son sans note pendant ce temps (ms) : ce n'est plus l'attaque d'une corde, c'est du bruit. */
+const BRUIT = 500
 /** Le temps d'écouter la note juste, micro sourd (ms). */
 const SOURDINE = 2900
 /** Temps sans danger (ms) avant qu'une nouvelle salve de vibrations ait un sens. */
 const REPIT_VIBRATION = 3000
+
+const ECOUTE = { ...PLAGE_GUITARE, melanges: true }
 
 const CLASSE: Record<Verdict['etat'], string> = {
   juste: 'juste',
@@ -31,7 +35,19 @@ const CLASSE: Record<Verdict['etat'], string> = {
   'trop-aigu': 'loin',
   danger: 'danger',
   'autre-corde': 'loin',
+  melange: 'loin',
 }
+
+/** Ce que le micro entend en ce moment : sans ce mot, un vieux « Tendez » passe pour une nouvelle mesure (#133). */
+type Oreille = 'note' | 'bruit' | 'silence'
+function direOreille(oreille: Oreille, mesure: boolean): string {
+  if (oreille === 'note') return 'J’entends une note'
+  if (oreille === 'bruit') return 'Un son, mais pas de note : repincez'
+  return mesure ? 'Dernière mesure : repincez' : 'J’écoute'
+}
+
+/** Sur la guitare de la famille, les six cordes ont la même grosseur : c'est à cela qu'on reconnaît le jouet (#134). */
+const SIX_PAREILLES = 'Si les six sont de la même grosseur, c’est un jouet : il ne s’accorde pas.'
 
 function Cadran({ verdict, fige }: { verdict: Verdict | null; fige: boolean }) {
   const position = verdict ? positionAiguille(verdict.cents) : 0
@@ -56,7 +72,7 @@ function PasGarde() {
 
 export function Accordeur() {
   const ici = useIci()
-  const ecoute = useEcoute(PLAGE_GUITARE)
+  const ecoute = useEcoute(ECOUTE)
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
   const [dernier, setDernier] = useState<Verdict | null>(null)
@@ -78,13 +94,20 @@ export function Accordeur() {
   // Corde quittée → corde désignée par ce bouton : si la première sonne encore comme la seconde, celle-ci a été cochée à sa place.
   const [designees, setDesignees] = useState<ReadonlyMap<number, number>>(new Map())
   const silenceDepuis = useRef<number | null>(null)
+  // Du pincement d'avant à celui-ci, la corde a-t-elle bougé ? (#132)
+  const pincements = useRef(new Pincements())
+  const [avant, setAvant] = useState<number | null>(null)
+  const [debut, setDebut] = useState<number | null>(null)
+  const bruitDepuis = useRef<number | null>(null)
+  const calmeDepuisLeBruit = useRef<number | null>(null)
+  const [bruit, setBruit] = useState(false)
   useSilenceEnPartant()
 
   const verdict = useMemo(() => {
     if (ecoute.hz === null || aRepincer) return null
     const designee = designees.get(corde.numero)
-    return jugerCorde(ecoute.hz, corde, la, designee === undefined ? accordees : new Set([...accordees, designee]))
-  }, [ecoute.hz, corde, la, accordees, designees, aRepincer])
+    return jugerEcoute(ecoute.hz, ecoute.indices, corde, la, designee === undefined ? accordees : new Set([...accordees, designee]))
+  }, [ecoute.hz, ecoute.indices, corde, la, accordees, designees, aRepincer])
 
   useEffect(() => {
     if (ecoute.hz !== null) {
@@ -95,6 +118,32 @@ export function Accordeur() {
     if (performance.now() - silenceDepuis.current >= SILENCE) setARepincer(false)
   }, [ecoute.hz, ecoute.trame])
 
+  // Avant de peindre : le geste et le progrès arrivent ensemble, le lecteur d'écran ne lit qu'une phrase.
+  useLayoutEffect(() => {
+    const sur = verdict && verdict.etat !== 'melange' && verdict.etat !== 'autre-corde' && !verdict.entendue
+    pincements.current.entendre(sur ? verdict.cents : null, ecoute.volume, performance.now())
+    setAvant(pincements.current.avant)
+    setDebut(pincements.current.actuel)
+  }, [verdict, ecoute.volume, ecoute.trame])
+
+  useEffect(() => {
+    const maintenant = performance.now()
+    if (ecoute.hz !== null || ecoute.sourd || ecoute.etat !== 'ecoute') {
+      bruitDepuis.current = null
+      calmeDepuisLeBruit.current = null
+      setBruit(false)
+    } else if (ecoute.niveau > VOLUME_AUDIBLE) {
+      calmeDepuisLeBruit.current = null
+      bruitDepuis.current ??= maintenant
+      if (maintenant - bruitDepuis.current >= BRUIT) setBruit(true)
+    } else {
+      calmeDepuisLeBruit.current ??= maintenant
+      if (maintenant - calmeDepuisLeBruit.current < SILENCE) return
+      bruitDepuis.current = null
+      setBruit(false)
+    }
+  }, [ecoute.hz, ecoute.sourd, ecoute.etat, ecoute.niveau, ecoute.trame])
+
   useEffect(() => {
     if (!verdict) {
       // Un silence remet les compteurs à zéro : la tenue doit être continue (revue du lot 2).
@@ -104,6 +153,13 @@ export function Accordeur() {
       return
     }
     setDernier(verdict)
+    if (verdict.etat === 'melange') {
+      // Plusieurs cordes à la fois : on ne conclut rien, ni en bien ni en mal (#131).
+      justeDepuis.current = null
+      fauxDepuis.current = null
+      loinDepuis.current = null
+      return
+    }
     const maintenant = performance.now()
     // Très loin de sa note (ou revenue tout près), et cela dure : un son qui traîne pendant qu'on
     // change de corde ne compte pas.
@@ -131,7 +187,7 @@ export function Accordeur() {
     justeDepuis.current = null
     // Une corde cochée qui redevient fausse est décochée (revue du lot 1) ;
     // dès qu'on entend peut-être une autre corde, on ne conclut rien sur celle-ci.
-    if (verdict.entendue) return
+    if (verdict.entendue || verdict.etat === 'autre-corde') return
     fauxDepuis.current ??= maintenant
     if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
       setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))
@@ -168,6 +224,9 @@ export function Accordeur() {
     const muet = silenceDepuis.current !== null && performance.now() - silenceDepuis.current >= SILENCE
     setARepincer((depuis !== null || c === doute) && !muet)
     setDernier(null)
+    pincements.current.oublier()
+    setAvant(null)
+    setDebut(null)
     justeDepuis.current = null
     fauxDepuis.current = null
     loinDepuis.current = null
@@ -176,6 +235,7 @@ export function Accordeur() {
   const suivante = doute ?? CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
+  const oreille: Oreille = verdict ? 'note' : bruit ? 'bruit' : 'silence'
 
   // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104) ; entre « grave » et « aigu », rien ne bouge.
   const carteVerdict = useRef<HTMLElement>(null)
@@ -220,6 +280,10 @@ export function Accordeur() {
             enfant y toucher.
           </p>
           {pasGarde && <PasGarde />}
+          <p>
+            <strong>Un doute ?</strong> Comparez la grosseur des six cordes. {SIX_PAREILLES} Sur une vraie guitare, elles vont de la plus grosse
+            à la plus fine.
+          </p>
           <div className="boutons">
             <a className="bouton" href={lien('oreille', ici)}>
               Les jeux d'oreille
@@ -273,10 +337,18 @@ export function Accordeur() {
         avant={
           <section className="carte">
             <h2>Pas besoin d'avoir l'oreille</h2>
+            <p>
+              <strong>Comparez d'abord les six cordes.</strong> Toutes de la même grosseur ? C'est un jouet : il ne s'accorde pas.
+            </p>
+            <div className="boutons">
+              <button className="bouton secondaire" onClick={() => direJouet(true)}>
+                Oui, toutes pareilles
+              </button>
+            </div>
             <ol>
-              <li>Posez le téléphone tout près de la guitare, dans une pièce calme.</li>
-              <li>Touchez à l'écran la corde que vous allez pincer, puis pincez-la, seule. Commencez par la plus grosse.</li>
-              <li>L'écran dit « trop grave », « trop aigu » ou « juste », et quel geste faire.</li>
+              <li>Posez le téléphone tout près de la guitare, au calme.</li>
+              <li>Touchez à l'écran la corde que vous allez pincer, puis pincez-la, seule. La plus grosse d'abord.</li>
+              <li>L'écran dit si elle est juste, et quel geste faire.</li>
             </ol>
           </section>
         }
@@ -306,7 +378,12 @@ export function Accordeur() {
         </section>
 
         <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict" ref={carteVerdict}>
-          <Cadran verdict={affiche} fige={!verdict} />
+          {/* Dans le doute, pas d'aiguille : elle montrerait une note que personne n'a jouée. */}
+          <Cadran verdict={affiche?.etat === 'melange' ? null : affiche} fige={!verdict} />
+          {/* Muet pour le lecteur d'écran : il change à chaque pincement, le verdict suffit. */}
+          <p className={`verdict-oreille ${oreille}`} aria-live="off" data-testid="oreille">
+            {direOreille(oreille, affiche !== null)}
+          </p>
           {affiche ? (
             <>
               <p className="verdict-titre">{affiche.titre}</p>
@@ -325,7 +402,7 @@ export function Accordeur() {
                   </button>
                 </div>
               )}
-              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : affiche.geste}</p>
+              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : gesteAvecProgres(affiche, avant, debut ?? undefined)}</p>
             </>
           ) : (
             <>
@@ -373,8 +450,8 @@ export function Accordeur() {
               demi-tons augmente, tournez dans l'autre sens.
             </li>
             <li>
-              <strong>Rien ne bouge ?</strong> Si l'écran affiche la même chose après un quart de tour, arrêtez : vous tournez la mécanique
-              d'une autre corde.
+              <strong>Rien ne bouge ?</strong> D'un pincement à l'autre, l'écran dit si ça monte ou si ça descend. S'il ne dit rien après un
+              quart de tour, arrêtez : vous tournez la mécanique d'une autre corde.
             </li>
             <li>
               <strong>« Stop ! »</strong> veut dire que la corde est trop tendue et peut casser : détendez-la avant tout.
@@ -394,7 +471,7 @@ export function Accordeur() {
             ? 'Trois cordes au moins sonnent très loin de leur note. Si la guitare est neuve, ou si ses cordes viennent d’être changées, c’est normal : continuez corde par corde. '
             : ''}
           Une petite guitare en plastique, ou vendue comme jouet, ne s'accorde pas : ses mécaniques ne tiennent pas et ses cordes ne
-          montent pas jusqu'à leur note. Ne forcez pas, une corde peut casser. Ce n'est pas grave pour commencer : votre enfant joue sur
+          montent pas jusqu'à leur note. {SIX_PAREILLES} Ne forcez pas, une corde peut casser. Ce n'est pas grave pour commencer : votre enfant joue sur
           l'écran, et la guitare sert à apprendre le geste.
         </p>
         <div className="boutons">

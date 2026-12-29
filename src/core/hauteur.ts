@@ -83,6 +83,111 @@ export function detecterHauteur(signal: Float32Array, frequenceEchantillonnage: 
   return { hz: frequenceEchantillonnage / affine, clarte: Math.max(0, Math.min(1, 1 - b)), volume: vol }
 }
 
+/** Ce qui, dans une trame, ne ressemble pas à une seule corde (#131). */
+export interface IndiceDeMelange {
+  /** La note rendue par le détecteur pour cette trame. */
+  hz: number
+  /** Part de l'énergie (0 à 1) portée par des sons qui ne sont pas des harmoniques de cette note. */
+  horsNote: number
+  /** Vrai si cette note n'est que la période commune de deux autres, plus aiguës : personne ne l'a jouée. */
+  commune: boolean
+}
+
+/** Un pic plus faible que celui-ci (part de l'énergie du plus fort) se perd dans le bruit. */
+const PIC_MINIMUM = 0.002
+/** Bande où l'on cherche les harmoniques, en Hz. */
+const SPECTRE = { de: 50, a: 2600 }
+
+/** Transformée de Fourier rapide, sur place ; la taille est une puissance de deux. */
+function fourier(re: Float64Array, im: Float64Array): void {
+  const n = re.length
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1
+    for (; j & bit; bit >>= 1) j ^= bit
+    j ^= bit
+    if (i < j) {
+      ;[re[i], re[j]] = [re[j]!, re[i]!]
+      ;[im[i], im[j]] = [im[j]!, im[i]!]
+    }
+  }
+  for (let longueur = 2; longueur <= n; longueur *= 2) {
+    const demi = longueur / 2
+    for (let k = 0; k < demi; k++) {
+      const c = Math.cos((-2 * Math.PI * k) / longueur)
+      const s = Math.sin((-2 * Math.PI * k) / longueur)
+      for (let i = k; i < n; i += longueur) {
+        const r = re[i + demi]! * c - im[i + demi]! * s
+        const m = re[i + demi]! * s + im[i + demi]! * c
+        re[i + demi] = re[i]! - r
+        im[i + demi] = im[i]! - m
+        re[i]! += r
+        im[i]! += m
+      }
+    }
+  }
+}
+
+/** Les sons purs qui composent la trame : leur fréquence, précise à une fraction de hertz, et leur énergie. */
+function pics(signal: Float32Array, frequenceEchantillonnage: number): { hz: number; energie: number }[] {
+  const n = 2 ** Math.floor(Math.log2(signal.length))
+  const taille = 2 * n
+  const re = new Float64Array(taille)
+  const im = new Float64Array(taille)
+  for (let i = 0; i < n; i++) re[i] = signal[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n))
+  fourier(re, im)
+  const pas = frequenceEchantillonnage / taille
+  const debut = Math.ceil(SPECTRE.de / pas)
+  const fin = Math.min(n - 1, Math.floor(SPECTRE.a / pas))
+  const energie = (i: number) => re[i]! ** 2 + im[i]! ** 2
+  let maximum = 0
+  for (let i = debut; i <= fin; i++) maximum = Math.max(maximum, energie(i))
+  const trouves: { hz: number; energie: number }[] = []
+  for (let i = debut; i <= fin; i++) {
+    const e = energie(i)
+    if (e <= maximum * PIC_MINIMUM || e < energie(i - 1) || e <= energie(i + 1)) continue
+    const [a, b, c] = [Math.log(energie(i - 1) + 1e-30), Math.log(e), Math.log(energie(i + 1) + 1e-30)]
+    trouves.push({ hz: (i + (a - c) / (2 * (a - 2 * b + c))) * pas, energie: e })
+  }
+  return trouves
+}
+
+/**
+ * Une seule corde explique-t-elle ce son ? Le détecteur, lui, ne change pas : deux cordes ensemble lui font
+ * rendre leur période commune, une note grave que personne n'a jouée. Ici on ne corrige pas la note
+ * (un contrôle d'octave l'a fait et a été retiré, lot 8) : on dit seulement qu'il y a un doute.
+ */
+export function chercherMelange(signal: Float32Array, frequenceEchantillonnage: number, hz: number): IndiceDeMelange {
+  const sons = pics(signal, frequenceEchantillonnage)
+  const total = sons.reduce((somme, p) => somme + p.energie, 0)
+  if (total === 0) return { hz, horsNote: 0, commune: false }
+  const rangs: number[] = []
+  let hors = 0
+  for (const p of sons) {
+    const rang = Math.max(1, Math.round(p.hz / hz))
+    // Les harmoniques d'une vraie corde montent un peu : quelques centièmes de marge.
+    if (Math.abs(p.hz - rang * hz) > Math.max(1.5, p.hz * 0.0087)) hors += p.energie / total
+    else rangs[rang] = (rangs[rang] ?? 0) + p.energie / total
+  }
+  // Période commune : la note elle-même manque, et tout tombe sur les multiples de a (une corde) ou de b (l'autre).
+  // Une grosse corde dont le micro perd la fondamentale garde, elle, ses harmoniques 5 et 7.
+  let commune = false
+  if ((rangs[1] ?? 0) < 0.005) {
+    for (let a = 2; a <= 12 && !commune; a++) {
+      for (let b = a + 1; b <= 13 && !commune; b++) {
+        if (b % a === 0) continue
+        let [aSeul, bSeul, reste] = [0, 0, 0]
+        rangs.forEach((part, rang) => {
+          if (rang % a && rang % b) reste += part
+          else if (rang % b) aSeul += part
+          else if (rang % a) bSeul += part
+        })
+        commune = reste < 0.015 && aSeul > 0.005 && bSeul > 0.005
+      }
+    }
+  }
+  return { hz, horsNote: hors, commune }
+}
+
 /**
  * Lecture stable : la médiane des dernières mesures, rendue seulement quand
  * elles sont d'accord entre elles. Une mesure isolée (un doigt qui frotte,

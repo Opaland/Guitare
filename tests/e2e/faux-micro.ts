@@ -9,6 +9,8 @@ export interface NoteJouee {
   debut?: number
   /** Durée en secondes ; absente = note tenue jusqu'à la fin du test. */
   duree?: number
+  /** Vrai pour un souffle sans note (une chaise, la télévision) : `midi` ne compte pas. */
+  souffle?: boolean
 }
 
 /**
@@ -18,7 +20,7 @@ export interface NoteJouee {
  * avant que le micro ne réponde (une valeur par appel si c'est une liste).
  */
 export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number | number[] = 0): Promise<void> {
-  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null }))
+  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null, souffle: n.souffle ?? false }))
   await page.addInitScript(({ partitionJouee, attente }) => {
     const fabriquer = async () => {
       // Un vrai micro met du temps à répondre (le parent lit la demande d'autorisation).
@@ -41,6 +43,18 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
           enveloppe.gain.linearRampToValueAtTime(0, debut + note.duree)
         }
         enveloppe.connect(sortie)
+        if (note.souffle) {
+          const echantillons = contexte.createBuffer(1, contexte.sampleRate, contexte.sampleRate)
+          const canal = echantillons.getChannelData(0)
+          for (let i = 0; i < canal.length; i++) canal[i] = Math.random() - 0.5
+          const source = contexte.createBufferSource()
+          source.buffer = echantillons
+          source.loop = true
+          source.connect(enveloppe)
+          source.start(debut)
+          if (note.duree !== null) source.stop(debut + note.duree + 0.05)
+          continue
+        }
         ;[1, 0.5, 0.3, 0.15].forEach((poids, k) => {
           const o = contexte.createOscillator()
           const g = contexte.createGain()

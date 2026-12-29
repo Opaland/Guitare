@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { aReprendre, contexteFige } from '../core/ecoute'
-import { detecterHauteur, Lissage, volume as mesurerVolume, type OptionsDeDetection } from '../core/hauteur'
+import { chercherMelange, detecterHauteur, Lissage, type IndiceDeMelange, volume as mesurerVolume, type OptionsDeDetection } from '../core/hauteur'
 
 export type EtatMicro = 'arret' | 'demande' | 'ecoute' | 'refuse' | 'absent' | 'indisponible' | 'muet' | 'coupe'
 
@@ -23,6 +23,8 @@ export interface Ecoute {
   trame: number
   /** Vrai quand l'application s'est bouché les oreilles (elle joue elle-même) : `hz` nul n'y veut pas dire silence. */
   sourd: boolean
+  /** Ce qui trahit plusieurs cordes à la fois dans les dernières trames ; toujours vide sans l'option `melanges`. */
+  indices: readonly IndiceDeMelange[]
   demarrer: () => Promise<void>
   arreter: () => void
   /** Ne rien entendre pendant ce temps (quand l'application joue elle-même un son). */
@@ -105,6 +107,10 @@ interface Ressources {
   veille?: { release: () => Promise<void> }
 }
 
+const RIEN = { hz: null, volume: 0, niveau: 0, trame: 0, sourd: false, indices: [] }
+/** Autant de trames que la lecture stable en garde. */
+const TRAMES_D_INDICES = 5
+
 const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
 
 /**
@@ -112,9 +118,9 @@ const INTERVALLE = 45 // ms entre deux analyses : une vingtaine par seconde
  * le son est analysé sur l'appareil puis oublié. Quitter l'écran coupe le
  * micro et met le contexte audio en pause (AGENTS.md règle 5).
  */
-export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
+export function useEcoute(options: OptionsDeDetection & { melanges?: boolean } = {}): Ecoute {
   const [etat, setEtat] = useState<EtatMicro>('arret')
-  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number; sourd: boolean }>({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
+  const [mesure, setMesure] = useState<{ hz: number | null; volume: number; niveau: number; trame: number; sourd: boolean; indices: readonly IndiceDeMelange[] }>(RIEN)
   const ressources = useRef<Ressources | null>(null)
   const sourdeJusqua = useRef(0)
   // Change à chaque démarrage et à chaque arrêt : un démarrage qui revient du micro
@@ -138,7 +144,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     r.source?.disconnect()
     void r.contexte.suspend().catch(() => undefined)
     void r.veille?.release().catch(() => undefined)
-    setMesure({ hz: null, volume: 0, niveau: 0, trame: 0, sourd: false })
+    setMesure(RIEN)
     setEtat('arret')
   }, [])
 
@@ -207,6 +213,7 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
     const tampon = new Float32Array(analyseur.fftSize)
     const lissage = new Lissage()
+    let indices: readonly IndiceDeMelange[] = []
     let derniere = 0
     // Vrai pendant la sourdine, puis le temps que la note qui sonnait dessous soit reconnue : « rien entendu » n'y est pas un silence.
     let sourd = false
@@ -249,17 +256,21 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
       }
       if (maintenant < sourdeJusqua.current) {
         lissage.vider()
+        indices = []
         sourd = true
-        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1, sourd: true }))
+        setMesure((m) => ({ hz: null, volume: 0, niveau: 0, trame: m.trame + 1, sourd: true, indices }))
         return
       }
       analyseur.getFloatTimeDomainData(tampon)
       const h = detecterHauteur(tampon, contexte.sampleRate, opt.current)
       const brut = h && h.clarte > 0.8 ? h.hz : null
       const hz = lissage.ajouter(brut)
+      if (opt.current.melanges && brut !== null) indices = [...indices, chercherMelange(tampon, contexte.sampleRate, brut)].slice(-TRAMES_D_INDICES)
+      else if (hz === null) indices = []
+      const vus = indices
       if (hz !== null || brut === null) sourd = false
       const encoreSourd = sourd
-      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1, sourd: encoreSourd }))
+      setMesure((m) => ({ hz, volume: h?.volume ?? 0, niveau: mesurerVolume(tampon), trame: m.trame + 1, sourd: encoreSourd, indices: vus }))
     }
     r.boucle = requestAnimationFrame(tourner)
     noter('écoute')
@@ -283,5 +294,5 @@ export function useEcoute(options: OptionsDeDetection = {}): Ecoute {
     }
   }, [arreter])
 
-  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, sourd: mesure.sourd, demarrer, arreter, sourdine }
+  return { etat, hz: mesure.hz, volume: mesure.volume, niveau: mesure.niveau, trame: mesure.trame, sourd: mesure.sourd, indices: mesure.indices, demarrer, arreter, sourdine }
 }

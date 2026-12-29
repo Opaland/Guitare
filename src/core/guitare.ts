@@ -1,3 +1,4 @@
+import type { IndiceDeMelange } from './hauteur'
 import { ecartEnCents, LA_REFERENCE } from './notes'
 
 /** Les six cordes d'une guitare classique, de la plus grosse à la plus fine. */
@@ -32,6 +33,18 @@ export const SEUIL_DANGER = 120
 /** Au-delà de cet écart, on pince peut-être une autre corde que celle choisie. */
 const SEUIL_AUTRE_CORDE = 250
 
+/**
+ * Si bas, c'est peut-être une corde plus grave qui sonne : ses harmoniques recouvrent alors ceux de la corde
+ * choisie, même un peu trop tendue (octave au-dessous, moins 300 centièmes de marge), et rien ne les distingue (#131).
+ */
+const SEUIL_TRES_BAS = -850
+/** Au-delà de cette part d'énergie étrangère à la note, une autre corde sonne assez pour fausser « tendez »… */
+const PART_ETRANGERE_GRAVE = 0.02
+/** … ou « juste » et « trop aigu », où se tromper ne casse rien. */
+const PART_ETRANGERE = 0.05
+/** Une période commune à deux cordes est toujours loin sous la corde choisie. */
+const PERIODE_COMMUNE_SOUS = -500
+
 /** Près de la note aussi : une aiguille qui ne suit pas la main, c'est la mécanique d'une autre corde (revue globale, C3). */
 const SI_RIEN_NE_BOUGE = 'Si elle ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.'
 const SI_L_AIGUILLE_NE_BOUGE_PAS = 'Si l’aiguille ne bouge pas, arrêtez : ce n’est pas la bonne mécanique.'
@@ -42,7 +55,7 @@ const SI_L_AIGUILLE_NE_BOUGE_PAS = 'Si l’aiguille ne bouge pas, arrêtez : ce 
  */
 export const CORDES_NEUVES = 'Des cordes neuves se détendent pendant une à deux semaines : refaites un tour avant chaque séance.'
 
-export type Etat = 'juste' | 'presque-grave' | 'presque-aigu' | 'trop-grave' | 'trop-aigu' | 'danger' | 'autre-corde'
+export type Etat = 'juste' | 'presque-grave' | 'presque-aigu' | 'trop-grave' | 'trop-aigu' | 'danger' | 'autre-corde' | 'melange'
 
 export interface Verdict {
   etat: Etat
@@ -77,7 +90,7 @@ function distance(cents: number): string {
  * consigne ne fait tendre avant qu'elle soit vérifiée (règle 4).
  */
 export function gesteDansLeDoute(verdict: Verdict, corde: Corde, doute: Corde): string {
-  if (verdict.etat === 'danger') return verdict.geste
+  if (verdict.etat === 'danger' || verdict.etat === 'melange') return verdict.geste
   if (verdict.etat === 'juste') return `Si c'est bien la corde ${corde.numero}, ${corde.repere}, n'y touchez plus. Et vérifiez maintenant la corde ${doute.numero}, sans rien tendre.`
   return `Ne tendez rien pour l'instant. Vérifiez d'abord la corde ${doute.numero}, ${doute.repere} : si l'écran dit « Stop ! », c'est elle qui est trop tendue. Sinon, revenez à la corde ${corde.numero}.`
 }
@@ -126,13 +139,13 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE, verifiee
     }
   }
 
-  if (entendue) {
+  if (entendue || cents < SEUIL_TRES_BAS) {
     return {
       etat: 'autre-corde',
       cents,
       entendue,
       titre: 'Une autre corde ?',
-      geste: `J'entends plutôt la corde ${entendue.numero}. Pincez bien la corde ${corde.numero}, ${corde.repere}. Si c'est bien elle, elle est ${distance(cents)} trop bas : tendez d'un quart de tour, doucement ; si ce chiffre ne baisse pas, arrêtez.`,
+      geste: `${entendue ? `J'entends plutôt la corde ${entendue.numero}. ` : ''}Posez la main sur les autres cordes et pincez la corde ${corde.numero}, ${corde.repere}. Si c'est bien elle, seule, elle est ${distance(cents)} trop bas : tendez d'un quart de tour, doucement ; si ce chiffre ne baisse pas, arrêtez.`,
     }
   }
 
@@ -144,7 +157,7 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE, verifiee
       titre: 'Trop grave',
       geste:
         abs > ETENDUE_AIGUILLE
-          ? `Encore loin : ${distance(cents)} trop bas. Tendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. S'il ne bouge pas, arrêtez : ce n'est pas la bonne mécanique.`
+          ? `Encore loin : ${distance(cents)} trop bas. Tendez la corde d'un quart de tour et pincez à nouveau : l'écran dit si ça monte. S'il ne le dit pas, arrêtez : ce n'est pas la bonne mécanique.`
           : `Tendez la corde d’un quart de tour, puis pincez à nouveau. Si l’aiguille recule, tournez dans l’autre sens. ${SI_RIEN_NE_BOUGE}`,
     }
   }
@@ -155,9 +168,59 @@ export function jugerCorde(hz: number, corde: Corde, la = LA_REFERENCE, verifiee
     titre: 'Trop aigu',
     geste:
       abs > ETENDUE_AIGUILLE
-        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : ce chiffre doit diminuer. Par petits mouvements, jusqu'à passer un peu sous la note.`
+        ? `${distance(cents)[0]!.toUpperCase()}${distance(cents).slice(1)} trop haut. Détendez la corde d'un quart de tour et pincez à nouveau : l'écran dit si ça descend. Par petits mouvements, jusqu'à passer un peu sous la note.`
         : `Détendez d’un quart de tour, un peu sous la note, puis remontez doucement vers le vert. Si l’aiguille s’éloigne, tournez dans l’autre sens. ${SI_RIEN_NE_BOUGE}`,
   }
+}
+
+/**
+ * Le verdict de ce qu'on vient d'écouter. Si une autre corde sonne encore, on ne juge rien : la note lue est
+ * peut-être leur période commune, bien plus basse, et « tendez » casserait une corde déjà trop tendue (#131).
+ * « Stop ! » passe avant le doute.
+ */
+export function jugerEcoute(hz: number, indices: readonly IndiceDeMelange[], corde: Corde, la = LA_REFERENCE, verifiees: ReadonlySet<number> = new Set()): Verdict {
+  const verdict = jugerCorde(hz, corde, la, verifiees)
+  if (verdict.etat === 'danger') return verdict
+  const seuil = verdict.cents < -TOLERANCE_JUSTE ? PART_ETRANGERE_GRAVE : PART_ETRANGERE
+  const suspects = indices.filter((i) => i.horsNote > seuil || (i.commune && ecartEnCents(i.hz, corde.midi, la) < PERIODE_COMMUNE_SOUS))
+  // Une seule trame suspecte peut n'être que le choc du doigt.
+  if (suspects.length < 2) return verdict
+  return {
+    etat: 'melange',
+    cents: verdict.cents,
+    titre: 'Deux sons ?',
+    geste: `Ne tournez rien. Posez la main sur les autres cordes pour les faire taire, et repincez la corde ${corde.numero}, ${corde.repere}. Si l'écran le redit, éloignez-vous du bruit.`,
+  }
+}
+
+/** Un écart qui change d'autant (centièmes) d'un pincement à l'autre : la corde a bougé, ce n'est plus l'à-peu-près de la mesure. */
+export const SEUIL_PROGRES = 15
+/** Un saut plus grand que ce qu'un tour de mécanique fait : on a pincé une autre corde. */
+const SAUT_IMPOSSIBLE = 400
+
+/**
+ * Le geste, avec ce qui a changé depuis le pincement d'avant (`avant`, en centièmes) : loin de la note, l'aiguille
+ * est au bord et les demi-tons sont arrondis, un vrai progrès n'y paraît pas (#132). Rien ne change à « Stop ! »,
+ * ni quand on n'est pas sûr d'entendre la bonne corde. `debut` : l'écart au début de ce pincement-ci ; la
+ * comparaison ne change plus tant qu'il sonne, sinon la phrase clignoterait autour du seuil.
+ */
+export function gesteAvecProgres(verdict: Verdict, avant: number | null, debut = verdict.cents): string {
+  const { etat, cents, geste } = verdict
+  if (avant === null || (etat !== 'trop-grave' && etat !== 'trop-aigu' && etat !== 'presque-grave' && etat !== 'presque-aigu')) return geste
+  const change = debut - avant
+  // La note a été dépassée : le geste a changé de sens, il se suffit.
+  if (Math.abs(change) < SEUIL_PROGRES || Math.abs(change) > SAUT_IMPOSSIBLE || cents * avant < 0) return geste
+  const sens = change > 0 ? 'Ça monte' : 'Ça descend'
+  const reste = Math.abs(cents) > ETENDUE_AIGUILLE ? ` Encore ${distance(cents)}.` : ''
+  if (Math.abs(debut) > Math.abs(avant)) {
+    return cents > 0
+      ? `${sens}, vous vous éloignez de la note. Détendez doucement, un quart de tour, puis pincez à nouveau.`
+      : `${sens}, vous vous éloignez de la note. Si vous venez de tourner, tournez doucement dans l'autre sens, un quart de tour au plus, puis pincez à nouveau.`
+  }
+  if (etat === 'presque-grave' || etat === 'presque-aigu') return `${sens}. ${geste}`
+  return cents > 0
+    ? `${sens}, vous approchez de la note.${reste} Continuez de détendre doucement, un quart de tour au plus, jusqu'à passer un peu sous la note.`
+    : `${sens}, vous approchez de la note.${reste} Continuez doucement, un quart de tour au plus, puis pincez à nouveau.`
 }
 
 /** Au-delà de cet écart (en centièmes), l'aiguille est au bord du cadran. */

@@ -186,3 +186,29 @@ test('déclarer la guitare-jouet pendant une séance : la flèche ramène à la 
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(page.getByTestId('seance-du-jour')).toBeVisible()
 })
+
+test('six cordes de la même grosseur : c’est dit avant d’écouter, et un bouton mène au réglage « jouet » (#134)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/guitare')
+  const consigne = page.locator('.carte', { hasText: 'Pas besoin d\'avoir l\'oreille' }).getByRole('paragraph').first()
+  await expect(consigne).toContainText('Comparez d\'abord les six cordes')
+  await expect(consigne).toContainText('Toutes de la même grosseur ? C\'est un jouet : il ne s\'accorde pas')
+  await expect(consigne).toBeInViewport({ ratio: 1 })
+  // Et le bouton du micro reste à l'écran : sinon la page défile avant même d'écouter.
+  const micro = page.getByRole('button', { name: 'Écouter la guitare' })
+  await expect(micro).toBeInViewport({ ratio: 1 })
+  // Plus haut que le bouton du micro : on le lit avant d'écouter.
+  const [haut, bas] = await Promise.all([consigne.boundingBox(), micro.boundingBox()])
+  expect(haut!.y + haut!.height).toBeLessThan(bas!.y)
+  const pareilles = page.getByRole('button', { name: 'Oui, toutes pareilles' })
+  expect((await pareilles.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  await pareilles.click()
+  const jouet = page.getByTestId('guitare-jouet')
+  await expect(jouet).toContainText('On ne l\'accorde pas')
+  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('jouet')
+  // Et sur la carte du jouet, avant de pouvoir en revenir.
+  const rappel = jouet.getByText(/Si les six sont de la même grosseur, c’est un jouet/)
+  await expect(rappel).toBeVisible()
+  const retour = jouet.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' })
+  expect((await rappel.boundingBox())!.y).toBeLessThan((await retour.boundingBox())!.y)
+})

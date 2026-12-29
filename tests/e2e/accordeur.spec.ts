@@ -454,3 +454,74 @@ test('doute sur une corde déjà cochée : elle est décochée ; une corde chois
   await page.getByRole('button', { name: /^Corde 3,/ }).click()
   await expect(page.locator('.verdict-geste')).toHaveText('Ne touchez plus à cette corde.', { timeout: 10_000 })
 })
+
+// Deux cordes à la fois : le détecteur rend leur période commune, neuf demi-tons sous la corde 5 (#131).
+test('corde 5 trop tendue pendant que la 3 sonne : jamais « Tendez », la main sur les autres cordes ; seule, « Stop ! » (#131)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 48, debut: 1, duree: 2.5 }, { midi: 55, debut: 1, duree: 2.5 }, { midi: 48, debut: 5, duree: 3 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  // Tout ce que le geste a dit, du premier mot au dernier.
+  await page.evaluate(() => {
+    const w = window as unknown as { gestes: string[] }
+    w.gestes = []
+    const lire = () => w.gestes.push(document.querySelector('.verdict-geste')?.textContent ?? '')
+    new MutationObserver(lire).observe(document.querySelector('[data-testid=verdict]')!, { subtree: true, childList: true, characterData: true })
+  })
+  const verdict = page.getByTestId('verdict')
+  await expect(verdict).toContainText('Deux sons ?', { timeout: 8000 })
+  await expect(verdict.locator('.verdict-geste')).toContainText('Posez la main sur les autres cordes')
+  await expect(verdict.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
+  // Pas d'aiguille : elle montrerait une note que personne n'a jouée.
+  await expect(verdict.locator('.cadran-aiguille')).toHaveCount(0)
+  await expect(verdict).toContainText('Stop !', { timeout: 8000 })
+  const gestes = await page.evaluate(() => (window as unknown as { gestes: string[] }).gestes)
+  expect(gestes.filter((g) => /(?<![Dd]é)[Tt]endez/.test(g))).toEqual([])
+})
+
+test('le doute ne coche ni ne décoche : la corde 5 reste accordée quand la 3 sonne avec elle (#131)', async ({ page }) => {
+  await ouvrir(page, [{ midi: 45, debut: 1, duree: 2 }, { midi: 48, debut: 4, duree: 2.5 }, { midi: 55, debut: 4, duree: 2.5 }])
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  const cochee = page.getByRole('button', { name: /^Corde 5,.*accordée$/ })
+  await expect(cochee).toBeVisible({ timeout: 8000 })
+  await expect(page.getByTestId('verdict')).toContainText('Deux sons ?', { timeout: 8000 })
+  await page.waitForTimeout(1200)
+  await expect(cochee).toBeVisible()
+})
+
+test('loin de la note, d’un pincement à l’autre : « ça monte », puis « ça descend » (#132)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 43.7, debut: 1, duree: 1.5 }, { midi: 43.9, debut: 4, duree: 1.5 }, { midi: 43.6, debut: 7, duree: 1.5 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  const geste = page.getByTestId('verdict').locator('.verdict-geste')
+  await expect(geste).toContainText('l\'écran dit si ça monte', { timeout: 8000 })
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  await expect(geste).toContainText('Ça monte, vous approchez de la note', { timeout: 8000 })
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  // Le son s'est tu : la phrase reste, elle n'est pas remise en cause par le silence.
+  await expect(page.locator('.cadran.fige')).toBeVisible()
+  await expect(geste).toContainText('Ça monte')
+  await expect(geste).toContainText('Ça descend, vous vous éloignez de la note', { timeout: 8000 })
+  await expect(geste).toBeInViewport({ ratio: 1 })
+})
+
+test('note, silence, bruit : un mot près du verdict dit à chaque fois ce que le micro entend (#133)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await fauxMicro(page, [{ midi: 44.4, debut: 1.5, duree: 2 }, { midi: 0, souffle: true, debut: 6, duree: 3 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  const oreille = page.getByTestId('oreille')
+  const titre = page.locator('.verdict-titre')
+  await expect(oreille).toHaveText('J’écoute')
+  for (const mot of ['J’entends une note', 'Dernière mesure : repincez', 'Un son, mais pas de note : repincez', 'Dernière mesure : repincez']) {
+    await expect(oreille).toHaveText(mot, { timeout: 8000 })
+    await expect(oreille).toBeInViewport({ ratio: 1 })
+    await expect(titre).toHaveText('Trop grave')
+    await expect(titre).toBeInViewport({ ratio: 1 })
+  }
+  await expect(oreille).toHaveAttribute('aria-live', 'off')
+})
