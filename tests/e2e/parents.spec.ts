@@ -491,6 +491,9 @@ test('le concert quitté par l’accueil est fini : ensuite, un morceau propose 
   await page.getByRole('button', { name: /^Ouvrir la séance 8/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
   await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toBeVisible()
+  // Une fois pour revenir à la séance, une fois pour l'accueil.
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByTestId('seance-du-jour')).toBeVisible()
   await page.getByRole('link', { name: 'Retour' }).click()
   await page.getByRole('link', { name: /Jouer un morceau/ }).click()
   await page.locator('.carte-morceau', { hasText: 'Coucou !' }).click()
