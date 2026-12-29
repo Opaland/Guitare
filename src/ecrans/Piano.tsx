@@ -395,7 +395,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   }, [auBilan, arreter])
   const controle = <Controle hz={ecoute.hz} mesures={mesures} setMesures={setMesures} attendSilence={attendSilence} />
   return (
-    <Page titre="Vérifier le piano">
+    <Page titre="Vérifier le piano" retour="instruments">
       <nav className="onglets" aria-label="Deux façons de vérifier">
         <a className="onglet" href={lien('piano')} aria-current={mode === 'note' ? 'page' : undefined}>
           Quelle note je joue&nbsp;?

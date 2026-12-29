@@ -19,7 +19,7 @@ test('un navigateur qui ne garde rien : dit à l’accueil et dans le coin des p
 
 test('un navigateur ordinaire : aucune alerte (lot 19)', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('link', { name: /Coin des parents/ })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Se repérer' })).toBeVisible()
   await expect(page.getByTestId('rien-garde')).toHaveCount(0)
   await page.goto('./#/parents')
   await expect(page.getByRole('heading', { name: 'Repartir de zéro' })).toBeVisible()

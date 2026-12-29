@@ -15,7 +15,7 @@ function gamme(ecart = 0): NoteJouee[] {
 
 test('quelle note je joue : le La du diapason s’affiche juste, avec sa couleur', async ({ page }) => {
   await fauxMicro(page, [{ midi: 69 }])
-  await page.goto('./')
+  await page.goto('./#/instruments')
   await page.getByRole('link', { name: /Vérifier le piano/ }).click()
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   const note = page.getByTestId('note')

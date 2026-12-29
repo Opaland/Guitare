@@ -102,3 +102,20 @@ test('Chromium ne voit rien qui empêche l’installation', async ({ page, conte
   const manifest = await (await page.request.get('./manifest.webmanifest')).json()
   expect(manifest.id).toBe('/Guitare/')
 })
+
+test('la barre du bas ne recouvre pas « Recharger » (revue du lot 39)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./')
+  await prete(page)
+  await publier(page)
+  for (const route of ['', 'parents']) {
+    await page.evaluate((r) => (location.hash = `#/${r}`), route)
+    await expect(bandeau(page), route).toBeVisible()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const devant = await page.getByRole('button', { name: 'Recharger' }).evaluate((b) => {
+      const r = b.getBoundingClientRect()
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    })
+    expect(devant, `#/${route}`).toBe(true)
+  }
+})

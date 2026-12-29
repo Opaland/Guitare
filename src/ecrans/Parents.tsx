@@ -443,7 +443,7 @@ export function Parents({ ancre }: { ancre?: string }) {
     if (ancre) montrer(ancre)
   }, [ancre])
   return (
-    <Page titre="Coin des parents" retourSeance={false}>
+    <Page titre="Coin des parents" retourSeance={false} barre="parents">
       <RienGarde />
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}

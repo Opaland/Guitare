@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.30.0] — 2026-12-29 — On s’y retrouve
+
+- Une barre en bas : « Jouer », « Instruments » et « Parents ».
+- L’accueil de l’enfant ne garde que la séance du jour et les quatre jeux.
+- Guitare et piano se préparent maintenant dans « Instruments ».
+
 ## [0.29.0] — 2026-12-28 — Aux couleurs de votre guitare
 
 - Nouvelle allure : le bleu du manche et le bois clair de votre guitare.

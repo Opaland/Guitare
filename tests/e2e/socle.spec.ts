@@ -4,7 +4,7 @@ import { choisirLesGommettes } from './gommettes'
 test('l’accueil mène au coin des parents, et le retour ramène à l’accueil', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
-  await page.getByRole('link', { name: /Coin des parents/ }).click()
+  await page.getByRole('navigation', { name: 'Se repérer' }).getByRole('link', { name: 'Parents' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Coin des parents' })).toBeVisible()
   // Les gommettes sont pliées (lot 23) : un geste les ouvre.
   await page.locator('#t-gommettes').click()
@@ -19,7 +19,7 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
   // Un clavier appris : les morceaux portent alors des liens dans leurs phrases.
   await page.goto('./')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
-  for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour', '#/morceaux/coucou']) {
+  for (const route of ['', '#/instruments', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour', '#/morceaux/coucou']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
@@ -34,7 +34,7 @@ test('tout ce qui se touche fait au moins 48 px de haut', async ({ page }) => {
 
 test('rien ne dépasse en largeur sur l’écran', async ({ page }) => {
   await vraieGuitare(page)
-  for (const route of ['', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']) {
+  for (const route of ['', '#/instruments', '#/parents', '#/parents/essai', '#/morceaux', '#/piano', '#/guitare', '#/accords', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']) {
     await page.goto(`./${route}`)
     await page.locator('h1').waitFor()
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true }))
@@ -62,12 +62,12 @@ test('une fois ouverte, elle marche sans réseau', async ({ page, context }) => 
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
-  await page.getByRole('link', { name: /Coin des parents/ }).click()
+  await page.getByRole('navigation', { name: 'Se repérer' }).getByRole('link', { name: 'Parents' }).click()
   await expect(page.getByRole('heading', { name: 'Les gommettes' })).toBeVisible()
 })
 
 // Texte agrandi à 200 % (revue globale, M1).
-const ROUTES_GRAND_TEXTE = ['', '#/parents', '#/parents/essai', '#/parents/gommettes', '#/morceaux', '#/morceaux/coucou', '#/morceaux/petit-train', '#/piano', '#/piano/controle', '#/guitare', '#/accords', '#/accords/fa/guitare', '#/accords/sol/guitare', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']
+const ROUTES_GRAND_TEXTE = ['', '#/instruments', '#/parents', '#/parents/essai', '#/parents/gommettes', '#/morceaux', '#/morceaux/coucou', '#/morceaux/petit-train', '#/piano', '#/piano/controle', '#/guitare', '#/accords', '#/accords/fa/guitare', '#/accords/sol/guitare', '#/jouer', '#/oreille', '#/oreille/echo', '#/oreille/tambour']
 
 test('texte agrandi à 200 % (320 px) : aucune page ne dépasse en largeur, aucun texte ne sort de sa gommette', async ({ page }) => {
   await vraieGuitare(page)

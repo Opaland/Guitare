@@ -36,10 +36,10 @@ test('l’instrument de l’enfant ne porte que des noms de notes, rien à lire 
 })
 
 for (const [reglage, mot] of [['piano', 'dessins du piano'], ['gommettes', 'gommettes']] as const) {
-  test(`l’accueil annonce « ${mot} » quand l’écran montre ${reglage === 'piano' ? 'le piano' : 'les gommettes'} (#109)`, async ({ page }) => {
+  test(`« Instruments » annonce « ${mot} » quand l’écran montre ${reglage === 'piano' ? 'le piano' : 'les gommettes'} (#109)`, async ({ page }) => {
     if (reglage === 'gommettes') await choisirLesGommettes({ page })
-    await page.goto('./')
-    await expect(page.getByRole('link', { name: /Coin des parents/ })).toContainText(`Séances, ${mot}, conseils`)
+    await page.goto('./#/instruments')
+    await expect(page.locator('.lien-parents')).toContainText(new RegExp(mot, 'i'))
   })
 }
 

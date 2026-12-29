@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import { lien } from '../route'
+import { Barre, type Ici } from './Barre'
 
 interface Props {
   titre: string
   /** Faux sur la page de la séance elle-même : pas de lien vers la page où l'on est. */
   retourSeance?: boolean
   retour?: string
+  /** La barre du bas, sur les grands lieux seulement. */
+  barre?: Ici
   children: ReactNode
 }
 
@@ -76,7 +79,7 @@ export const venuDeLEssai = (): boolean => venuDe('essai')
 export const venuDUneSeance = (): boolean => venuDe('1') || venuDe('concert')
 export const venuDuConcert = (): boolean => venuDe('concert')
 
-export function Page({ titre, retour = '', retourSeance = true, children }: Props) {
+export function Page({ titre, retour = '', retourSeance = true, barre, children }: Props) {
   return (
     <main className="page">
       <header className="entete">
@@ -99,6 +102,7 @@ export function Page({ titre, retour = '', retourSeance = true, children }: Prop
           <small>La suite des étapes est dans le coin des parents</small>
         </a>
       )}
+      {barre && <Barre ici={barre} />}
     </main>
   )
 }

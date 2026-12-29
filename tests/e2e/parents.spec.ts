@@ -514,9 +514,10 @@ test('séance 5 : « accordée juste avant » mène à l’accordeur, et l’acc
   await seance.getByRole('link', { name: 'Accorder la guitare' }).click()
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect(seance).toContainText('n° 5 sur 8')
-  // Hors séance, elle ramène à l'accueil.
+  // Hors séance, elle ramène à « Instruments ».
   await page.getByRole('link', { name: 'Retour' }).click()
+  await page.getByRole('navigation', { name: 'Se repérer' }).getByRole('link', { name: 'Instruments' }).click()
   await page.getByRole('link', { name: /Accorder la guitare/ }).click()
   await page.getByRole('link', { name: 'Retour' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Instruments' })).toBeVisible()
 })
