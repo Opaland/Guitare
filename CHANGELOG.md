@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.30.1] — 2026-12-29 — La barre ne cache plus rien sur iPhone
+
+- Sur iPhone, au clavier, l’élément choisi ne reste plus sous la barre.
+- La barre du bas mène toujours à « Jouer », « Instruments » et « Parents ».
+- L’accueil de l’enfant garde la séance du jour et les quatre jeux.
+
 ## [0.30.0] — 2026-12-29 — On s’y retrouve
 
 - Une barre en bas : « Jouer », « Instruments » et « Parents ».
