@@ -243,3 +243,20 @@ test('avec la marge de sécurité de l’iPhone, les mots de la barre restent au
     }
   }
 })
+
+test('ce qu’on amène à l’écran s’arrête au-dessus de la barre et de la marge de l’iPhone ; avec l’annonce, la barre rend cette marge (#126)', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'la marge ne se simule que dans Chromium')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } })
+  await page.goto('./#/parents')
+  const hauteur = (await barre(page).boundingBox())!.height
+  const arret = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom))
+  // La barre mesure la marge comprise : 34 px de moins, et la dernière ligne passerait dessous.
+  expect(hauteur).toBeGreaterThan(56 + 34)
+  expect(await arret()).toBeGreaterThanOrEqual(hauteur)
+  // L'annonce, collée au bas de l'écran, porte la marge à la place de la barre.
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div class="nouveaute"></div>'))
+  await expect(barre(page)).toHaveCSS('padding-bottom', '0px')
+  await expect(barre(page)).toHaveCSS('margin-bottom', '0px')
+})

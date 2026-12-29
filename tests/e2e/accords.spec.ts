@@ -1,5 +1,5 @@
 import { instrumentsPrets } from './oreilles'
-import { expect, test } from './banc'
+import { expect, test, vraieGuitare } from './banc'
 import { choisirLesGommettes } from './gommettes'
 
 test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis à la guitare', async ({ page }) => {
@@ -131,9 +131,43 @@ for (const [largeur, hauteur] of [[360, 640], [360, 740], [390, 844]] as const) 
       expect(b.width).toBeGreaterThanOrEqual(48)
       expect(b.height).toBeGreaterThanOrEqual(64)
     }
+    expect((await page.getByRole('button', { name: 'Faire tourner la ronde' }).boundingBox())!.height).toBeGreaterThanOrEqual(48)
     await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
     await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
     await ensemble(`${version}, ronde`)
     await page.getByRole('button', { name: 'Stop' }).click()
+  }
+})
+
+for (const reperes of ['piano', 'gommettes']) test(`à 360 px, le nom de chaque accord tient sur une ligne, dans son bouton (repères : ${reperes})`, async ({ page }) => {
+  await page.addInitScript((r) => localStorage.setItem('doremi.reperes', r), reperes)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/accords')
+  await expect(page.locator('.accord')).toHaveCount(5)
+  for (const bouton of await page.locator('.accord').all()) {
+    const { nom, lignes, deborde } = await bouton.evaluate((b) => {
+      const texte = [...b.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE)
+      const r = document.createRange()
+      r.setStartBefore(texte[0]!)
+      r.setEndAfter(texte.at(-1)!)
+      const [t, d] = [r.getBoundingClientRect(), b.getBoundingClientRect()]
+      return { nom: b.textContent, lignes: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, deborde: Math.max(d.left + b.clientLeft - t.left, t.right - (d.right - b.clientLeft)) }
+    })
+    expect(lignes, nom!).toBe(1)
+    expect(deborde, nom!).toBeLessThanOrEqual(0)
+  }
+})
+
+test('à la guitare, à 360 × 640, la consigne commence à l’écran avec le dessin entier ; l’explication du dessin vient après', async ({ page }) => {
+  await vraieGuitare(page)
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const id of ['do', 'sol', 'lam', 'fa', 'mim']) {
+    await page.goto(`./#/accords/${id}/guitare`)
+    await expect(page.locator('.diagramme'), id).toBeInViewport({ ratio: 1 })
+    // Pas toute : ses dernières lignes demandent encore de glisser un peu.
+    await expect(page.getByTestId('chef'), id).toBeInViewport({ ratio: 0.5 })
+    const explication = (await page.getByText('La grosse corde est à gauche.').boundingBox())!
+    const chef = (await page.getByTestId('chef').boundingBox())!
+    expect(explication.y, id).toBeGreaterThanOrEqual(chef.y + chef.height)
   }
 })

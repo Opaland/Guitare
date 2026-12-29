@@ -500,9 +500,12 @@ body { overflow-wrap: anywhere; }
   section[aria-labelledby='t-ronde'] .bouton.grand { min-height: 56px; padding-block: 6px; }
   .page:has(.ronde-magique) .clavier { height: 150px; }
   .chef { padding: 8px 12px; }
+  .centre-diagramme { padding-block: 8px; }
   .chef .pastille { zoom: 0.6; }
   .chef p { line-height: 1.35; }
 }
+/* « Mi m » ne se coupe pas : les colonnes grandissent avec le texte (3rem), le nom tient entre les bords. */
+@media (orientation: portrait) { .ronde-magique .accord { padding: 0; white-space: nowrap; } }
 /* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
