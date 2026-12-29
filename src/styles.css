@@ -36,13 +36,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .page { --haut: 16px; --cote: 16px; max-width: 760px; margin: 0 auto; padding: var(--haut) var(--cote) 48px; display: grid; gap: 16px; }
 
 /* Le bandeau du jouet : le bleu du manche, bordé de bois clair. Il va jusqu'aux bords de la page. */
-.entete { display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--haut)) calc(-1 * var(--cote)) 0; padding: 8px var(--cote); background: var(--jouet-manche); color: #fff; border-bottom: 6px solid var(--bois); }
+.entete { position: relative; box-shadow: 0 0 0 100vmax var(--jouet-manche); clip-path: inset(0 -100vmax); border-image: linear-gradient(var(--bois), var(--bois)) 1 / 0 0 6px / 0 100vmax; display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--haut)) calc(-1 * var(--cote)) 0; padding: 8px var(--cote); background: var(--jouet-manche); color: #fff; border-bottom: 6px solid var(--bois); }
 /* Dans le bouton blanc : autour, le contour sortirait du bandeau et se perdrait sur le bois. */
 .entete :focus-visible { outline-color: var(--encre); outline-offset: -4px; }
-.entete h1 { font-size: 1.5rem; line-height: 1.2; }
+/* En gros texte sur un écran étroit, le titre cesse de grandir avant de couper ses mots. */
+.entete h1 { font-size: min(1.5rem, max(7vw, 1.05rem)); line-height: 1.2; }
 /* Écran bas : le bandeau se serre, l’instrument garde sa place (« Retour » reste à 48 px). */
 @media (max-height: 700px) {
-  .page .entete { padding-block: 2px; border-bottom-width: 4px; }
+  .page .entete { padding-block: 2px; border-bottom-width: 4px; border-image-width: 0 0 4px; }
   .page .retour { width: 48px; height: 48px; }
 }
 .retour { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 14px; background: var(--carte); color: var(--jouet-manche); }
@@ -167,7 +168,7 @@ button.touche:active { filter: brightness(0.9); }
 /* —— Piano —— */
 .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .onglet { min-height: 56px; display: grid; place-items: center; text-align: center; padding: 8px 10px; border-radius: 16px; border: 2px solid var(--trait); background: var(--carte); text-decoration: none; font-weight: 700; }
-.onglet[aria-current='page'] { border-color: var(--encre); background: var(--encre); color: #fff; }
+.onglet[aria-current='page'] { border-color: var(--jouet-manche); background: var(--jouet-manche); color: #fff; }
 .note-entendue { display: grid; justify-items: center; gap: 10px; text-align: center; min-height: 260px; align-content: center; }
 .note-entendue .detail { color: var(--encre-douce); }
 .note-mot { font-size: 1.6rem; font-weight: 900; }
@@ -255,7 +256,7 @@ button.touche:active { filter: brightness(0.9); }
 .chef { grid-template-columns: auto 1fr; align-items: center; }
 .clavier-large { margin: 0 -10px; }
 .chef .consigne { text-align: left; }
-.onglet[aria-pressed='true'] { border-color: var(--encre); background: var(--encre); color: #fff; }
+.onglet[aria-pressed='true'] { border-color: var(--jouet-manche); background: var(--jouet-manche); color: #fff; }
 button.onglet { font-weight: 700; }
 .centre-diagramme { justify-items: center; }
 .centre-dessin { display: flex; justify-content: center; }
@@ -553,3 +554,11 @@ html:has(.nouveaute) {
   font: inherit;
   font-weight: 700;
 }
+
+/* La barre du bas (lot 39) : collée en bas de l'écran, jamais par-dessus la fin de la page. */
+.barre { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; margin: 0 -16px; background: var(--carte); border-top: 2px solid var(--trait); padding-bottom: env(safe-area-inset-bottom); }
+.barre a { flex: 1 1 auto; display: grid; place-items: center; min-height: 56px; padding: 0 8px; font-weight: 800; text-decoration: none; color: var(--encre-douce); border-top: 5px solid transparent; }
+.barre a[aria-current='page'] { border-top-color: var(--jouet-manche); color: var(--jouet-manche); }
+.page:has(> .barre) { padding-bottom: 0; }
+/* Couché et bas, elle reste à sa place au bout de la page. */
+@media (max-height: 450px) { .barre { position: static; } }

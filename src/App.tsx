@@ -8,6 +8,7 @@ import { Accordeur } from './ecrans/Accordeur'
 import { Accords } from './ecrans/Accords'
 import { Accueil, type Tuile } from './ecrans/Accueil'
 import { Essai } from './ecrans/Essai'
+import { Instruments } from './ecrans/Instruments'
 import { Jouer } from './ecrans/Jouer'
 import { Morceau } from './ecrans/Morceau'
 import { Morceaux } from './ecrans/Morceaux'
@@ -27,7 +28,7 @@ const TUILES: Tuile[] = [
 
 /** Pour le parent : on prépare les instruments. */
 const OUTILS: Tuile[] = [
-  { route: 'guitare', titre: 'Accorder la guitare', sousTitre: 'Sans avoir l’oreille', dessin: 'guitare', teinte: '#cdeadb' },
+  { route: 'guitare', titre: 'Accorder la guitare', sousTitre: 'Sans avoir l’oreille', dessin: 'guitare', teinte: '#f2d9b0' },
   { route: 'piano', titre: 'Vérifier le piano', sousTitre: 'Est-il juste ?', dessin: 'piano', teinte: '#ffffff' },
 ]
 
@@ -59,6 +60,8 @@ export function App() {
   if (route === 'parents/essai') return <Essai />
   if (route === 'parents' || route.startsWith('parents/')) return <Parents ancre={route.split('/')[1]} />
   const jouet = lireGuitareJouet()
-  const outils = jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS
-  return <Accueil tuiles={TUILES} outils={outils} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet), () => seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()))} />
+  if (route === 'instruments') {
+    return <Instruments outils={jouet ? OUTILS.map((o) => (o.route === 'guitare' ? { ...o, ...OUTIL_JOUET } : o)) : OUTILS} />
+  }
+  return <Accueil tuiles={TUILES} programme={programme(lireSeancesFaites(), lireDerniere(), aujourdhui, seancesPour(jouet), () => seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()))} />
 }

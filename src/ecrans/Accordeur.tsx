@@ -197,7 +197,7 @@ export function Accordeur() {
   }
   if (jouet) {
     return (
-      <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : ''}>
+      <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : 'instruments'}>
         <section className="carte" data-testid="guitare-jouet">
           <div className="centre-dessin">
             <DessinGuitare taille={120} />
@@ -239,7 +239,7 @@ export function Accordeur() {
   const sansIssue = sembleUnJouet(loin) && accordees.size === 0
 
   return (
-    <Page titre="Accorder la guitare" retour={venuDUneSeance() ? 'parents' : ''}>
+    <Page titre="Accorder la guitare" retour={venuDUneSeance() ? 'parents' : 'instruments'}>
       {pasGarde && (
         <section className="carte alerte">
           <PasGarde />

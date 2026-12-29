@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
+import { Barre } from '../composants/Barre'
 import { DessinGuitare } from '../composants/DessinGuitare'
-import { reperesCourants } from '../core/notes'
 import { finDeSeance, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
@@ -19,7 +19,7 @@ export interface Tuile {
 
 const GAMME = [60, 62, 64, 65, 67, 69, 71]
 
-function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
+export function Dessin({ quoi }: { quoi: Tuile['dessin'] }) {
   const trait = { fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
   // La guitare a ses couleurs à elle : celles du jouet de la famille.
   if (quoi === 'guitare') return <DessinGuitare taille={52} />
@@ -72,7 +72,7 @@ export function annonce(p: Programme): { titre: string; detail: string } {
   return { titre: 'Séance du jour · 5 minutes', detail: insecable(p.seance.titre) }
 }
 
-export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils: Tuile[]; programme: Programme }) {
+export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Programme }) {
   const a = annonce(programme)
   // De retour à l'accueil, la séance commencée est quittée : la suite se joue librement (relecture du lot 20).
   useEffect(() => {
@@ -109,26 +109,11 @@ export function Accueil({ tuiles, outils, programme }: { tuiles: Tuile[]; outils
         ))}
       </nav>
 
-      <nav className="outils" aria-label="Pour les parents : préparer les instruments">
-        {outils.map((t) => (
-          <a key={t.route} className="outil" href={lien(t.route)} style={{ background: t.teinte }}>
-            <Dessin quoi={t.dessin} />
-            <span>
-              <strong>{t.titre}</strong>
-              <small>{t.sousTitre}</small>
-            </span>
-          </a>
-        ))}
-      </nav>
-
       <RienGarde />
 
-      <a className="lien-parents" href={lien('parents')}>
-        Coin des parents
-        <small>Séances, {reperesCourants() === 'piano' ? 'dessins du piano' : 'gommettes'}, conseils, nouveautés</small>
-      </a>
-
       <Version />
+
+      <Barre ici="jouer" />
     </main>
   )
 }
