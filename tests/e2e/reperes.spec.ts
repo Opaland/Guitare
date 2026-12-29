@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+import { MORCEAUX, notesDe } from '../../src/core/morceaux'
 import { PALETTE, PIANO_DE_LA_FAMILLE } from '../../src/core/notes'
+import { estOurs } from '../../src/core/partition'
 
 /** Lot 29 : le piano-jouet de la famille par défaut, les sept gommettes au choix. */
 
@@ -152,5 +154,82 @@ for (const [quoi, midi, phrase] of [['tel quel', 67, 'j’entends Sol (rond vert
     await page.goto('./#/morceaux/coucou')
     await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
     await expect(page.getByTestId('entendu')).toContainText(phrase, { timeout: 8000 })
+  })
+}
+
+/** Le milieu de chaque dessin, en hauteur : le rond à jouer bat, son milieu ne bouge pas. */
+const milieux = (ronds: Locator) => ronds.evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }))
+
+for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) {
+  test(`${largeur} × ${hauteur}, en gris : le Sol est plus haut que le Do sur la partition, et le clavier reste à l’écran (#147)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto('./#/morceaux/ah-vous-dirai-je-maman')
+    const ligne = page.getByTestId('partition').locator('.ligne').first()
+    // Do Do Sol Sol : avec le piano de la famille, quatre fois le même signe.
+    expect(new Set(await ligne.locator('svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).size).toBe(1)
+    const [do1, do2, sol1, sol2] = await milieux(ligne.locator('.ronde'))
+    expect(do1! - do2!).toBeCloseTo(0, 0)
+    expect(sol1! - sol2!).toBeCloseTo(0, 0)
+    expect(do1! - sol1!).toBeGreaterThanOrEqual(7.5)
+    await expect(page.getByRole('group', { name: 'Le clavier à l\'écran' })).toBeInViewport({ ratio: 1 })
+    // Au ras de l'écran, un autre navigateur ou une police plus large le rognerait.
+    for (const police of ['', 'DejaVu Sans']) {
+      if (police) await page.addStyleTag({ content: `body { font-family: '${police}' !important; }` })
+      const ecouter = (await page.getByRole('button', { name: 'Écouter' }).boundingBox())!
+      expect(ecouter.y + ecouter.height, police).toBeLessThanOrEqual(hauteur - 12)
+    }
+  })
+}
+
+test('sur une tablette, les ronds grossis montent d’autant : le Sol reste bien plus haut que le Do (#147)', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('./#/morceaux/ah-vous-dirai-je-maman')
+  const [do1, , sol] = await milieux(page.getByTestId('partition').locator('.ligne').first().locator('.ronde'))
+  expect(do1! - sol!).toBeGreaterThanOrEqual(11.5)
+})
+
+test('à la guitare aussi, plus la corde est aiguë, plus son rond est haut (#147)', async ({ page }) => {
+  await page.goto('./#/morceaux/escalier-trois-cordes')
+  const [sol, si, mi] = await milieux(page.getByTestId('partition').locator('.ligne').first().locator('.ronde'))
+  expect(sol! - si!).toBeGreaterThanOrEqual(3.5)
+  expect(si! - mi!).toBeGreaterThanOrEqual(5.5)
+})
+
+for (const largeur of [320, 360, 412]) {
+  test(`liste des morceaux, en gris, ${largeur} px : les cinq ronds de chaque aperçu tiennent sur une rangée, les aigus plus haut (#147)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 800 })
+    await page.goto('./#/morceaux')
+    const cartes = page.locator('.carte-morceau')
+    await expect(cartes).toHaveCount(MORCEAUX.length)
+    const vues = await cartes.evaluateAll((cs) => cs.map((c) => {
+      const cadre = c.querySelector('.apercu')!.getBoundingClientRect()
+      return {
+        titre: c.querySelector('strong')!.textContent!,
+        cadre: { gauche: cadre.left, droite: cadre.right, haut: cadre.top, bas: cadre.bottom },
+        ronds: [...c.querySelectorAll('.apercu .pastille')].map((p) => { const r = p.getBoundingClientRect(); return { x: r.left, y: r.top, large: r.width, haut: r.height, signe: p.querySelector('.signe')!.getBoundingClientRect().width } }),
+      }
+    }))
+    for (const { titre, cadre, ronds } of vues) {
+      const notes = notesDe(MORCEAUX.find((m) => m.titre === titre)!).slice(0, 5)
+      expect(ronds, titre).toHaveLength(5)
+      ronds.forEach((r, i) => {
+        expect(r.large - r.haut, titre).toBeCloseTo(0, 0)
+        expect(r.signe, titre).toBeGreaterThan(9)
+        expect(r.x, titre).toBeGreaterThanOrEqual(cadre.gauche - 0.5)
+        expect(r.x + r.large, titre).toBeLessThanOrEqual(cadre.droite + 0.5)
+        expect(r.y, titre).toBeGreaterThanOrEqual(cadre.haut - 0.5)
+        expect(r.y + r.haut, titre).toBeLessThanOrEqual(cadre.bas + 0.5)
+        // Une seule rangée : chacun à droite du précédent, sans le toucher.
+        if (i > 0) expect(r.x, titre).toBeGreaterThan(ronds[i - 1]!.x + ronds[i - 1]!.large)
+        ronds.forEach((autre, j) => {
+          const [ici, la] = [r.y + r.haut / 2, autre.y + autre.haut / 2]
+          if (notes[i]!.midi > notes[j]!.midi) expect(la - ici, titre).toBeGreaterThanOrEqual(0.9)
+          if (notes[i]!.midi === notes[j]!.midi) expect(la - ici, titre).toBeCloseTo(0, 0)
+        })
+      })
+      // L'ours reste le plus gros.
+      const [ours, autres] = [true, false].map((o) => ronds.filter((_, i) => estOurs(notes[i]!.midi) === o).map((r) => r.large))
+      if (ours!.length && autres!.length) expect(Math.min(...ours!), titre).toBeGreaterThan(Math.max(...autres!))
+    }
   })
 }

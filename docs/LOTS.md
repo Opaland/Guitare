@@ -58,6 +58,7 @@ suivant ; le reste est noté ici.
 | 45 | Séances, morceaux et jeux d’oreille : l’écho se tait et s’adoucit (#142), « C’est fait » visible au retour de la dernière activité (#143), « le rond vert » (#144), l’ordre des morceaux calculé (#145), la tuile des accords (#146) ; revue : `docs/revues/lot-45.md` | livré |
 | 46 | Le piano et le clavier appris : le doute du contrôle à l’écran et des ronds en mots (#136), une aide quand un clavier appris n’avance plus (#137), apprendre un piano un peu décalé partout (#138) ; revue : `docs/revues/lot-46.md` | livré |
 | 47 | Les accords et les petits écrans : la corde à pincer et la dernière mesure restent à l’écran pendant l’essai (#135), un clavier appris décalé est annoncé (#139), des touches de 48 px téléphone couché (#140), la bonne touche se fête (#141), onglets entiers à 200 % (#154) ; revue : `docs/revues/lot-47.md` | livré |
+| 48 | Promesses et repères : en gris, Do et Sol n’ont plus la même hauteur sur une ligne (#147), une écriture refusée se dit (#153), six promesses tenues par un test qui rougit (#155) ; revue : `docs/revues/lot-48.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -155,6 +156,13 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 48, CI : la porte dure 34 minutes et WebKit 27 ; les limites passent à 60 et 45. Partager les parcours entre plusieurs machines la raccourcirait.
+- Lot 48 : « contrôle : la même note sept fois » (`piano.spec.ts`) a dépassé son délai une fois sur WebKit, puis est passé : le faux micro joue à heures fixes, une machine lente le manque.
+- Lot 48 : L'écran « Bravo ! » ne dit pas que l'étoile est refusée : l'alerte vient au retour à la liste (revue du lot 48).
+- Lot 48 : Le repère de hauteur vaut par ligne : il repart de zéro à chaque ligne (revue du lot 48, Noé).
+- Lot 48 : Entre deux notes voisines, le rond ne monte que de 2 px : en gris, l'écart se voit peu (revue du lot 48).
+- Lot 48 : À la guitare, « haut » veut dire aigu alors que la corde aiguë est en bas du manche dessiné (revue du lot 48).
+- Lot 48 : Deux onglets : si l'appareil ne contenait encore aucune étoile, que l'autre onglet en gagne puis remet tout à zéro, l'étoile refusée ici peut revenir ; rien ne distingue cet appareil de celui d'avant (lot 48).
 - Lot 47 : Accords, téléphone couché, texte à 150 ou 200 % : les noms des accords s'empilent lettre par lettre (Mamie Odile, existait avant).
 - Lot 47 : Essai en famille, texte agrandi : il faut encore faire défiler pour tout voir (Mamie Odile).
 - Lot 47 : L'étoile de la ronde est petite (28 px), loin du doigt et sans son (Petit Loup).

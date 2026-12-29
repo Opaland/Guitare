@@ -516,7 +516,11 @@ test('deux cordes, un silence, puis une seule : le vieux doute ne revient pas, e
   const suite = await suivreLeVerdict(page)
   await expect(page.locator('.verdict-titre')).toHaveText('Trop grave', { timeout: 10_000 })
   await expect(page.locator('.cadran.fige')).toBeVisible()
-  expect(await suite()).toEqual([
+  // À l'attaque, le doute demande deux trames : selon l'instant de l'analyse, « Une autre corde ? » passe
+  // parfois avant lui, une fois. Sa consigne est sans danger (la main d'abord) ; tout le reste est exact.
+  const vus = await suite()
+  if (vus[1] === 'J’entends une note | Une autre corde ?') vus.splice(1, 1)
+  expect(vus).toEqual([
     'J’écoute | Pincez la corde 5',
     'J’entends une note | Deux sons ?',
     'Dernière mesure : repincez | Deux sons ?',

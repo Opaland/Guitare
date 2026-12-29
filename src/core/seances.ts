@@ -228,7 +228,7 @@ export function derniereActivite(s: Seance): string | undefined {
 const CLE = 'doremi.seances'
 const CLE_JOUR = 'doremi.seance-du-jour'
 
-export function lireSeancesFaites(stockage: Stockage | undefined = STOCKAGE): number[] {
+export function lireSeancesFaites(stockage: Pick<Stockage, 'getItem'> | undefined = STOCKAGE): number[] {
   try {
     const brut: unknown = JSON.parse(stockage?.getItem(CLE) ?? '[]')
     return Array.isArray(brut) ? [...new Set(brut.filter((n): n is number => SEANCES.some((s) => s.numero === n)))].sort((a, b) => a - b) : []

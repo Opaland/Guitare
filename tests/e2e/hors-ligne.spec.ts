@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
@@ -20,6 +20,8 @@ let serveur: Server
 let site = ''
 let panne = false
 let publiee = false
+/** Une autre version entière est servie : son numéro, son code sous un autre nom, et plus rien de l'ancien (#155). */
+let deuxieme = false
 /** Le réseau lâche juste après le travailleur : la page est là, l'installation échoue (#148). */
 let coupure = false
 let coupe = false
@@ -32,16 +34,31 @@ const SUIVANTE: Record<string, () => Buffer> = {
   'sw.js': () => Buffer.from(readFileSync('dist/sw.js', 'utf8').replace(/doremi-[0-9a-f]+/, 'doremi-suivante').replace(empreinte(readFileSync(join('dist', MANQUE))), empreinte(NOUVEAU_SON()))),
 }
 
+const NUMERO = '99.0.0'
+/** Ce que sert la version d'après ; `null` : ce fichier n'existe plus. */
+function dansLaDeuxieme(chemin: string): Buffer | null | undefined {
+  const code = readdirSync('dist/assets').find((f) => f.endsWith('.js'))!
+  if (chemin === `assets/${code}`) return null
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+  if (chemin === 'assets/suivante.js') return Buffer.from(readFileSync(join('dist/assets', code), 'utf8').replaceAll(version, NUMERO))
+  if (chemin === 'index.html' || chemin === 'sw.js') return Buffer.from(readFileSync(join('dist', chemin), 'utf8').replaceAll(code, 'suivante.js').replace(/doremi-[0-9a-f]{16}/, 'doremi-suivante'))
+  return undefined
+}
+
 test.beforeEach(async () => {
   panne = true
-  publiee = coupure = coupe = false
+  publiee = deuxieme = coupure = coupe = false
   serveur = createServer((q, r) => {
     const chemin = new URL(q.url!, 'http://x').pathname.slice(1) || 'index.html'
     const fichier = join('dist', chemin)
     if (coupe) return void q.socket.destroy()
     if (coupure && chemin === 'sw.js') coupe = true
-    if ((panne && chemin === MANQUE) || !existsSync(fichier)) return void r.writeHead(503).end()
-    r.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream' }).end((publiee && SUIVANTE[chemin]?.()) || readFileSync(fichier))
+    const suivante = deuxieme ? dansLaDeuxieme(chemin) : undefined
+    if (suivante === null) return void r.writeHead(404).end()
+    if ((panne && chemin === MANQUE) || (!suivante && !existsSync(fichier))) return void r.writeHead(503).end()
+    // Comme GitHub Pages : le navigateur peut garder la page dix minutes, et la resservir sans rien demander.
+    const garde = chemin === 'index.html' ? { 'cache-control': 'max-age=600' } : {}
+    r.writeHead(200, { 'content-type': TYPES[extname(chemin)] ?? 'application/octet-stream', ...garde }).end(suivante ?? ((publiee && SUIVANTE[chemin]?.()) || readFileSync(fichier)))
   })
   await new Promise<void>((ok) => serveur.listen(0, ok))
   site = `http://localhost:${(serveur.address() as AddressInfo).port}/`
@@ -188,4 +205,20 @@ test('installation coupée, sans retour annoncé du réseau : elle réessaie seu
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), LE_TEMPS).toBe(0)
   coupure = coupe = false
   await expect(phrase).toContainText('Application prête sans réseau', { timeout: 25_000 })
+})
+
+test('deux versions servies tour à tour : « Recharger » montre le numéro de la nouvelle, avec et sans réseau (#155)', async ({ page }) => {
+  panne = false
+  await page.goto(site)
+  await servie(page)
+  const etiquette = page.locator('.version-appli summary')
+  await expect(etiquette).toHaveText(/^Version \d/)
+  await expect(etiquette).not.toHaveText(`Version ${NUMERO}`)
+  deuxieme = true
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()))
+  await page.getByRole('button', { name: 'Recharger' }).click(LE_TEMPS)
+  await expect(etiquette).toHaveText(`Version ${NUMERO}`, LE_TEMPS)
+  await eteindre()
+  await rouvrir(page)
+  await expect(etiquette).toHaveText(`Version ${NUMERO}`)
 })

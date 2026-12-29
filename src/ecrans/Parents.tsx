@@ -11,6 +11,7 @@ import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { ENSUITE, seanceEnsuite } from '../core/ensuite'
 import { effacerEtoiles, lireEtoiles, lireLignes } from '../core/progres'
 import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seance, seanceDuJour, seancesPour } from '../core/seances'
+import { APPAREIL, ecritureRefusee, suivreLeStockage } from '../core/stockage'
 import { surAppareilApple } from '../composants/Micro'
 import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
@@ -45,6 +46,19 @@ function Seances() {
   }
   // Passé minuit, la séance choisie la veille ne tient plus.
   const ouverte = choisie !== null && choisie.jour === aujourdhui ? choisie.numero : null
+  // L'appareil accepte enfin, ou un autre onglet a tout effacé : l'écran montre ce qui est vrai maintenant.
+  useEffect(
+    () =>
+      suivreLeStockage(() => {
+        setFaites(lireSeancesFaites())
+        setDerniere(lireDerniere())
+      }),
+    [],
+  )
+  const refusee = ecritureRefusee()
+  // Ce que l'application retrouvera en rouvrant : une case refusée ne doit pas passer pour gardée (#153).
+  const gardees = lireSeancesFaites(APPAREIL)
+  const pasGardee = (numero: number) => refusee && faites.includes(numero) !== gardees.includes(numero)
   const carte = useRef<HTMLElement>(null)
   // « C'est fait » raccourcit la carte : « C'est noté » resterait au-dessus de l'écran (#104).
   const vientDeFinir = useRef(false)
@@ -52,7 +66,15 @@ function Seances() {
     if (!vientDeFinir.current) return
     vientDeFinir.current = false
     montrerLeResultat(carte.current)
+    // Rien n'a été gardé : c'est cela qu'il faut lire d'abord (#153).
+    if (ecritureRefusee()) document.getElementById('rien-garde')?.scrollIntoView({ block: 'start' })
   }, [derniere])
+  // Refusée, la case s'allonge d'une phrase, et l'alerte pousse la page : la ligne touchée reste sous les yeux (#153).
+  const touchee = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (ecritureRefusee()) montrerLeResultat(touchee.current)
+    touchee.current = null
+  }, [faites])
   const toutFait = faites.length === SEANCES.length
   const duJour = toutFait ? seanceEnsuite(aujourdhui, lireEtoiles(), lireLignes()) : seanceDuJour(faites, SEANCES)
   const ou = programme(faites, derniere, aujourdhui, SEANCES, () => duJour)
@@ -82,6 +104,7 @@ function Seances() {
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)
+          const perdue = pasGardee(s.numero)
           return (
             <li key={s.numero} className={faite ? 'faite' : ''}>
               <button className="ouvrir-seance" aria-label={`Ouvrir la séance ${s.numero}, ${s.titre}`} aria-describedby={`il-faut-${s.numero}`} aria-current={montree?.numero === s.numero ? 'true' : undefined} onClick={() => ouvrir(s.numero)}>
@@ -90,14 +113,21 @@ function Seances() {
               </button>
               <button
                 aria-pressed={faite}
-                aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}`}
-                onClick={() => {
+                aria-label={`Séance ${s.numero}, ${s.titre} : ${faite ? 'faite' : 'à faire'}${perdue ? ', pas gardé' : ''}`}
+                onClick={(e) => {
+                  touchee.current = e.currentTarget.closest('li')
                   setFaites(marquerSeance(s.numero, !faite))
                   if (derniere?.numero === s.numero) setDerniere(null)
                 }}
               >
-                {faite ? '✓ faite' : 'à faire'}
+                {perdue ? 'pas gardé' : faite ? '✓ faite' : 'à faire'}
               </button>
+              {/* L'alerte est en haut de la page, loin du doigt : le refus se dit aussi ici. */}
+              {perdue && (
+                <small className="pas-gardee" role="status">
+                  {insecable('Ce navigateur a refusé : ce sera oublié en fermant.')}
+                </small>
+              )}
             </li>
           )
         })}
@@ -109,11 +139,14 @@ function Seances() {
   // n'est montrée que si on la demande.
   if (montree === null) {
     const prochaine = ou.quoi === 'a-demain' ? ou.prochaine : null
+    const perdue = derniere !== null && pasGardee(derniere.numero)
+    const rouverte = seanceDuJour(gardees, SEANCES).numero
     return (
       <>
         <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour" ref={carte}>
-          <h2>C'est noté, à demain&nbsp;!</h2>
-          <p>{insecable(prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Demain, un autre jeu, et peut-être un autre air. Les huit séances se rejouent autant qu’il veut.')}</p>
+          {/* Refusée par l'appareil, la séance n'est pas notée : l'alerte le dit, au-dessus (#153). */}
+          <h2>{refusee ? 'Bravo' : "C'est noté"}, à demain&nbsp;!</h2>
+          <p>{insecable(perdue ? `Cette séance n'est pas gardée : en rouvrant, l'application proposera la n° ${rouverte}.${prochaine && prochaine.numero !== rouverte ? ` Ensuite vient la n° ${prochaine.numero}, « ${prochaine.titre} ».` : ''}` : prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Demain, un autre jeu, et peut-être un autre air. Les huit séances se rejouent autant qu’il veut.')}</p>
           <p className="discret">{insecable('Une séance par jour suffit : il reviendra plus volontiers demain.')}</p>
           <div className="boutons">
             {prochaine && (

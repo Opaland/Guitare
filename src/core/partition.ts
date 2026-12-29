@@ -1,3 +1,5 @@
+import { rangBlanche } from './morceaux'
+
 /**
  * Combien de lignes de la partition on montre à la fois. Sur un téléphone, la ligne
  * en cours et la suivante : au-delà, la note à jouer et l'instrument ne tiennent plus
@@ -51,6 +53,39 @@ export const ECART = 12
 export function largeurRonde(midi: number, temps: number): number {
   const base = estOurs(midi) ? 66 : 56
   return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps > 1 ? base * 1.35 : temps < 1 ? base * 0.72 : base
+}
+
+/** Hauteur d'un rond à l'échelle 1 : une note courte est plus petite. */
+export function hauteurRonde(midi: number, temps: number): number {
+  return largeurRonde(midi, 1) * (temps < 1 ? 0.72 : 1)
+}
+
+/** De combien de pixels un rond monte par touche blanche. Du Do au Sol, 8 px : assez pour se voir en gris, sans pousser l'instrument hors d'un petit téléphone. */
+export const PAS_DE_MONTEE = 2
+/** Du Do au Do aigu. Les deux Mi de la guitare, deux fois plus loin l'un de l'autre, n'en demandent pas plus. */
+export const MONTEE_MAXIMALE = 14
+
+/**
+ * De combien chaque rond d'une ligne monte, en pixels : plus la note est aiguë, plus il est haut, comme sur une
+ * portée. En gris, le Do et le Sol du piano de la famille sont le même dessin (#147). Le plus grave de la ligne ne monte pas.
+ */
+export function monteesDeLaLigne(ligne: readonly { midi: number }[]): number[] {
+  const rangs = ligne.map((n) => rangBlanche(n.midi))
+  const bas = Math.min(...rangs)
+  const pas = Math.min(PAS_DE_MONTEE, MONTEE_MAXIMALE / Math.max(1, Math.max(...rangs) - bas))
+  return rangs.map((r) => (r - bas) * pas)
+}
+
+/**
+ * La place d'une ligne : la hauteur de l'ensemble des ronds, et le décalage de chacun (vers le bas) depuis le
+ * milieu de la ligne pour que l'ensemble y soit centré.
+ */
+export function placerLaLigne(ligne: readonly NoteDessinee[], echelle: number, grossi = 1): { hauteur: number; decalages: number[] } {
+  const montees = monteesDeLaLigne(ligne).map((m) => m * grossi)
+  const demies = ligne.map((n) => (hauteurRonde(n.midi, n.temps) * echelle) / 2)
+  const dessus = Math.max(...montees.map((m, i) => m + demies[i]!))
+  const dessous = Math.max(...montees.map((m, i) => demies[i]! - m))
+  return { hauteur: dessus + dessous, decalages: montees.map((m) => (dessus - dessous) / 2 - m) }
 }
 
 /** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */

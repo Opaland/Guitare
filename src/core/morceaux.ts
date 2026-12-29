@@ -330,7 +330,7 @@ function lignesUniques(m: SansNiveau): number[] {
 
 /** Le rang d'une touche blanche : d'une blanche à sa voisine, 1. */
 const BLANCHES = [0, 2, 4, 5, 7, 9, 11]
-const rangBlanche = (midi: number) => Math.floor(midi / 12) * 7 + BLANCHES.indexOf(midi % 12)
+export const rangBlanche = (midi: number) => Math.floor(midi / 12) * 7 + BLANCHES.indexOf(midi % 12)
 
 /**
  * Ce qu'un morceau de clavier demande à l'enfant, un point pour chaque (#145) :
