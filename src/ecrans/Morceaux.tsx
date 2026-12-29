@@ -3,6 +3,7 @@ import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
 import { lireEtoiles } from '../core/progres'
+import { estOurs } from '../core/partition'
 import { lien } from '../route'
 
 export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine?: boolean }) {
@@ -26,7 +27,7 @@ function Carte({ m, etoiles }: { m: Morceau; etoiles: number }) {
     <a className="carte-morceau" href={lien(`morceaux/${m.id}`)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
       <span className="apercu" aria-hidden="true">
         {apercu.map((n, i) => (
-          <Pastille key={i} midi={n.midi} taille={n.midi < 52 ? 38 : 30} muette />
+          <Pastille key={i} midi={n.midi} taille={estOurs(n.midi) ? 38 : 30} muette />
         ))}
       </span>
       <strong>{m.titre}</strong>

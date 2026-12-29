@@ -37,3 +37,34 @@ export function tailleDesMots(largeurs: readonly number[], centres: readonly num
   const tient = largeurs.slice(1).map((l, i) => (centres[i + 1]! - centres[i]! - ecart) / ((l + largeurs[i]!) / 2))
   return Math.floor(Math.min(1, ...tient) * taille * 10) / 10
 }
+
+/** La grosse corde de Mi est « l'ours » : même couleur que la petite, mais avec deux oreilles. */
+export const estOurs = (midi: number) => midi < 52
+
+/** Ce qui se dessine d'une note : sa hauteur et sa durée en temps. */
+type NoteDessinee = { midi: number; temps: number }
+
+/** L'écart entre deux ronds, à l'échelle 1. */
+export const ECART = 12
+
+/** Largeur d'un rond à l'échelle 1 : plus gros pour l'ours, allongé pour une note longue, plus petit pour une courte. */
+export function largeurRonde(midi: number, temps: number): number {
+  const base = estOurs(midi) ? 66 : 56
+  return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps > 1 ? base * 1.35 : temps < 1 ? base * 0.72 : base
+}
+
+/** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */
+export function echelleDeLigne(ligne: readonly NoteDessinee[], disponible = 288, grossi = 1): number {
+  const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
+  return Math.min(grossi, disponible / besoin)
+}
+
+/** Le milieu de chaque note depuis le début de la ligne, à cette échelle : là se centre son mot. */
+export function centresDesNotes(ligne: readonly NoteDessinee[], echelle: number): number[] {
+  let x = 0
+  return ligne.map((n) => {
+    const large = largeurRonde(n.midi, n.temps) * echelle
+    x += large + ECART * echelle
+    return x - ECART * echelle - large / 2
+  })
+}

@@ -4,12 +4,12 @@ import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
 import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
+import { Cordes } from '../composants/Cordes'
+import { Ronde } from '../composants/Ronde'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
-import { Signe } from '../composants/Signe'
-import { CORDES } from '../core/guitare'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleurs, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
@@ -17,43 +17,10 @@ import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
-import { estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
+import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
 import { lien } from '../route'
 import { Etoile } from './Morceaux'
-
-/** La grosse corde de Mi est « l'ours » : même couleur que la petite, mais avec deux oreilles. */
-const estOurs = (midi: number) => midi < 52
-
-function Ronde({ midi, temps, etat, echelle }: { midi: number; temps: number; etat: 'faite' | 'active' | 'attente'; echelle: number }) {
-  const c = couleur(midi)
-  const hauteur = largeurRonde(midi, 1) * echelle * (temps < 1 ? 0.72 : 1)
-  return (
-    <span
-      className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
-      style={{ background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(10, hauteur * 0.26) }}
-      role="img"
-      aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps > 1 ? ', un peu longue' : temps < 1 ? ', courte' : ''}`}
-      aria-current={etat === 'active' ? 'step' : undefined}
-    >
-      <Signe midi={midi} taille={hauteur * 0.38} />
-      {nom(midi)}
-    </span>
-  )
-}
-
-const ECART = 12
-/** Largeur d'un rond à l'échelle 1 : plus gros pour l'ours, allongé pour une note longue, plus petit pour une courte. */
-function largeurRonde(midi: number, temps: number): number {
-  const base = estOurs(midi) ? 66 : 56
-  return temps >= 4 ? base * 2.4 : temps >= 2 ? base * 1.7 : temps > 1 ? base * 1.35 : temps < 1 ? base * 0.72 : base
-}
-
-/** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */
-function echelleDeLigne(ligne: readonly { midi: number; temps: number }[], disponible = 288, grossi = 1): number {
-  const besoin = ligne.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) + (ligne.length - 1) * ECART
-  return Math.min(grossi, disponible / besoin)
-}
 
 /** Largeur de chaque mot à 14 px, dans la police de ce téléphone. */
 function mesurerLesMots(mots: readonly string[]): number[] {
@@ -61,69 +28,6 @@ function mesurerLesMots(mots: readonly string[]): number[] {
   if (!toile) return mots.map(() => 0)
   toile.font = `600 14px ${getComputedStyle(document.body).fontFamily}`
   return mots.map((m) => toile.measureText(m).width)
-}
-
-/** Les six cordes à toucher, la plus grosse en haut, comme quand on regarde sa guitare. */
-function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: ReadonlySet<number>; enAvant: number | null; onJouer?: (midi: number) => void; onAilleurs?: () => void }) {
-  // Un doigt posé sur une corde que le morceau n'utilise pas : la corde à jouer fait signe,
-  // plutôt que de laisser l'enfant sans réponse (revue du lot 6).
-  const [rappel, setRappel] = useState(0)
-  return (
-    <div
-      className="manche"
-      role="group"
-      aria-label={onJouer ? 'Les cordes de la guitare' : 'La corde à pincer, sur la vraie guitare'}
-      onPointerDown={(e) => {
-        if (onJouer && !(e.target as Element).closest('button')) {
-          onAilleurs?.()
-          setRappel((r) => r + 1)
-        }
-      }}
-    >
-      {CORDES.map((c) => {
-        const teinte = couleur(c.midi)
-        const utile = utiles.has(c.midi)
-        // Une corde que le morceau n'utilise pas reste dessinée, fine, pour reconnaître
-        // sa guitare — mais elle ne se touche pas et ne prend pas la place des autres.
-        if (!utile) {
-          return (
-            <span key={c.numero} className="fil muet" aria-hidden="true">
-              <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
-            </span>
-          )
-        }
-        const dessin = (
-          <>
-            <span className={`gommette${estOurs(c.midi) ? ' ours' : ''}`} style={{ background: teinte.fond, color: teinte.texte }}>
-              <Signe midi={c.midi} taille={16} />
-              {nom(c.midi)}
-            </span>
-            <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
-          </>
-        )
-        const classe = `fil${enAvant === c.midi ? ' en-avant' : ''}`
-        // Au micro, le manche ne se touche plus : il montre seulement où pincer sur la vraie guitare.
-        if (!onJouer) {
-          return (
-            <span key={c.numero} className={classe} aria-hidden="true">
-              {dessin}
-            </span>
-          )
-        }
-        return (
-          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
-            setRappel(0)
-            onJouer(c.midi)
-          }} onClick={(e) => {
-            // Clavier d'ordinateur et lecteur d'écran : un clic sans doigt (comme les touches du clavier).
-            if (e.detail === 0) onJouer(c.midi)
-          }}>
-            {dessin}
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
@@ -276,13 +180,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       morceau.lignes.map((ligne, l) => {
         if (!morceau.paroles) return undefined
         const echelle = echelleDeLigne(ligne, place, grossi)
-        let x = 0
-        const centres = ligne.map((n) => {
-          const large = largeurRonde(n.midi, n.temps) * echelle
-          x += large + ECART * echelle
-          return x - ECART * echelle - large / 2
-        })
-        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centres)
+        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centresDesNotes(ligne, echelle))
       }),
     [morceau, place, grossi],
   )
