@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
@@ -11,7 +11,7 @@ import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
-import { couleur, direCouleur, direCouleurs, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
+import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
@@ -155,6 +155,23 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     return () => window.clearTimeout(minuteur)
   }, [auMicro, fini, position, lecture])
   const montrer = useCallback((e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' }), [])
+  const aideApprise = clavierAppris !== null && auMicro && bloque
+  const aide = useRef<HTMLDivElement>(null)
+  // Deux rangées de touches, très gros texte : l'aide peut naître sous l'écran. La page glisse juste assez, sans
+  // pousser dehors la note à jouer, et revient à sa place ensuite, sauf si le parent l'a déplacée (#137).
+  useLayoutEffect(() => {
+    if (!aideApprise || !aide.current) return
+    const manque = aide.current.getBoundingClientRect().bottom + 8 - window.innerHeight
+    const note = document.querySelector('.partition .ronde-active')?.getBoundingClientRect().top ?? 0
+    const pas = Math.min(manque, note - 14)
+    if (pas <= 0) return
+    const avant = window.scrollY
+    window.scrollTo({ top: avant + pas })
+    const apres = window.scrollY
+    return () => {
+      if (Math.abs(window.scrollY - apres) < 2) window.scrollTo({ top: avant })
+    }
+  }, [aideApprise])
   const prochain = suivant(morceau)
   const toucheApprise = clavierAppris && auMicro && ecoute.hz !== null ? reconnaitreTouche(clavierAppris, ecoute.hz) : null
   const entendue = !auMicro || ecoute.hz === null ? null : clavierAppris ? (toucheApprise === null ? null : 60 + toucheApprise) : noteLaPlusProche(ecoute.hz, la).midi
@@ -297,20 +314,40 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} onAilleurs={() => { if (lecture !== null) arreterLecture() }} />
           )}
           {auMicro && (
-            <section className="carte oreille" aria-live="polite">
-              <span className="onde" aria-hidden="true" />
-              <p className="invite">
-                <strong>J'écoute {morceau.instrument === 'guitare' ? 'la guitare' : 'le clavier'}.</strong> Joue la note entourée.
-              </p>
-              <p className="discret entendu" data-testid="entendu">
-                {sonInconnu
-                  ? 'Pour le parent : j’entends un son qui ne ressemble à aucune touche de votre clavier.'
-                  : entendue === null
-                    ? 'Pour le parent : je n’entends aucune note pour l’instant.'
-                    : clavierAppris
-                      ? `Pour le parent : j’entends la touche ${nom(entendue)} (${direCouleur(entendue)}) de votre clavier.`
-                      : `Pour le parent : j’entends ${nom(entendue)} (${direCouleur(entendue)}).`}
-              </p>
+            <section className={`carte oreille${clavierAppris ? ' apprise' : ''}`} aria-live="polite">
+              <div className={`propos${aideApprise ? ' cede' : ''}`} aria-hidden={aideApprise || undefined}>
+                <span className="onde" aria-hidden="true" />
+                <p className="invite">
+                  <strong>J'écoute {morceau.instrument === 'guitare' ? 'la guitare' : 'le clavier'}.</strong> Joue la note entourée.
+                </p>
+                <p className="discret entendu" data-testid={aideApprise ? undefined : 'entendu'}>
+                  {sonInconnu
+                    ? 'Pour le parent : j’entends un son qui ne ressemble à aucune touche de votre clavier.'
+                    : entendue === null
+                      ? 'Pour le parent : je n’entends aucune note pour l’instant.'
+                      : clavierAppris
+                        ? `Pour le parent : j’entends la touche ${nom(entendue)} (${direCouleur(entendue)}) de votre clavier.`
+                        : `Pour le parent : j’entends ${nom(entendue)} (${direCouleur(entendue)}).`}
+                </p>
+              </div>
+              {/* Déjà appris : l'apprendre n'est plus la réponse, le réapprendre ou s'en passer, si. À la place de la phrase,
+                  jamais en dessous : ni la note à jouer ni « Écouter » ne bougent, et rien n'arrive sous un doigt (#137). */}
+              {aideApprise && (
+                <div className="deux-issues" data-testid="refaire-controle" ref={aide}>
+                  <p>
+                    <strong>Rien n'avance{'\u00a0'}?</strong>{' '}
+                    <span data-testid="entendu">{sonInconnu ? 'Son inconnu.' : entendue === null ? 'Aucune note.' : `J’entends le ${nom(entendue)}.`}</span>
+                  </p>
+                  <div className="boutons compacts">
+                    <a className="bouton secondaire" href={lien('piano/controle', ici)}>
+                      Refaire le contrôle
+                    </a>
+                    <button className="bouton secondaire" onClick={ecoute.arreter}>
+                      Jouer à l’écran
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
@@ -329,7 +366,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           </div>
           {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
               et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
-          {auMicro && bloque && (morceau.instrument === 'guitare' || !clavierAppris) && (
+          {auMicro && bloque && !clavierAppris && (
             <p className="carte aide-bloque" ref={montrer} role="status">
               {morceau.instrument === 'guitare' ? (
                 <span data-testid="vers-accordeur">
@@ -362,8 +399,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
-            Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
-            tout à fait comme lui. <a href={lien('piano/controle', ici)}>Refaire le contrôle</a>
+            Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches.{' '}
+            {la === LA_REFERENCE && '« Écouter » joue les notes justes, qui ne sonnent pas tout à fait comme lui. '}
+            <a href={lien('piano/controle', ici)}>Refaire le contrôle</a>
           </p>
         )}
         <div className="boutons">

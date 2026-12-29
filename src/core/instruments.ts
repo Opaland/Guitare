@@ -53,6 +53,12 @@ export const MOT_REFUS: Record<Refus, string> = {
   confondues: `Je ne peux pas apprendre ce clavier : deux de ses touches sonnent presque pareil, le micro ne saurait pas les distinguer. ${A_L_ECRAN}`,
 }
 
+/** Deux touches trop proches pour être apprises, mais chacune près de sa note : les morceaux, eux, les suivent (#138). */
+export const MOT_REFUS_SANS_SUITE = {
+  suivi: 'Ce clavier ne peut pas être appris, deux de ses touches sonnent trop près l’une de l’autre, et il n’en a pas besoin.',
+  ancien: 'Ce clavier ne peut pas être appris, deux de ses touches sonnent trop près l’une de l’autre. Oubliez l’ancien clavier : les morceaux pourront alors suivre celui-ci tel quel.',
+} as const
+
 /**
  * Fait un profil des sept touches contrôlées — ou dit pourquoi on ne peut pas
  * s'y fier. On n'apprend que ce qui ressemble à un clavier : sept touches qui
