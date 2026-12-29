@@ -31,7 +31,8 @@ test('« Stop ! » vibre à l’entrée dans le danger, une seule fois (revue gl
     w.secousses = []
     Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
   })
-  await fauxMicro(page, [{ midi: 70 }])
+  // La note attend que la corde 1 soit choisie : elle est aussi un danger pour la 6, et une machine lente vibrait deux fois.
+  await fauxMicro(page, [{ midi: 70, debut: 2 }])
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await page.getByRole('button', { name: /^Corde 1, Mi/ }).click()
