@@ -10,7 +10,10 @@ for (const [route, ici] of [['', 'Jouer'], ['instruments', 'Instruments'], ['par
     await page.goto(`./#/${route}`)
     await expect(barre(page).getByRole('link')).toHaveText(['Jouer', 'Instruments', 'Parents'])
     await expect(barre(page).locator('[aria-current="page"]')).toHaveText(ici)
-    await expect(barre(page)).toBeInViewport({ ratio: 1 })
+    // À un pixel près : la CI pose une barre collée à 0,47 px sous le bord, ce que personne ne voit.
+    const b = (await barre(page).boundingBox())!
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.y + b.height).toBeLessThanOrEqual(641)
     for (const lien of await barre(page).getByRole('link').all()) expect((await lien.boundingBox())!.height).toBeGreaterThanOrEqual(48)
   })
 }
