@@ -12,8 +12,8 @@ const personas = [...fiches.matchAll(/^## (.+)\n[\s\S]*?\*\*Critère\.\*\* ([\s\
 }))
 
 describe('une fiche, un agent', () => {
-  it('huit personas ont une fiche', () => {
-    expect(personas.map((p) => p.titre.split(' — ')[0])).toEqual(['Cédric', 'Petit Loup', 'Samia', 'Claire', 'Gaspard', 'Mamie Odile', 'Noé', 'Tonton Marc'])
+  it('neuf personas ont une fiche', () => {
+    expect(personas.map((p) => p.titre.split(' — ')[0])).toEqual(['Cédric', 'Petit Loup', 'Samia', 'Claire', 'Gaspard', 'Mamie Odile', 'Noé', 'Tonton Marc', 'Inès'])
   })
 
   it('chaque fiche a son agent, qui recopie son critère mot pour mot', () => {

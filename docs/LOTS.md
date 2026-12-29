@@ -56,7 +56,8 @@ suivant ; le reste est noté ici.
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
 `lot-N`. Sources : l'étude `docs/ETUDE_26_12.md`, la revue de l'application
-entière `docs/revues/revue-globale-26-12.md`, et la section « Reporté »
+entière `docs/revues/revue-globale-26-12.md`, l'étude à neuf personas
+`docs/revues/etude-29-12.md` (issues #131 à #158), et la section « Reporté »
 ci-dessous. Les essais sur les vrais instruments sont l'issue #43, qui
 attend Cédric.
 
