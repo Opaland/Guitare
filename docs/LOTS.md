@@ -148,6 +148,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Revue du lot 40 : trois liens du piano (bilan, touche fausse) disent d'où l'on vient sans qu'un test le tienne.
 - 0.26.0 : le coin des parents tient tout juste en quatre écrans sur iPhone (`replis.spec.ts`, WebKit) ; une entrée de journal longue le fait déborder. Plier une carte de plus donnerait de la marge.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
 - De #109, écarté : Do et Sol gardent le même rond, ce sont les dessins du piano de la famille ; le coin des parents le dit.

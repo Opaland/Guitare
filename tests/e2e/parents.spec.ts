@@ -1,4 +1,4 @@
-import { expect, test, vraieGuitare } from './banc'
+import { deplier, expect, test, vraieGuitare } from './banc'
 import { readFileSync } from 'node:fs'
 import { choisirLesGommettes } from './gommettes'
 
@@ -36,6 +36,7 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await expect(seance).toContainText('C\'est noté, à demain !')
   await expect(seance).toContainText('La prochaine fois : séance n° 2, « Les gommettes »')
   await expect(seance).not.toContainText('Il vous faut')
+  await deplier(page, 'seances')
   await expect(page.getByRole('button', { name: 'Séance 1, Coucou ! : faite' })).toBeVisible()
   // L'accueil dit la même chose, et le redit si on rouvre l'application le soir même.
   await page.getByRole('link', { name: 'Retour' }).click()
@@ -54,6 +55,7 @@ test('« C’est fait » : à demain jusqu’au lendemain, sur la page et à l�
   await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 2 sur 8')
   // Puis une autre, prise dans la liste : c'est elle qui est gardée ouverte, pour ce soir seulement.
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   // L'application reste ouverte sur l'accueil toute la nuit : passé minuit à Paris (encore le 27
@@ -81,6 +83,7 @@ test('une séance cochée par erreur se décoche, et ce n’est plus « à demai
   const seance = page.getByTestId('seance-du-jour')
   await seance.getByRole('button', { name: 'C\'est fait pour aujourd\'hui' }).click()
   await expect(seance).toContainText('à demain')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: 'Séance 1, Coucou ! : faite' }).click()
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
   expect(await page.evaluate(() => localStorage.getItem('doremi.seance-du-jour'))).toBeNull()
@@ -96,6 +99,7 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 2 sur 8')
   // Pas de gommettes sous la main : on ouvre la 4.
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: 'Ouvrir la séance 4, Je descends l’escalier' }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
   await expect(seance).toContainText('Trois touches voisines')
@@ -104,6 +108,7 @@ test('n’importe quelle séance s’ouvre depuis la liste, sans rien cocher à 
   await seance.getByRole('link', { name: 'Ouvrir le morceau' }).click()
   await page.getByRole('link', { name: /Revenir à la séance/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
+  await deplier(page, 'seances')
   await expect(page.getByRole('button', { name: 'Séance 2, Les gommettes : à faire' })).toBeVisible()
   // On peut y renoncer…
   await seance.getByRole('button', { name: 'Revenir à la séance du jour (n° 2)' }).click()
@@ -139,6 +144,7 @@ test('tout remettre à zéro efface les étoiles et les séances cochées', asyn
   })
   await page.reload()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 3 sur 8')
+  await deplier(page, 'etoiles')
   await page.getByRole('button', { name: 'Tout remettre à zéro' }).click()
   await expect(page.getByText('Les étoiles et les séances cochées sont effacées.')).toBeVisible()
   await expect(page.getByTestId('seance-du-jour')).toContainText('n° 1 sur 8')
@@ -203,6 +209,7 @@ test('téléphone qui refuse le stockage de la visite : une séance s’ouvre qu
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('Séance du jour · 5 minutes · n° 1 sur 8')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 4,/ }).click()
   await expect(seance).toContainText('Séance à la demande · 5 minutes · n° 4 sur 8')
 })
@@ -230,6 +237,7 @@ test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, l
   await expect(page.getByRole('button', { name: 'Sol, bleu clair' })).toBeVisible()
   await expect(page.getByText('Deux touches seulement : bleu clair, jaune.')).toBeVisible()
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /Ouvrir la séance 2,/ }).click()
   await expect(page.getByTestId('seance-du-jour')).toContainText('rouge, orange, jaune, vert, bleu clair, rose, violet')
 
@@ -330,6 +338,8 @@ test('le coin des parents tient en six écrans de téléphone : seule la derniè
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./#/parents')
   const neuf = page.locator('section', { has: page.getByRole('heading', { name: 'Quoi de neuf ?' }) })
+  // Pliée elle aussi depuis le lot 41 : un geste montre la dernière version, et elle seule.
+  await deplier(page, 'neuf')
   await expect(neuf.locator('.version:visible')).toHaveCount(1)
   // Le journal s'allonge à chaque version : la page, elle, ne doit plus grandir avec lui.
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(6 * 844)
@@ -402,6 +412,7 @@ test('texte agrandi à 200 % : aucun guillemet seul sur sa ligne dans les séanc
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
   await page.addStyleTag({ content: 'html { font-size: 32px; }' })
+  await deplier(page, 'seances')
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await page.getByRole('button', { name: new RegExp(`^Ouvrir la séance ${n},`) }).click()
     // Le rendu, pas le texte : chaque guillemet est sur la même ligne que le caractère qu'il touche.
@@ -433,6 +444,7 @@ test('la liste des séances dit ce qu’il faut, sans ouvrir ; avec une guitare-
   const ligne = (n: number) => page.locator('.liste-seances li').nth(n - 1)
   await expect(ligne(1)).toContainText('le téléphone suffit')
   await expect(ligne(3)).toContainText('guitare, gommettes')
+  await deplier(page, 'seances')
   await expect(page.getByRole('button', { name: /^Ouvrir la séance 3/ })).toHaveAccessibleDescription(/guitare, gommettes/)
   await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
   await page.reload()
@@ -442,6 +454,7 @@ test('la liste des séances dit ce qu’il faut, sans ouvrir ; avec une guitare-
 test('le concert : un morceau fini, on en choisit un autre sans repasser par la séance (lot 24)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 8/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
   for (const titre of ['Coucou !', 'Je descends l’escalier']) {
@@ -459,6 +472,7 @@ test('le concert : un morceau fini, on en choisit un autre sans repasser par la 
   }
   // Une autre séance : à l'étoile, on s'arrête. Pas d'autre morceau proposé.
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 1/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Ouvrir « Coucou ! »' }).click()
   const touche = page.locator('.touche.blanche.en-avant')
@@ -488,9 +502,13 @@ test('la séance d’après les huit n’est pas un concert : à l’étoile, on
 
 test('le concert quitté par l’accueil est fini : ensuite, un morceau propose « Le suivant » (relecture du lot 24)', async ({ page }) => {
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 8/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Voir les morceaux' }).click()
   await expect(page.getByRole('link', { name: /Revenir à la séance/ })).toBeVisible()
+  // Une fois pour revenir à la séance, une fois pour l'accueil.
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(page.getByTestId('seance-du-jour')).toBeVisible()
   await page.getByRole('link', { name: 'Retour' }).click()
   await page.getByRole('link', { name: /Jouer un morceau/ }).click()
   await page.locator('.carte-morceau', { hasText: 'Coucou !' }).click()
@@ -505,6 +523,7 @@ test('séance 5 : « accordée juste avant » mène à l’accordeur, et l’acc
   await vraieGuitare(page)
   await page.goto('./#/parents')
   const seance = page.getByTestId('seance-du-jour')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()
   await seance.getByRole('link', { name: 'Accorder la guitare' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Accorder la guitare' })).toBeVisible()

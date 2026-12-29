@@ -2,7 +2,7 @@ import { detecterHauteur } from '../../src/core/hauteur'
 import { PLAGE_CLAVIER } from '../../src/core/instruments'
 import { ecartEnCents } from '../../src/core/notes'
 import { DOSSIERS, ENREGISTREMENTS, midiDeLEnregistrement } from '../../src/core/sons'
-import { expect, test } from './banc'
+import { deplier, expect, test } from './banc'
 import { instrumentsPrets } from './oreilles'
 
 test('toucher une touche envoie un enregistrement vers l’enceinte', async ({ page }) => {
@@ -37,6 +37,7 @@ test('chaque enregistrement est à la hauteur de son nom, à 10 centièmes près
 
 test('l’origine des sons et leur licence se lisent dans le coin des parents', async ({ page }) => {
   await page.goto('./#/parents')
+  await deplier(page, 'sons')
   await expect(page.getByText(/Sons de piano \(VSO2\) et de guitare \(Freesound\)/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'tonejs-instruments' })).toHaveAttribute('href', 'https://github.com/nbrosowsky/tonejs-instruments')
   await expect(page.getByRole('link', { name: 'CC BY 3.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/deed.fr')

@@ -12,7 +12,7 @@ import { CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, 
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
-import { lien } from '../route'
+import { lien, useIci } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
 const TENUE = 600
@@ -55,6 +55,7 @@ function PasGarde() {
 }
 
 export function Accordeur() {
+  const ici = useIci()
   const ecoute = useEcoute(PLAGE_GUITARE)
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
@@ -220,10 +221,10 @@ export function Accordeur() {
           </p>
           {pasGarde && <PasGarde />}
           <div className="boutons">
-            <a className="bouton" href={lien('oreille', 'guitare')}>
+            <a className="bouton" href={lien('oreille', ici)}>
               Les jeux d'oreille
             </a>
-            <a className="bouton secondaire" href={lien('morceaux', 'guitare')}>
+            <a className="bouton secondaire" href={lien('morceaux', ici)}>
               Les morceaux
             </a>
           </div>

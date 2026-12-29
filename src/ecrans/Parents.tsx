@@ -15,7 +15,7 @@ import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
-import { lien, useOrigine } from '../route'
+import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
 const CONCERT = 8
@@ -60,10 +60,16 @@ function Seances() {
     carte.current?.scrollIntoView({ block: 'start' })
   }
 
+  const compte = faites.length || montree === null ? `${faites.length} ${faites.length > 1 ? 'faites' : 'faite'} sur ${SEANCES.length}.` : ''
+  // Après « à demain », rien n'est à choisir : une séance par jour suffit (revue du lot 41).
+  const autre = montree === null ? '' : 'Il vous manque du matériel ? Choisissez-en une autre.'
   const liste = (
-    <section className="carte" aria-labelledby="t-seances">
-      <h2 id="t-seances">Les huit séances</h2>
-      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui, par exemple s'il vous manque le matériel de la séance du jour.</p>
+    <Repli
+      id="seances"
+      titre="Les huit séances"
+      resume={insecable([compte, autre].filter(Boolean).join(' '))}
+    >
+      <p className="discret">Touchez un titre pour ouvrir cette séance aujourd'hui.</p>
       <ul className="liste-seances">
         {SEANCES.map((s) => {
           const faite = faites.includes(s.numero)
@@ -87,7 +93,7 @@ function Seances() {
           )
         })}
       </ul>
-    </section>
+    </Repli>
   )
 
   // Une séance a été finie aujourd'hui : on félicite et on s'arrête là. La suivante
@@ -201,7 +207,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
   const [efface, setEfface] = useState(false)
   return (
     <>
-      <Repli id="conseils" titre="À 4 ans, ce qui marche" resume="Sept conseils courts, pour vous.">
+      <Repli id="conseils" titre="À 4 ans, ce qui marche" resume="Conseils courts, pour vous.">
         <ul>
           <li>Cinq minutes par jour valent mieux qu'une demi-heure le dimanche.</li>
           <li>Vous à côté, toujours : c'est un jeu à deux, pas un devoir.</li>
@@ -219,7 +225,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
       </Repli>
       {/* Déjà installée : plus rien à faire, on n'en parle plus (lot 23). */}
       {!estInstallee() && (
-      <Repli id="installer" titre="Sur l'écran d'accueil du téléphone" resume="À faire une fois, avant de commencer : l'application garde alors ses étoiles.">
+      <Repli id="installer" titre="Sur l'écran d'accueil du téléphone" resume="Installez-la avant de commencer : l'application garde alors ses étoiles.">
         <ul>
           <li>
             <strong>iPhone, iPad :</strong> dans Safari, bouton Partager, puis « Sur l'écran d'accueil ».
@@ -235,11 +241,13 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
         </p>
       </Repli>
       )}
-      <section className="carte" aria-labelledby="t-etoiles">
-        <h2 id="t-etoiles">Repartir de zéro</h2>
-        {/* L'explication part avec la carte d'installation : l'essentiel reste ici (revue du lot 23, Cédric). */}
-        {estInstallee() && surAppareilApple() && <p className="discret">Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici.</p>}
-        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Pour recommencer avec un petit frère ou une petite sœur : efface les étoiles et les séances cochées.'}</p>
+      {/* L'explication part avec la carte d'installation : l'essentiel se lit ici, même plié (revue du lot 23, Cédric). */}
+      <Repli
+        id="etoiles"
+        titre="Repartir de zéro"
+        resume={`${efface ? 'Étoiles et séances effacées.' : 'Pour un petit frère ou une petite sœur.'}${estInstallee() && surAppareilApple() ? " Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici." : ''}`}
+      >
+        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Efface les étoiles et les séances cochées.'}</p>
         <div className="boutons">
           <button
             className="bouton secondaire"
@@ -255,7 +263,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
             Tout remettre à zéro
           </button>
         </div>
-      </section>
+      </Repli>
     </>
   )
 }
@@ -280,11 +288,13 @@ export function Parents({ ancre }: { ancre?: string }) {
   const [depuisLEssai] = useState(venuDeLEssai)
   const [depuisLaSeance] = useState(venuDUneSeance)
   const origine = useOrigine()
+  const adresse = useAdresse()
   // Venu d'un autre écran pour les repères : on y retourne ensuite, l'essai ou la séance continue, même après un rechargement.
   const enPassant = Boolean(ancre?.startsWith('gommettes')) && origine !== '' && origine !== 'parents'
   useEffect(() => {
-    if (!enPassant) finDeSeance()
-  }, [enPassant])
+    // Page quittée : après un rechargement, elle l'apprend avant l'application, et finirait la séance où l'on retourne.
+    if (!enPassant && adresse.startsWith('parents')) finDeSeance()
+  }, [enPassant, adresse])
   useEffect(() => {
     if (ancre) montrer(ancre)
   }, [ancre])
@@ -293,9 +303,8 @@ export function Parents({ ancre }: { ancre?: string }) {
       <RienGarde />
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
-      <Gommettes retour={enPassant && depuisLEssai ? 'essai' : (enPassant && depuisLaSeance) || (origine === 'parents' && ancre) ? 'seance' : null} onChange={() => setTeinte((t) => t + 1)} />
-      <section className="carte" aria-labelledby="t-essai">
-        <h2 id="t-essai">L'essai en famille</h2>
+      <Gommettes retour={enPassant && depuisLEssai ? 'essai' : (enPassant && depuisLaSeance) || (origine === 'parents' && ancre) ? 'seance' : null} vers={enPassant ? origine : undefined} onChange={() => setTeinte((t) => t + 1)} />
+      <Repli id="essai" titre="L'essai en famille" resume="Dix minutes pour mesurer votre guitare et votre piano.">
         <p>
           L'application a été essayée sur des sons fabriqués, pas sur des instruments comme les vôtres. En dix minutes, elle mesure votre guitare telle
           qu'elle est et reprend les mesures du piano ; vous répondez à cinq questions, et elle rend un compte rendu à copier.
@@ -305,27 +314,29 @@ export function Parents({ ancre }: { ancre?: string }) {
             Faire l'essai
           </a>
         </div>
-      </section>
+      </Repli>
       <Conseils onEfface={() => setGeneration((g) => g + 1)} />
-      <section className="carte" aria-labelledby="t-neuf">
-        <h2 id="t-neuf">Quoi de neuf&nbsp;?</h2>
+      <Repli id="neuf" titre={insecable('Quoi de neuf ?')} resume={insecable(JOURNAL[0]!.titre)}>
         {JOURNAL.slice(0, 1).map(direVersion)}
         {/* Repliées : déroulé en entier, le journal faisait les trois quarts de la page (lot 20). */}
         <details className="anciennes">
           <summary>Les versions précédentes</summary>
           {JOURNAL.slice(1).map(direVersion)}
         </details>
-      </section>
+      </Repli>
+      {/* La licence demande que l'auteur reste cité : son nom et elle se lisent sans déplier. */}
+      <Repli id="sons" titre="Les sons" resume="De Nicholaus P. Brosowsky, licence CC BY 3.0.">
+        <p>Sons de piano (VSO2) et de guitare (Freesound) réunis par Nicholaus P. Brosowsky, raccourcis et allégés ici.</p>
+        <div className="boutons">
+          <a className="bouton secondaire" href="https://github.com/nbrosowsky/tonejs-instruments">
+            tonejs-instruments
+          </a>
+          <a className="bouton secondaire" href="https://creativecommons.org/licenses/by/3.0/deed.fr">
+            CC BY 3.0
+          </a>
+        </div>
+      </Repli>
       <p className="discret centre-texte">Une fois ouverte, l'application marche sans réseau. Le micro n'écoute que pendant un exercice, et rien n'est enregistré.</p>
-      <p className="discret centre-texte">Sons de piano (VSO2) et de guitare (Freesound) réunis par Nicholaus P. Brosowsky, raccourcis et allégés ici.</p>
-      <div className="boutons centre">
-        <a className="bouton secondaire" href="https://github.com/nbrosowsky/tonejs-instruments">
-          tonejs-instruments
-        </a>
-        <a className="bouton secondaire" href="https://creativecommons.org/licenses/by/3.0/deed.fr">
-          CC BY 3.0
-        </a>
-      </div>
     </Page>
   )
 }

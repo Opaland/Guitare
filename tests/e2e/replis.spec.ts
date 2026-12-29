@@ -15,7 +15,7 @@ test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est 
   for (const [titre, dedans] of [
     ['Les gommettes', /Collez une gommette sur chaque touche blanche/],
     ['À 4 ans, ce qui marche', /Une fausse note n'est pas une faute/],
-    ["Sur l'écran d'accueil du téléphone", /Installez-la avant de commencer/],
+    ["Sur l'écran d'accueil du téléphone", /Ouverte seulement dans Safari, l'iPhone peut les effacer/],
   ] as const) {
     const pli = page.locator('summary', { has: page.getByRole('heading', { name: titre, exact: true }) })
     await expect(page.getByText(dedans), titre).toBeHidden()
@@ -25,7 +25,7 @@ test('coin des parents : la séance d’abord, ce qui ne sert qu’une fois est 
   }
   // Plié, l'essentiel de l'installation se lit quand même : sans elle, l'iPhone peut tout effacer.
   await page.reload()
-  await expect(page.getByText(/À faire une fois, avant de commencer/)).toBeVisible()
+  await expect(page.getByText("Installez-la avant de commencer : l'application garde alors ses étoiles.", { exact: true })).toBeVisible()
   await expect(page.getByText(/^Une fois ouverte, l'application marche sans réseau.*rien n'est enregistré/)).toBeVisible()
 })
 
@@ -66,8 +66,8 @@ test.describe('application installée', () => {
   })
 })
 
-test('iPhone, application installée : les étoiles gagnées dans Safari ne suivent pas, cela se lit encore (revue du lot 23, Cédric)', async ({ browser }) => {
-  const contexte = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', baseURL: 'http://localhost:4173/' })
+test('iPhone, application installée : les étoiles gagnées dans Safari ne suivent pas, cela se lit encore (revue du lot 23, Cédric)', async ({ browser, baseURL }) => {
+  const contexte = await browser.newContext({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', baseURL })
   const page = await contexte.newPage()
   await page.goto('./#/parents')
   const phrase = page.getByText(/étoiles gagnées dans Safari avant l'installation/)
@@ -114,7 +114,7 @@ test('micro refusé, texte à 200 % : l’alerte se lit par son début (revue du
 
 test('la flèche d’une carte dit si elle est ouverte, et ne déborde pas sur le pli du dedans (relecture du lot 23)', async ({ page }) => {
   await page.goto('./#/parents')
-  const fleche = () => page.locator('details.repli').first().locator(':scope > summary').evaluate((e) => getComputedStyle(e, '::after').transform)
+  const fleche = () => page.locator('summary', { has: page.locator('#t-gommettes') }).evaluate((e) => getComputedStyle(e, '::after').transform)
   const fermee = await fleche()
   await page.locator('#t-gommettes').click()
   expect(await fleche()).not.toBe(fermee)

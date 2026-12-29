@@ -19,7 +19,7 @@ import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
-import { lien } from '../route'
+import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
 
 /** Largeur de chaque mot à 14 px, dans la police de ce téléphone. */
@@ -32,6 +32,7 @@ function mesurerLesMots(mots: readonly string[]): number[] {
 
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
+  const ici = useIci()
   const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!], paroles: entier.paroles && [entier.paroles[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
@@ -206,8 +207,6 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     })
   }
 
-  const ici = `morceaux/${morceau.id}${ligne ? `/ligne/${ligne}` : ''}`
-
   return (
     <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
       <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
@@ -256,7 +255,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </button>
             {/* « À l'étoile, on s'arrête là », dit la séance : l'écran ne propose pas un autre morceau (revue du lot 20, Samia). */}
             {!ligne && venuDuConcert() ? (
-              <a className="bouton grand secondaire" href={lien('morceaux')} aria-label="Un autre morceau">
+              <a className="bouton grand secondaire" href={lien('morceaux', 'parents')} aria-label="Un autre morceau">
                 Un autre
                 {/* Les cartes de la liste : l'enfant ne lit pas. */}
                 <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">

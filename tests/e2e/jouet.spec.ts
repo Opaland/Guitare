@@ -1,4 +1,4 @@
-import { expect, test, vraieGuitare } from './banc'
+import { deplier, expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
 
@@ -36,7 +36,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   // Plus d'accordeur à l'écran, et le micro est rendu.
   await expect(page.getByTestId('verdict')).toHaveCount(0)
   expect(await etatDuFauxMicro(page)).toBe('ended')
-  await expect(note.getByRole('link', { name: 'Les jeux d\'oreille' })).toHaveAttribute('href', '#/oreille')
+  await expect(note.getByRole('link', { name: 'Les jeux d\'oreille' })).toHaveAttribute('href', '#/oreille?de=guitare')
 
   // Un morceau de guitare ne propose plus la vraie guitare.
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
@@ -62,7 +62,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await expect(seance).toContainText('n° 3 sur 8')
   await expect(seance).toContainText('on ne l’accorde pas')
   await expect(seance.getByRole('link', { name: 'Accorder la guitare' })).toHaveCount(0)
-  await expect(seance.getByRole('link', { name: 'Ouvrir « L’ours et l’oiseau »' })).toHaveAttribute('href', '#/oreille')
+  await expect(seance.getByRole('link', { name: 'Ouvrir « L’ours et l’oiseau »' })).toHaveAttribute('href', '#/oreille?de=parents')
 
   // Et on peut revenir en arrière : c'était une vraie guitare.
   await page.goto('./#/guitare')
@@ -87,7 +87,7 @@ test('une vraie guitare qu’on accorde normalement ne déclenche pas l’alerte
 test('vérifier le piano : le chemin vers « mon piano a déjà ses couleurs » est dit avant d’ouvrir le micro', async ({ page }) => {
   await choisirLesGommettes({ page })
   await page.goto('./#/piano')
-  await expect(page.getByRole('link', { name: 'Montrez-les à l\'application' })).toHaveAttribute('href', '#/parents/gommettes')
+  await expect(page.getByRole('link', { name: 'Montrez-les à l\'application' })).toHaveAttribute('href', '#/parents/gommettes?de=piano')
 })
 
 test('guitare-jouet : un clavier un peu haut ne demande pas d’accorder la guitare dessus', async ({ page }) => {
@@ -177,6 +177,7 @@ test('guitare-jouet : un ancien lien vers les gommettes de la guitare ouvre quan
 
 test('déclarer la guitare-jouet pendant une séance : la flèche ramène à la séance', async ({ page }) => {
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Accorder la guitare' }).click()
   await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
