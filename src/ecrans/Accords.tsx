@@ -9,6 +9,7 @@ import { Signe } from '../composants/Signe'
 import { accord, consigneEnfant, doigts, notesDuDoigte, RONDE, type Accord } from '../core/accords'
 import { couleur, nom, reperesCourants } from '../core/notes'
 import { lireGuitareJouet, lireLa } from '../core/reglages'
+import { useEcranAllume } from '../ecranAllume'
 
 type Instrument = 'clavier' | 'guitare'
 type Qui = 'enfant' | 'parent'
@@ -51,6 +52,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
   useSilenceEnPartant(arreter)
   useEffect(() => arreter, [arreter])
+  // On joue sur le vrai clavier pendant qu'elle tourne : personne ne touche l'écran (#149).
+  useEcranAllume(ronde)
   // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
   useLayoutEffect(() => {
     if (!ronde) return

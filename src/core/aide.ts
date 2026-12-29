@@ -9,6 +9,19 @@ export function estAppareilApple(agent: string, pointsTactiles = 0): boolean {
   return /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && pointsTactiles > 1)
 }
 
+export type NavigateurPourLeMicro = 'apple' | 'chrome' | 'autre'
+
+/**
+ * Quels gestes montrer quand le micro est refusé (#151). Les autres navigateurs d'Android se disent
+ * aussi « Chrome », mais ajoutent leur nom (SamsungBrowser, EdgA, OPR…) : au moindre nom de plus, ce n'est pas lui.
+ */
+export function navigateurPourLeMicro(agent: string, pointsTactiles = 0): NavigateurPourLeMicro {
+  if (estAppareilApple(agent, pointsTactiles)) return 'apple'
+  const noms: string[] = agent.replace(/\([^)]*\)/g, '').match(/[A-Za-z]+/g) ?? []
+  const chrome = noms.includes('Chrome') && noms.every((nom) => ['Mozilla', 'AppleWebKit', 'Chrome', 'Mobile', 'Safari'].includes(nom))
+  return chrome && /Android/.test(agent) ? 'chrome' : 'autre'
+}
+
 export const AIDE_ECOUTE = {
   /** Avant d'ouvrir le micro, sur iPhone seulement. */
   redemande: 'Sur iPhone et iPad, l’application posée sur l’écran d’accueil redemande le micro à chaque ouverture : c’est normal.',

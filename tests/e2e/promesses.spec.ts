@@ -1,11 +1,12 @@
 /** Ce que le README et le journal promettent : une phrase, un test (AGENTS.md règle 10, issue 40). */
+import type { Page } from '@playwright/test'
 import { morceau } from '../../src/core/morceaux'
 import { expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 
 test.beforeEach(({ page }) => vraieGuitare(page))
 
-test('l’écran reste allumé pendant qu’on accorde, et le verrou est rendu en quittant', async ({ page }) => {
+async function compterLesVerrous(page: Page) {
   await page.addInitScript(() => {
     const w = window as unknown as { verrous: string[] }
     w.verrous = []
@@ -14,13 +15,58 @@ test('l’écran reste allumé pendant qu’on accorde, et le verrou est rendu e
       value: { request: async (type: string) => (w.verrous.push(`pris ${type}`), { release: async () => void w.verrous.push('rendu') }) },
     })
   })
+  return () => page.evaluate(() => (window as unknown as { verrous: string[] }).verrous)
+}
+
+test('l’écran reste allumé pendant qu’on accorde, et le verrou est rendu en quittant', async ({ page }) => {
+  const verrous = await compterLesVerrous(page)
   await fauxMicro(page, [{ midi: 40 }])
   await page.goto('./#/guitare')
-  const verrous = () => page.evaluate(() => (window as unknown as { verrous: string[] }).verrous)
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await expect.poll(verrous).toEqual(['pris screen'])
   await page.getByRole('link', { name: 'Retour' }).click()
   await expect.poll(verrous).toEqual(['pris screen', 'rendu'])
+})
+
+for (const [nom, route, lancer] of [['la ronde', 'accords', 'Faire tourner la ronde'], ['« Écouter »', 'morceaux/petit-train', 'Écouter']] as const) {
+  test(`l’écran reste allumé pendant ${nom} ; verrou rendu à « Stop », en quittant et application cachée (#149)`, async ({ page }) => {
+    const verrous = await compterLesVerrous(page)
+    await page.goto(`./#/${route}`)
+    const bouton = page.getByRole('button', { name: lancer, exact: true })
+    await bouton.click()
+    await expect.poll(verrous).toEqual(['pris screen'])
+    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect.poll(verrous).toEqual(['pris screen', 'rendu'])
+    await bouton.click()
+    await expect.poll(verrous).toHaveLength(3)
+    await page.getByRole('link', { name: 'Retour' }).click()
+    await expect.poll(verrous).toEqual(['pris screen', 'rendu', 'pris screen', 'rendu'])
+    await page.goto(`./#/${route}`)
+    await bouton.click()
+    await expect.poll(verrous).toHaveLength(5)
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect.poll(verrous).toEqual(['pris screen', 'rendu', 'pris screen', 'rendu', 'pris screen', 'rendu'])
+  })
+}
+
+test('« Écouter » arrivé au bout rend le verrou tout seul ; au micro, il n’en prend pas un second (#149)', async ({ page }) => {
+  const verrous = await compterLesVerrous(page)
+  await fauxMicro(page, [])
+  await page.goto('./#/morceaux/coucou')
+  const ecouter = page.getByRole('button', { name: 'Écouter', exact: true })
+  await ecouter.click()
+  await expect.poll(verrous).toEqual(['pris screen'])
+  await expect(ecouter).toBeVisible({ timeout: 20_000 })
+  await expect.poll(verrous).toEqual(['pris screen', 'rendu'])
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect.poll(verrous).toHaveLength(3)
+  await ecouter.click()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(ecouter).toBeVisible()
+  expect(await verrous()).toEqual(['pris screen', 'rendu', 'pris screen'])
 })
 
 test('« Écouter la note juste » joue la note de la corde choisie', async ({ page }) => {
