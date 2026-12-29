@@ -15,5 +15,7 @@ description: Vérifier que Do Ré Mi Couleurs se distribue bien en application i
    Ne jamais l'annoncer comme fait.
 
 Le service worker est `src/sw.modele.js`, la veille des versions
-`src/miseAJour.ts`. Le préchargement est tout ou rien : un fichier ajouté à
-`public/` pèse sur la première visite.
+`src/miseAJour.ts`. L'application se précharge tout ou rien : un fichier ajouté
+à `public/` pèse sur la première visite. Les sons (`public/sons/`) viennent
+ensuite, chacun à part : un son manqué ne bloque rien et se rattrape à la visite
+suivante.

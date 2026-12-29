@@ -76,6 +76,37 @@ describe('la veille des nouveautés', () => {
     await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(2))
   })
 
+  it('demande les sons au nouveau travailleur dès qu’il prend la main, sans annoncer deux fois (#124)', async () => {
+    const f = faux({})
+    const ancien = { postMessage: vi.fn() }
+    const neuf = { postMessage: vi.fn() }
+    const inscription = { active: ancien }
+    const conteneur = { ...f.conteneur, controller: ancien as unknown, ready: Promise.resolve(inscription) }
+    const veille = creerVeille(conteneur)
+    const prevenu = vi.fn()
+    veille.suivre(prevenu)
+    await veille.inscrire('./sw.js')
+    await vi.waitFor(() => expect(ancien.postMessage).toHaveBeenCalledTimes(1))
+    for (const travailleur of [neuf, { postMessage: vi.fn() }]) {
+      conteneur.controller = inscription.active = travailleur
+      f.prendreLaMain()
+      await vi.waitFor(() => expect(travailleur.postMessage.mock.calls).toEqual([['sons']]))
+    }
+    expect(ancien.postMessage).toHaveBeenCalledTimes(1)
+    expect(neuf.postMessage).toHaveBeenCalledTimes(1)
+    expect(prevenu).toHaveBeenCalledTimes(1)
+  })
+
+  it('à la première installation, les sons ne se demandent qu’une fois (#124)', async () => {
+    const f = faux(null)
+    const postMessage = vi.fn()
+    const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) })
+    await veille.inscrire('./sw.js')
+    f.prendreLaMain()
+    await new Promise((r) => setTimeout(r, 5))
+    expect(postMessage).toHaveBeenCalledTimes(1)
+  })
+
   it('reste muette quand le réseau manque', async () => {
     const f = faux({})
     f.update.mockImplementation(() => Promise.reject(new Error('hors ligne')))

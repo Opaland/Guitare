@@ -9,7 +9,11 @@ const empreinte = (texte: string) => createHash('sha256').update(texte).digest('
 /** Un cache comme celui du navigateur : `addAll` est tout ou rien, `put` refuse une réponse partielle. */
 class FauxCache {
   contenu = new Map<string, Response>()
-  constructor(private reseau: (r: Request) => Promise<Response>) {}
+  /** `place` : le nombre de sons que le téléphone peut garder, tous caches réunis. */
+  constructor(
+    private reseau: (r: Request) => Promise<Response>,
+    private place: () => boolean = () => true,
+  ) {}
   async addAll(liste: Request[]) {
     const recues = await Promise.all(liste.map(async (r) => [r.url, await this.reseau(r)] as const))
     if (recues.some(([, r]) => !r.ok || r.status === 206)) throw new TypeError('addAll')
@@ -17,10 +21,16 @@ class FauxCache {
   }
   async put(cle: string, r: Response) {
     if (r.status === 206) throw new TypeError('put')
+    if (!this.place()) throw new DOMException('plein', 'QuotaExceededError')
     this.contenu.set(adresse(cle), r)
   }
-  async match(cle: string | Request) {
-    return this.contenu.get(adresse(cle).split('?')[0]!)?.clone()
+  async match(cle: string | Request, { ignoreSearch = false }: CacheQueryOptions = {}) {
+    const voulue = (url: string) => (ignoreSearch ? url.split('?')[0]! : url)
+    for (const [url, r] of this.contenu) if (voulue(url) === voulue(adresse(cle))) return r.clone()
+    return undefined
+  }
+  async delete(cle: string) {
+    return this.contenu.delete(adresse(cle))
   }
   lire = async (cle: string) => (await this.match(cle))?.text()
 }
@@ -28,7 +38,7 @@ class FauxCache {
 type Reponse = () => Response | Promise<Response>
 
 /** Le vrai travailleur (src/sw.modele.js), avec un faux réseau et de faux caches qu'on peut lui faire partager. */
-function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string> } = {}) {
+function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string>, place = Infinity, AbortSignal = globalThis.AbortSignal as object } = {}) {
   const demandes: { url: string; cache: string }[] = []
   const ecouteurs: Record<string, (e: object) => void> = {}
   class Demande {
@@ -42,16 +52,17 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
       this.mode = o.mode ?? 'cors'
     }
   }
-  const fetch = async (r: Request) => {
+  const sonsGardes = () => [...armoire.values()].flatMap((c) => [...c.contenu.keys()]).filter((url) => url.endsWith('.mp3')).length
+  const fetch = async (r: Request, { signal }: { signal?: AbortSignal } = {}) => {
     const chemin = r.url.slice(ORIGINE.length).split('?')[0] || './'
     demandes.push({ url: chemin, cache: r.cache })
     const reponse = reseau[chemin]
     if (!reponse) throw new TypeError('hors ligne')
-    return reponse()
+    return Promise.race([reponse(), new Promise<never>((_, non) => signal?.addEventListener('abort', () => non(signal.reason)))])
   }
   const caches = {
     open: async (nom: string) => {
-      if (!armoire.has(nom)) armoire.set(nom, new FauxCache(fetch))
+      if (!armoire.has(nom)) armoire.set(nom, new FauxCache(fetch, () => sonsGardes() < place))
       return armoire.get(nom)!
     },
     keys: async () => [...armoire.keys()],
@@ -71,7 +82,7 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
     .replace('__VERSION__', version)
     .replace("'__FICHIERS__'", "['./', 'assets/a.js']")
     .replace("'__SONS__'", JSON.stringify(Object.fromEntries(Object.entries(sons).map(([f, t]) => [f, empreinte(t)]))))
-  new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, fetch, Demande)
+  new Function('self', 'caches', 'fetch', 'Request', 'AbortSignal', source)(self, caches, fetch, Demande, AbortSignal)
   const lancer = async (nom: string, e: object = {}) => {
     let fini: Promise<unknown> = Promise.resolve()
     ecouteurs[nom]?.({ ...e, waitUntil: (p: Promise<unknown>) => (fini = p) })
@@ -218,6 +229,75 @@ describe('le service worker', () => {
     await t.activer()
     expect(t.self.clients.claim).toHaveBeenCalled()
     expect(await (await t.demander('sons/a.mp3')).text()).toBe('son a')
+  })
+
+  it('presque plein, la mise à jour déplace les sons un par un : une seule place libre suffit à tous les garder', async () => {
+    const sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b', 'sons/c.mp3': 'son c' }
+    const armoire = await ancienne(sons)
+    const t = travailleur(APPLI, { armoire, sons, place: 4 })
+    await t.installer()
+    await t.activer()
+    for (const [f, s] of Object.entries(sons)) expect(await t.cache().lire(f), f).toBe(s)
+  })
+
+  it('les caches d’un autre site de la même origine ne sont jamais effacés', async () => {
+    const armoire = await ancienne({})
+    armoire.set('autre-site', new FauxCache(async () => new Response()))
+    const t = travailleur(APPLI, { armoire })
+    await t.installer()
+    await t.activer()
+    expect([...armoire.keys()]).toEqual(['autre-site', 'doremi-neuve'])
+  })
+
+  it('un son gardé répond aussi à une adresse à paramètre, sans réseau', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    await t.rattraper()
+    t.demandes.length = 0
+    expect(await (await t.demander('sons/a.mp3?x')).text()).toBe('son a')
+    expect(await (await t.demander('./?source=icone', 'navigate')).text()).toBe('page')
+    expect(t.demandes).toEqual([])
+  })
+
+  it('un son se redemande au serveur, pas au cache du navigateur, qui rendrait l’ancien', async () => {
+    const t = travailleur(TOUT)
+    await t.installer()
+    t.demandes.length = 0
+    await t.rattraper()
+    expect(t.demandes).toEqual([
+      { url: 'sons/a.mp3', cache: 'no-cache' },
+      { url: 'sons/b.mp3', cache: 'no-cache' },
+    ])
+  })
+
+  it.each([
+    ['AbortSignal.timeout', globalThis.AbortSignal],
+    ['un navigateur qui ne l’a pas', {}],
+  ])('un son qui n’arrive jamais est abandonné au bout d’une minute, puis se redemande (%s)', async (_, signal) => {
+    vi.useFakeTimers()
+    // Celui de Node n'écoute pas les faux minuteurs.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const c = new AbortController()
+      setTimeout(() => c.abort(new DOMException('trop long', 'TimeoutError')), ms)
+      return c.signal
+    })
+    try {
+      const reseau: Record<string, Reponse> = { ...TOUT, 'sons/a.mp3': () => new Promise(() => undefined) }
+      const t = travailleur(reseau, { AbortSignal: signal })
+      await t.installer()
+      let fini = false
+      const passage = t.rattraper().then(() => (fini = true))
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(fini).toBe(false)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await passage // sans délai maximal, il ne finirait jamais
+      reseau['sons/a.mp3'] = dit('son a')
+      await t.rattraper()
+      expect(await t.cache().lire('sons/a.mp3')).toBe('son a')
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
   })
 
   it('sans réseau : la page s’ouvre, un son manquant échoue sans tout casser', async () => {

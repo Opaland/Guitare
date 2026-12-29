@@ -1,5 +1,5 @@
 /* Service worker de Do Ré Mi Couleurs — généré au build (vite.config.ts). */
-/* global self, caches, crypto, fetch, Request, Response, URL */
+/* global self, caches, crypto, fetch, setTimeout, AbortController, AbortSignal, Request, Response, URL */
 const CACHE = 'doremi-__VERSION__'
 /** L'application : gardée d'abord, tout ou rien. */
 const FICHIERS = '__FICHIERS__'
@@ -17,12 +17,21 @@ async function garder(son, reponse) {
   if (empreinte === SONS[son]) await (await caches.open(CACHE)).put(son, reponse)
 }
 
+/** Un son qui pend retiendrait la version suivante : le navigateur attend qu'on ait fini pour lui passer la main. */
+const DELAI = 60_000
+function abandon() {
+  if (AbortSignal.timeout) return AbortSignal.timeout(DELAI)
+  const c = new AbortController()
+  setTimeout(() => c.abort(), DELAI)
+  return c.signal
+}
+
 /** Les sons en chemin : la page et le rattrapage ne demandent pas deux fois le même. */
 const enChemin = new Map()
 
 function demanderLeSon(son) {
   if (!enChemin.has(son)) {
-    const demande = fetch(new Request(son, { cache: 'no-cache' }))
+    const demande = fetch(new Request(son, { cache: 'no-cache' }), { signal: abandon() })
       .then(async (reponse) => {
         // Téléphone plein : le son se joue, il n'est seulement pas gardé.
         await garder(son, reponse.clone()).catch(() => undefined)
@@ -54,7 +63,11 @@ self.addEventListener('activate', (e) => {
         // Les sons qui n'ont pas changé passent d'une version à l'autre sans réseau.
         for (const nom of anciens) {
           const ancien = await caches.open(nom)
-          await Promise.all(Object.keys(SONS).map(async (son) => garder(son, await ancien.match(son)).catch(() => undefined)))
+          // Un par un, l'ancien effacé à mesure : un téléphone presque plein n'a jamais à les garder tous en double.
+          for (const son of Object.keys(SONS)) {
+            await garder(son, await ancien.match(son)).catch(() => undefined)
+            await ancien.delete(son)
+          }
         }
         await Promise.all(anciens.map((c) => caches.delete(c)))
       })

@@ -45,8 +45,12 @@ describe('un son manque, hors ligne (#124)', () => {
     const { jouerNote, preparer } = await import('../../src/audio/synthe')
     jouerNote(60)
     await expect(preparer()).rejects.toThrow('hors ligne')
+    const parEssai = demander.mock.calls.length
+    expect(parEssai).toBeGreaterThan(0)
+    // Un échec ne condamne pas les vrais instruments : la note suivante redemande tout, une fois.
     jouerNote(62)
     await expect(preparer()).rejects.toThrow('hors ligne')
+    expect(demander).toHaveBeenCalledTimes(2 * parEssai)
     await new Promise((r) => setTimeout(r, 20))
     expect(simples).toHaveBeenCalledTimes(2)
     expect(decoder).not.toHaveBeenCalled()

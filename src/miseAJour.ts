@@ -36,6 +36,9 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
       dejaServie = true
       return
     }
+    // Un son a pu changer avec la version : l'ancien travailleur ne pouvait pas le garder, le neuf si.
+    // À chaque prise de main, même déjà annoncée ; « sons » n'en provoque aucune, donc pas de boucle.
+    rattraperLesSons()
     if (prete) return
     prete = true
     abonnes.forEach((f) => f())
