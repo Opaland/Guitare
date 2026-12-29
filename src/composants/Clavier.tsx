@@ -10,6 +10,8 @@ interface Props {
   enAvant?: ReadonlySet<number>
   /** Si présent, les touches sont des boutons. */
   onJouer?: (midi: number) => void
+  /** L'écran joue le modèle : les touches se taisent, et cela se voit. */
+  enAttente?: boolean
   etiquette?: string
   /** Sur deux rangées (les graves, puis les aigus) : trop de blanches côte à côte seraient trop étroites pour un doigt. */
   deuxRangees?: boolean
@@ -30,7 +32,7 @@ function touchesDe(debut: number, blanches: number): number[] {
 }
 
 /** Un bout de clavier avec ses repères : le même dessin que sur le vrai. */
-export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4] }: Props) {
+export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente = false, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4] }: Props) {
   const piano = reperesCourants() === 'piano'
   // Un dessin qui ne se touche pas montre les onze blanches du piano de la famille.
   const nombre = piano && !onJouer && debut === 60 ? 11 : blanches
@@ -59,7 +61,7 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
         // le doigt de l'enfant vers une note grise (revue globale, P3). Le toucher la traverse
         // et joue la blanche qui est dessous.
         return onJouer && !noire ? (
-          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
+          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} aria-disabled={enAttente || undefined} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
             {contenu}
           </button>
         ) : (
@@ -70,7 +72,7 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, etiquette 
     })
   }
 
-  const classeClavier = `clavier${piano && touches.length > 12 ? ' serre' : ''}`
+  const classeClavier = `clavier${enAttente ? ' en-attente' : ''}${piano && touches.length > 12 ? ' serre' : ''}`
   if (deuxRangees) {
     const coupure = touches.filter((m) => !estTouchNoire(m))[rangs[0]]!
     const graves = touches.filter((m) => m < coupure)

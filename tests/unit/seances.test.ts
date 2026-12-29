@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { morceau, notesDe } from '../../src/core/morceaux'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MORCEAUX, morceau, notesDe } from '../../src/core/morceaux'
 import { CORDES } from '../../src/core/guitare'
-import { couleur, direCouleurs } from '../../src/core/notes'
+import { couleur, direCouleurs, PIANO_DE_LA_FAMILLE, utiliserReperes, type Reperes } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
-import { effacerSeances, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour } from '../../src/core/seances'
+import { seanceEnsuite } from '../../src/core/ensuite'
+import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour } from '../../src/core/seances'
 
 const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare', 'oreille', 'oreille/echo', 'oreille/tambour']
 
@@ -224,5 +225,86 @@ describe('ce que dit l’audit de la première semaine (lot 25)', () => {
     for (const s of seancesPour(false)) expect(s.accorder === true, `séance ${s.numero}`).toBe(/accordée juste avant/.test(s.materiel))
     // Une guitare-jouet ne s'accorde jamais (règle 4).
     for (const s of seancesPour(true)) expect(s.accorder, `séance ${s.numero}`).toBeUndefined()
+  })
+})
+
+/** Toutes les séances qu'une famille peut lire : les huit, avec ou sans vraie guitare, et sept séances du jour. */
+const toutes = (reperes: Reperes) => [
+  ...[false, true].flatMap((jouet) => seancesPour(jouet, reperes).map((s) => ({ qui: `séance ${s.numero}${jouet ? ', guitare-jouet' : ''}`, s }))),
+  ...[1, 2, 3, 4, 5, 6, 7].map((j) => ({ qui: `séance du jour, ${j} janvier`, s: seanceEnsuite(`2027-01-0${j}`, {}, {}, undefined) })),
+]
+
+describe('une couleur portée par deux touches se dit avec son dessin (#144)', () => {
+  afterEach(() => void utiliserReperes('piano'))
+  const lire = (reperes: Reperes) => {
+    utiliserReperes(reperes)
+    return toutes(reperes).map(({ qui, s }) => ({ qui, texte: direCouleurs([s.titre, s.materiel, ...s.etapes.map((e) => e.texte)].join(' ')) }))
+  }
+
+  it('avec le piano : ni « le vert » ni « l’orange » tout court, dans aucune séance', () => {
+    const doubles = [...new Set(PIANO_DE_LA_FAMILLE.map((t) => t.couleur).filter((c, i, l) => l.indexOf(c) !== i))]
+    expect(doubles).toEqual(['orange', 'vert', 'violet'])
+    const textes = lire('piano')
+    for (const { qui, texte } of textes) expect(texte, qui).not.toMatch(new RegExp(`(?<!rond |lapin )(?<!\\p{L})(${doubles.join('|')})(?!\\p{L})`, 'u'))
+    expect(textes[1]!.texte).toContain('« trouve le rond vert », « trouve le rouge »')
+    expect(textes[6]!.texte).toContain('rouge, rond vert, lapin vert, jaune')
+  })
+
+  it('avec les gommettes, chaque couleur est unique : le texte reste simple', () => {
+    const textes = lire('gommettes')
+    for (const { qui, texte } of textes) expect(texte, qui).not.toMatch(/(rond|lapin) (rouge|orange|jaune|vert|bleu|violet|rose)/)
+    expect(textes[1]!.texte).toContain('« trouve le bleu », « trouve le rouge »')
+  })
+
+  it('séances 4 et 6 : le clavier, ou l’écran ; aucune étape ne demande le vrai', () => {
+    for (const reperes of ['piano', 'gommettes'] as const) for (const jouet of [false, true]) for (const n of [4, 6]) {
+      const s = seancesPour(jouet, reperes)[n - 1]!
+      expect(s.materiel, `séance ${n}`).toMatch(/^Le clavier, ou l’écran/)
+      expect(s.bref, `séance ${n}`).toBe('clavier ou écran')
+      for (const e of s.etapes) expect(e.texte).not.toMatch(/vrai/)
+    }
+  })
+})
+
+describe('la fin d’une séance (#143)', () => {
+  it('la dernière étape, et elle seule, dit de noter la séance — sauf si c’est déjà fait', () => {
+    for (const reperes of ['piano', 'gommettes'] as const) for (const { qui, s } of toutes(reperes)) {
+      const textes = etapesALire(s, false).map((e) => e.texte)
+      expect(textes.filter((t) => t.includes('« C’est fait pour aujourd’hui »')), qui).toEqual([textes.at(-1)])
+      expect(textes.at(-1)!.startsWith(s.etapes.at(-1)!.texte), qui).toBe(true)
+      expect(textes.at(-1)!.length, qui).toBeLessThanOrEqual(260)
+      expect(etapesALire(s, true), qui).toBe(s.etapes)
+    }
+  })
+
+  it('la dernière activité est celle après quoi il ne reste rien à lire ; aucune aux séances 7 et 8', () => {
+    const dernieres = (jouet: boolean) => seancesPour(jouet, 'piano').map(derniereActivite)
+    expect(dernieres(false)).toEqual(['morceaux/coucou', 'morceaux/coucou', 'morceaux/grosse-voix-petite-voix', 'morceaux/coucou', 'accords/mim/guitare', 'oreille', undefined, undefined])
+    // Guitare-jouet, séance 5 : après l'écho, il reste à gratter les cordes.
+    expect(dernieres(true)).toEqual(['morceaux/coucou', 'morceaux/coucou', 'morceaux/grosse-voix-petite-voix', 'morceaux/coucou', undefined, 'oreille', undefined, undefined])
+    for (const j of [1, 2, 3, 4, 5, 6, 7]) {
+      const s = seanceEnsuite(`2027-01-0${j}`, {}, {}, undefined)
+      expect(derniereActivite(s), `${j} janvier`).toBe(s.etapes[2]!.route)
+      expect(derniereActivite(s)).toBeTruthy()
+    }
+  })
+})
+
+describe('les séances et l’ordre des morceaux (#145)', () => {
+  it('un morceau nouveau n’est jamais plus simple que celui d’une séance d’avant, et le concert annonce les suivants dans l’ordre', () => {
+    for (const jouet of [false, true]) {
+      const liste = seancesPour(jouet)
+      for (const instrument of ['clavier', 'guitare']) {
+        const nouveaux = [...new Set(liste.flatMap((s) => s.etapes.map((e) => e.route ?? '')))]
+          .map((r) => morceau(r.replace('morceaux/', '')))
+          .filter((m) => m?.instrument === instrument)
+          .map((m) => m!.niveau)
+        expect(nouveaux).toEqual(instrument === 'clavier' ? [1, 2, 3] : [1, 2])
+      }
+      const annonces = [...liste[7]!.etapes.at(-1)!.texte.matchAll(/« (.+?) »/g)].map((x) => MORCEAUX.find((m) => m.titre === x[1])!)
+      expect(annonces).toHaveLength(3)
+      const niveaux = annonces.filter((m) => m.instrument === 'clavier').map((m) => m.niveau)
+      expect(niveaux).toEqual([...niveaux].sort((a, b) => a - b))
+    }
   })
 })

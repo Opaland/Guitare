@@ -95,15 +95,20 @@ test('un appareil qui avait choisi ses couleurs les garde', async ({ page }) => 
 
 test('par défaut, les phrases, la ronde et le morceau parlent comme le piano', async ({ page }) => {
   await page.goto('./#/morceaux/coucou')
-  await expect(page.getByText('Deux touches seulement : vert, lapin orange.')).toBeVisible()
+  await expect(page.getByText('Deux touches seulement : rond vert, lapin orange.')).toBeVisible()
   await page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button', { name: 'Sol, vert' }).click()
   await expect(page.locator('[aria-current="step"]')).toHaveAccessibleName('Mi, lapin orange, longue')
   // Sol et La sont verts : le rond et le lapin les séparent sur la ronde aussi.
   await page.goto('./#/accords')
   expect(await formes(page.getByRole('button', { name: 'Sol majeur, vert' }))).toEqual(['rond'])
   expect(await formes(page.getByRole('button', { name: 'La mineur, lapin vert' }))).toEqual(['lapin'])
+  // La consigne au parent aussi : « la touche vert » en laissait deux (#144).
+  for (const [accord, touche] of [['Sol majeur, vert', 'Sol (rond vert)'], ['La mineur, lapin vert', 'La (lapin vert)'], ['Do majeur, rouge', 'Do (rouge)']] as const) {
+    await page.getByRole('button', { name: accord }).click()
+    await expect(page.getByTestId('chef')).toContainText(`L'enfant appuie sur la touche ${touche}, celle du dessin`)
+  }
   await page.goto('./#/parents')
-  await expect(page.getByTestId('seance-du-jour')).toContainText('vert, lapin orange')
+  await expect(page.getByTestId('seance-du-jour')).toContainText('rond vert, lapin orange')
 })
 
 for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) {
@@ -139,3 +144,13 @@ test('par défaut, chaque touche du jeu libre a le fond de SON repère', async (
   const fonds = await page.locator('.touche.blanche .gommette').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))
   expect(fonds).toEqual(PIANO_DE_LA_FAMILLE.map((t) => rgb(PALETTE[t.couleur].fond)))
 })
+
+for (const [quoi, midi, phrase] of [['tel quel', 67, 'j’entends Sol (rond vert).'], ['appris', 68.2, 'j’entends la touche Sol (rond vert) de votre clavier.']] as const) {
+  test(`au micro, clavier ${quoi} : la note entendue se dit avec son dessin, pas « vert » tout court (#144)`, async ({ page }) => {
+    await fauxMicro(page, [{ midi }])
+    if (quoi === 'appris') await page.addInitScript(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+    await page.goto('./#/morceaux/coucou')
+    await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    await expect(page.getByTestId('entendu')).toContainText(phrase, { timeout: 8000 })
+  })
+}

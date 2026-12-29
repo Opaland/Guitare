@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.34.0] — 2026-12-29 — Des jeux et des séances plus justes
+
+- L’écho : l’enfant écoute d’abord, et la suite reste plus courte s’il a calé.
+- Les morceaux sont rangés pour de bon du plus simple au plus difficile.
+- Séance finie : « C’est fait pour aujourd’hui » vient à l’écran.
+
 ## [0.33.0] — 2026-12-29 — Le micro et l’écran tiennent bon
 
 - L’écran reste allumé pendant la ronde des accords et pendant « Écouter ».

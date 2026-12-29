@@ -8,7 +8,7 @@ test('les quatre accords magiques, à l’enfant puis au parent, au clavier puis
   await page.getByRole('link', { name: /Accords magiques/ }).click()
   const chef = page.getByTestId('chef')
   await expect(chef).toContainText('Do majeur')
-  await expect(chef).toContainText('touche rouge')
+  await expect(chef).toContainText('la touche Do (rouge), celle du dessin')
 
   await page.getByRole('button', { name: 'Sol majeur, bleu' }).click()
   await expect(chef).toContainText('Sol majeur')

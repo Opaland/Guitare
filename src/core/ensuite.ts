@@ -54,7 +54,9 @@ function choisir(jour: string, etoiles: Readonly<Record<string, number>>, lignes
   const airs = AU_CLAVIER.filter((m) => su(m) && notesDe(m).length <= AIR_COURT)
   const connus = airs.length > 0 ? airs : AU_CLAVIER.slice(0, 1)
   const connu = connus[rangDuJour(jour) % connus.length]!
-  const neuf = AU_CLAVIER.find((m) => !su(m) && m !== connu)
+  const reste = AU_CLAVIER.filter((m) => !su(m) && m !== connu)
+  // Un morceau commencé se finit d'abord, même si un plus simple est venu se placer avant lui (#145).
+  const neuf = reste.find((m) => lignes[m.id]) ?? reste[0]
   return { jour, connu: connu.id, neuf: neuf ? { id: neuf.id, ligne: prochaineLigne(neuf)! } : null }
 }
 

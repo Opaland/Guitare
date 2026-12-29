@@ -23,7 +23,7 @@ const TUILES: Tuile[] = [
   { route: 'morceaux', titre: 'Jouer un morceau', sousTitre: 'En suivant les couleurs', dessin: 'morceaux', teinte: '#cdeadb' },
   { route: 'jouer', titre: 'Jouer librement', sousTitre: 'L’écran est un piano', dessin: 'libre', teinte: '#d4e2f4' },
   { route: 'oreille', titre: 'Jeux d’oreille', sousTitre: 'L’ours, l’écho, le tambour', dessin: 'oreille', teinte: '#e2dcf0' },
-  { route: 'accords', titre: 'Accords magiques', sousTitre: 'Pour accompagner les chansons', dessin: 'accords', teinte: '#f2d9b0' },
+  { route: 'accords', titre: 'Accords magiques', sousTitre: 'Quatre accords en boucle', dessin: 'accords', teinte: '#f2d9b0' },
 ]
 
 /** Pour le parent : on prépare les instruments. */

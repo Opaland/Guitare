@@ -55,6 +55,7 @@ suivant ; le reste est noté ici.
 | 42 | Dettes notées : un son manqué ne bloque plus le hors ligne (#124), la consigne des accords à l’écran (#125), la barre du bas d’un bord à l’autre et au-dessus du trait de l’iPhone (#126) ; revue : `docs/revues/lot-42.md` | livré |
 | 43 | L’accordeur d’une vraie guitare : quand une autre corde sonne, « tendez » sans condition passe de 1 285 à 3 cas sur 7 560 sons de synthèse (#131), le progrès dit en mots (#132), ce que le micro entend (#133), six cordes pareilles sont celles d’un jouet (#134) ; revue : `docs/revues/lot-43.md` | livré |
 | 44 | Le micro, l’écran allumé et le hors-ligne : l’état « prête sans réseau » et la reprise d’une installation coupée (#148), l’écran allumé pendant la ronde et « Écouter » (#149), le micro muet annoncé (#150), les gestes du micro par navigateur (#151), le son en pause dès qu’on part (#152) ; revue : `docs/revues/lot-44.md` | livré |
+| 45 | Séances, morceaux et jeux d’oreille : l’écho se tait et s’adoucit (#142), « C’est fait » visible au retour de la dernière activité (#143), « le rond vert » (#144), l’ordre des morceaux calculé (#145), la tuile des accords (#146) ; revue : `docs/revues/lot-45.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -151,6 +152,16 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 45 : La règle d'effort des morceaux (#145) est un calcul, pas l'avis d'un
+  professeur de musique.
+- Lot 45 : Séances 7 et 8 avec une vraie guitare : « Il vous faut » dit « Le clavier »,
+  sans « ou l'écran ».
+- Lot 45 : « Pourquoi magiques ? » dit encore que ces accords accompagnent des centaines
+  de chansons, sans preuve dans l'application.
+- Lot 45 : L'écho : une tape pendant le modèle ne produit rien ; à observer avec un
+  enfant.
+- Lot 45 : L'air connu de la séance du jour peut se répéter une fois au passage à la
+  nouvelle version, l'ordre des morceaux ayant changé.
 - Lot 44 : la ronde garde l'écran allumé jusqu'à « Stop », sans limite de temps.
 - Lot 44 : si le téléphone efface un fichier de l'application, elle se dit « pas encore prête », mais ne se répare qu'à la version suivante.
 - Lot 44 : les libellés de Chrome sur Android, ouverts depuis l'icône de la barre d'adresse, sont à confirmer sur la tablette.
