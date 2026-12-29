@@ -143,8 +143,7 @@ const motsCoupes = (page: Page) =>
         const plage = document.createRange()
         plage.setStart(t, mot.index)
         plage.setEnd(t, mot.index + mot[0].length)
-        // Un mot qui commence juste après un retour à la ligne : WebKit rend aussi un rectangle vide au bout de la ligne d'avant.
-        const morceaux = [...plage.getClientRects()].filter((r) => r.width > 0.5)
+        const morceaux = [...plage.getClientRects()]
         if (new Set(morceaux.map((r) => Math.round(r.top))).size > 1) fautes.push(`${mot[0]} (${morceaux.map((r) => Math.round(r.width)).join(' + ')} px)`)
       }
     }
@@ -161,6 +160,8 @@ for (const reperes of ['piano', 'gommettes'] as const) {
       await page.goto('./#/parents')
       await seance(page).waitFor()
       await agrandir(page, 200)
+      // La police large d'un poste sans police arrondie (celle de la CI) : « gommettes » et « instruments » n'y tenaient pas.
+      await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans', sans-serif !important; }" })
       const verifier = async (ou: string) => {
         expect.soft(await motsCoupes(page), ou).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth), ou).toBeLessThanOrEqual(320)
