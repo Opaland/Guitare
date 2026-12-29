@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots } from '../../src/core/partition'
+import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, largeurRonde } from '../../src/core/partition'
 
 describe('la partition s’adapte à l’écran', () => {
   it('deux lignes sur un téléphone, davantage sur un écran haut', () => {
@@ -45,5 +45,38 @@ describe('taille des mots chantés (CI du lot 22)', () => {
     // C'est la paire la plus serrée qui décide pour toute la ligne.
     expect(tailleDesMots([10, 20, 20], [0, 60, 76])).toBe(7)
     expect(tailleDesMots([20], [0])).toBe(14)
+  })
+})
+
+describe('la géométrie des ronds', () => {
+  const n = (midi: number, temps = 1) => ({ midi, temps })
+
+  it('l’ours est la grosse corde de Mi, sous le midi 52', () => {
+    expect(estOurs(40)).toBe(true)
+    expect(estOurs(51)).toBe(true)
+    expect(estOurs(52)).toBe(false)
+    expect(estOurs(64)).toBe(false)
+  })
+
+  it('un rond s’allonge avec la durée et rétrécit pour une note courte ; l’ours est plus gros', () => {
+    expect(largeurRonde(60, 1)).toBe(56)
+    expect(largeurRonde(40, 1)).toBe(66)
+    expect(largeurRonde(60, 0.5)).toBeCloseTo(40.32)
+    expect(largeurRonde(60, 1.5)).toBeCloseTo(75.6)
+    expect(largeurRonde(60, 2)).toBeCloseTo(95.2)
+    expect(largeurRonde(60, 4)).toBeCloseTo(134.4)
+  })
+
+  it('une ligne trop longue est réduite pour tenir ; sinon elle grandit au plus jusqu’au grossissement', () => {
+    // Six ronds et cinq écarts : 6 × 56 + 5 × 12 = 396 px pour 288.
+    expect(echelleDeLigne(Array.from({ length: 6 }, () => n(60)))).toBeCloseTo(288 / 396)
+    expect(echelleDeLigne([n(60), n(62)])).toBe(1)
+    expect(echelleDeLigne([n(60), n(62)], 432, 1.5)).toBe(1.5)
+  })
+
+  it('le milieu de chaque note, écarts compris, pour placer les mots dessous', () => {
+    expect(ECART).toBe(12)
+    expect(centresDesNotes([n(60), n(60, 2)], 1)).toEqual([28, expect.closeTo(56 + 12 + 47.6)])
+    expect(centresDesNotes([n(60), n(60)], 0.5)).toEqual([14, 48])
   })
 })
