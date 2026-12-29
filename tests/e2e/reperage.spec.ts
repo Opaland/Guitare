@@ -27,6 +27,9 @@ test('l’accueil de l’enfant n’a plus de bouton de parent au milieu des jeu
   await page.goto('./')
   await expect(page.locator('.tuile')).toHaveCount(4)
   await expect(page.locator('.outil, .lien-parents')).toHaveCount(0)
+  // La séance, les quatre jeux et la barre : aucun autre lien.
+  const liens = await page.locator('main a').evaluateAll((l) => l.map((a) => a.getAttribute('href')))
+  expect(liens).toEqual(['#/parents', '#/morceaux', '#/jouer', '#/oreille', '#/accords', '#/', '#/instruments', '#/parents'])
 })
 
 test('« Instruments » mène à la guitare et au piano, et « Retour » y revient', async ({ page }) => {
@@ -44,7 +47,12 @@ test('en texte à 200 %, à 360 px, la barre garde ses trois mots entiers', asyn
   await page.goto('./')
   await page.addStyleTag({ content: 'html { font-size: 200% }' })
   for (const lien of await barre(page).getByRole('link').all()) {
-    expect(await lien.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+    const lignes = await lien.evaluate((e) => {
+      const r = document.createRange()
+      r.selectNodeContents(e)
+      return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size
+    })
+    expect(lignes, await lien.innerText()).toBe(1)
     await expect(lien).toBeInViewport({ ratio: 1 })
   }
 })
@@ -88,6 +96,7 @@ test('sur un grand écran, le bandeau et son liseré vont d’un bord à l’aut
     expect(await couleur(page, png, x, Math.floor(b.y + b.height) - 3), `bois à ${x}`).toEqual([0xf2, 0xd9, 0xb0])
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  expect(await couleur(page, png, 4, Math.floor(b.y + b.height) + 30), 'fond sous le bandeau').toEqual([0xee, 0xf4, 0xfb])
 })
 
 test('l’onglet choisi ne ressemble pas au bouton d’action', async ({ page }) => {
@@ -102,4 +111,62 @@ test('les icônes installées ont le fond de l’application', async ({ page, re
     const png = await (await request.get(`./icones/${nom}.png`)).body()
     expect(await couleur(page, png, 2, 100), nom).toEqual([0xee, 0xf4, 0xfb])
   }
+})
+
+test('dans « Instruments », le lien des dessins mène aux gommettes, et la guitare a sa teinte', async ({ page }) => {
+  await page.goto('./#/instruments')
+  await expect(page.locator('.lien-parents')).toHaveAttribute('href', '#/parents/gommettes')
+  await expect(page.locator('.outil').first()).toHaveCSS('background-color', 'rgb(242, 217, 176)')
+})
+
+test('le choix appuyé, sur les accords, est au bleu du manche', async ({ page }) => {
+  await page.goto('./#/accords')
+  await expect(page.locator('.onglet[aria-pressed="true"]').first()).toHaveCSS('background-color', 'rgb(47, 98, 148)')
+})
+
+test('sur une page courte, la barre est tout de même en bas de l’écran (revue du lot 39)', async ({ page }) => {
+  for (const [largeur, hauteur, route] of [[360, 640, 'instruments'], [768, 1024, ''], [1280, 800, 'instruments']] as const) {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await page.goto(`./#/${route}`)
+    const b = (await barre(page).boundingBox())!
+    expect(Math.abs(b.y + b.height - hauteur), `${largeur} × ${hauteur} #/${route}`).toBeLessThanOrEqual(1)
+  }
+})
+
+test('à 360 × 640, la barre ne recouvre aucun des quatre jeux (revue du lot 39)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./')
+  const haut = (await barre(page).boundingBox())!.y
+  for (const tuile of await page.locator('.tuile').all()) {
+    const t = (await tuile.boundingBox())!
+    expect(t.y + t.height).toBeLessThanOrEqual(haut)
+  }
+})
+
+test('la version ouverte se lit en entier au-dessus de la barre (revue du lot 39)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./')
+  await page.locator('.version-appli summary').click()
+  const dernier = page.locator('.version-appli li').last()
+  await expect.poll(async () => {
+    const l = (await dernier.boundingBox())!
+    return l.y + l.height - (await barre(page).boundingBox())!.y
+  }).toBeLessThanOrEqual(0)
+})
+
+test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du lot 39)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents')
+  await page.locator('h1').waitFor()
+  const caches: string[] = []
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab')
+    const sous = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement
+      const b = document.querySelector('.barre')!
+      return b.contains(e) || e.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1 ? '' : (e.textContent ?? e.tagName).slice(0, 30)
+    })
+    if (sous) caches.push(sous)
+  }
+  expect(caches).toEqual([])
 })
