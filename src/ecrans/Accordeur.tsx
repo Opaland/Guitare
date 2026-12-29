@@ -9,10 +9,10 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { VOLUME_AUDIBLE } from '../core/essai'
-import { CORDES, CORDES_NEUVES, gesteAvecProgres, gesteDansLeDoute, jugerEcoute, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
+import { CORDES, CORDES_NEUVES, gesteAvecProgres, gesteDansLeDoute, jugerEcoute, parleDeLaCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
-import { Pincements, SILENCE } from '../core/pincements'
+import { Extinction, malgreLExtinction, Pincements, SILENCE, type Tenu } from '../core/pincements'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
 import { lien, useIci } from '../route'
 
@@ -39,9 +39,11 @@ const CLASSE: Record<Verdict['etat'], string> = {
 }
 
 /** Ce que le micro entend en ce moment : sans ce mot, un vieux « Tendez » passe pour une nouvelle mesure (#133). */
-type Oreille = 'note' | 'bruit' | 'silence'
+type Oreille = 'note' | 'bruit' | 'silence' | 'sourd'
 function direOreille(oreille: Oreille, mesure: boolean): string {
   if (oreille === 'note') return 'J’entends une note'
+  // L'application joue la note juste, micro sourd : ce n'est pas le moment de repincer.
+  if (oreille === 'sourd') return 'Écoutez : le micro attend'
   if (oreille === 'bruit') return 'Un son, mais pas de note : repincez'
   return mesure ? 'Dernière mesure : repincez' : 'J’écoute'
 }
@@ -103,11 +105,16 @@ export function Accordeur() {
   const [bruit, setBruit] = useState(false)
   useSilenceEnPartant()
 
-  const verdict = useMemo(() => {
+  // Le verdict établi par ce pincement : un doute qui naît pendant que la corde s'éteint ne le remplace pas.
+  const extinction = useRef(new Extinction())
+  const [tenu, setTenu] = useState<Tenu | null>(null)
+
+  const brut = useMemo(() => {
     if (ecoute.hz === null || aRepincer) return null
     const designee = designees.get(corde.numero)
     return jugerEcoute(ecoute.hz, ecoute.indices, corde, la, designee === undefined ? accordees : new Set([...accordees, designee]))
   }, [ecoute.hz, ecoute.indices, corde, la, accordees, designees, aRepincer])
+  const verdict = malgreLExtinction(brut, tenu)
 
   useEffect(() => {
     if (ecoute.hz !== null) {
@@ -120,15 +127,18 @@ export function Accordeur() {
 
   // Avant de peindre : le geste et le progrès arrivent ensemble, le lecteur d'écran ne lit qu'une phrase.
   useLayoutEffect(() => {
-    const sur = verdict && verdict.etat !== 'melange' && verdict.etat !== 'autre-corde' && !verdict.entendue
-    pincements.current.entendre(sur ? verdict.cents : null, ecoute.volume, performance.now())
+    const maintenant = performance.now()
+    extinction.current.entendre(brut, ecoute.niveau, maintenant)
+    setTenu(extinction.current.tenu)
+    // Le niveau, pas le volume de la note : lui tombe à zéro quand le détecteur hésite, et tout semblerait remonter.
+    pincements.current.entendre(pincements.current.lire(brut), ecoute.niveau, maintenant)
     setAvant(pincements.current.avant)
     setDebut(pincements.current.actuel)
-  }, [verdict, ecoute.volume, ecoute.trame])
+  }, [brut, ecoute.niveau, ecoute.trame])
 
   useEffect(() => {
     const maintenant = performance.now()
-    if (ecoute.hz !== null || ecoute.sourd || ecoute.etat !== 'ecoute') {
+    if (ecoute.hz !== null || ecoute.etat !== 'ecoute') {
       bruitDepuis.current = null
       calmeDepuisLeBruit.current = null
       setBruit(false)
@@ -142,7 +152,7 @@ export function Accordeur() {
       bruitDepuis.current = null
       setBruit(false)
     }
-  }, [ecoute.hz, ecoute.sourd, ecoute.etat, ecoute.niveau, ecoute.trame])
+  }, [ecoute.hz, ecoute.etat, ecoute.niveau, ecoute.trame])
 
   useEffect(() => {
     if (!verdict) {
@@ -153,7 +163,7 @@ export function Accordeur() {
       return
     }
     setDernier(verdict)
-    if (verdict.etat === 'melange') {
+    if (brut?.etat === 'melange') {
       // Plusieurs cordes à la fois : on ne conclut rien, ni en bien ni en mal (#131).
       justeDepuis.current = null
       fauxDepuis.current = null
@@ -187,12 +197,15 @@ export function Accordeur() {
     justeDepuis.current = null
     // Une corde cochée qui redevient fausse est décochée (revue du lot 1) ;
     // dès qu'on entend peut-être une autre corde, on ne conclut rien sur celle-ci.
-    if (verdict.entendue || verdict.etat === 'autre-corde') return
+    if (!parleDeLaCorde(verdict, corde, accordees)) {
+      fauxDepuis.current = null
+      return
+    }
     fauxDepuis.current ??= maintenant
     if (maintenant - fauxDepuis.current >= TENUE && accordees.has(corde.numero)) {
       setAccordees(new Set([...accordees].filter((n) => n !== corde.numero)))
     }
-  }, [verdict, corde, accordees, loin, designees])
+  }, [verdict, brut, corde, accordees, loin, designees])
 
   // « Stop ! » se sent aussi : on regarde la mécanique en tournant, pas l'écran (revue globale, G1).
   // Une seule salve à l'entrée dans le danger : le micro qui hésite entre la note et son octave
@@ -224,9 +237,10 @@ export function Accordeur() {
     const muet = silenceDepuis.current !== null && performance.now() - silenceDepuis.current >= SILENCE
     setARepincer((depuis !== null || c === doute) && !muet)
     setDernier(null)
-    pincements.current.oublier()
-    setAvant(null)
-    setDebut(null)
+    // On change de corde : rien à comparer, rien d'établi.
+    pincements.current = new Pincements()
+    extinction.current = new Extinction()
+    setTenu(null)
     justeDepuis.current = null
     fauxDepuis.current = null
     loinDepuis.current = null
@@ -235,20 +249,24 @@ export function Accordeur() {
   const suivante = doute ?? CORDES.find((c) => !accordees.has(c.numero) && c.numero !== corde.numero)
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
-  const oreille: Oreille = verdict ? 'note' : bruit ? 'bruit' : 'silence'
+  const oreille: Oreille = ecoute.sourd ? 'sourd' : verdict ? 'note' : bruit ? 'bruit' : 'silence'
 
-  // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104) ; entre « grave » et « aigu », rien ne bouge.
+  // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104). Un nouveau pincement aussi : la phrase
+  // du progrès est plus longue, et c'est sa fin qui dit d'arrêter. Entre « grave » et « aigu » d'un même son, rien ne bouge.
   const carteVerdict = useRef<HTMLElement>(null)
   const etatAffiche = affiche?.etat
   const etatDAvant = useRef(etatAffiche)
+  const debutDAvant = useRef(debut)
   useEffect(() => {
-    if (etatAffiche && (etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) {
+    const repince = debut !== debutDAvant.current
+    debutDAvant.current = debut
+    if (etatAffiche && (repince || etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) {
       // Le geste, puis le titre : s'ils ne tiennent pas ensemble, c'est le titre qui reste. Déjà à l'écran, rien ne bouge.
       montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-geste') ?? null)
       montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre') ?? null)
     }
     etatDAvant.current = etatAffiche
-  }, [etatAffiche])
+  }, [etatAffiche, debut])
 
   const direJouet = (oui: boolean) => {
     setPasGarde(!ecrireGuitareJouet(oui))
@@ -446,8 +464,8 @@ export function Accordeur() {
               seule mécanique.
             </li>
             <li>
-              <strong>Dans quel sens ?</strong> Tournez un quart de tour et pincez. Si l'aiguille s'éloigne du vert, ou si le nombre de
-              demi-tons augmente, tournez dans l'autre sens.
+              <strong>Dans quel sens ?</strong> Tournez un quart de tour et pincez. Si l'aiguille s'éloigne du vert, ou si l'écran dit que
+              vous vous éloignez de la note, tournez dans l'autre sens.
             </li>
             <li>
               <strong>Rien ne bouge ?</strong> D'un pincement à l'autre, l'écran dit si ça monte ou si ça descend. S'il ne dit rien après un

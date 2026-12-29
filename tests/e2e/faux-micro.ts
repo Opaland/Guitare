@@ -11,6 +11,12 @@ export interface NoteJouee {
   duree?: number
   /** Vrai pour un souffle sans note (une chaise, la télévision) : `midi` ne compte pas. */
   souffle?: boolean
+  /** Hauteur (MIDI) où la note a glissé à la fin de sa durée ; absente = elle ne bouge pas. */
+  glisseVers?: number
+  /** Volume, relatif à une note ordinaire ; 1 par défaut. */
+  volume?: number
+  /** Durée d'extinction en secondes, comme une corde pincée ; absente = son tenu. */
+  extinction?: number
 }
 
 /**
@@ -20,7 +26,7 @@ export interface NoteJouee {
  * avant que le micro ne réponde (une valeur par appel si c'est une liste).
  */
 export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number | number[] = 0): Promise<void> {
-  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null, souffle: n.souffle ?? false }))
+  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null, souffle: n.souffle ?? false, hzFin: frequence(n.glisseVers ?? n.midi), volume: n.volume ?? 1, extinction: n.extinction ?? null }))
   await page.addInitScript(({ partitionJouee, attente }) => {
     const fabriquer = async () => {
       // Un vrai micro met du temps à répondre (le parent lit la demande d'autorisation).
@@ -37,9 +43,10 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
         const debut = contexte.currentTime + 0.1 + note.debut
         const enveloppe = contexte.createGain()
         enveloppe.gain.setValueAtTime(0, debut)
-        enveloppe.gain.linearRampToValueAtTime(0.5, debut + 0.02)
-        if (note.duree !== null) {
-          enveloppe.gain.setValueAtTime(0.5, debut + note.duree - 0.05)
+        enveloppe.gain.linearRampToValueAtTime(0.5 * note.volume, debut + 0.02)
+        if (note.extinction !== null) enveloppe.gain.setTargetAtTime(0, debut + 0.02, note.extinction)
+        else if (note.duree !== null) {
+          enveloppe.gain.setValueAtTime(0.5 * note.volume, debut + note.duree - 0.05)
           enveloppe.gain.linearRampToValueAtTime(0, debut + note.duree)
         }
         enveloppe.connect(sortie)
@@ -58,7 +65,8 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
         ;[1, 0.5, 0.3, 0.15].forEach((poids, k) => {
           const o = contexte.createOscillator()
           const g = contexte.createGain()
-          o.frequency.value = note.hz * (k + 1)
+          o.frequency.setValueAtTime(note.hz * (k + 1), debut)
+          if (note.duree !== null && note.hzFin !== note.hz) o.frequency.linearRampToValueAtTime(note.hzFin * (k + 1), debut + note.duree)
           g.gain.value = poids
           o.connect(g).connect(enveloppe)
           o.start(debut)

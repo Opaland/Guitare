@@ -211,4 +211,7 @@ test('six cordes de la même grosseur : c’est dit avant d’écouter, et un bo
   await expect(rappel).toBeVisible()
   const retour = jouet.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' })
   expect((await rappel.boundingBox())!.y).toBeLessThan((await retour.boundingBox())!.y)
+  // Revenu à l'accordeur, la carte du bas le dit encore.
+  await retour.click()
+  await expect(page.getByTestId('issue-jouet')).toContainText('Si les six sont de la même grosseur, c’est un jouet : il ne s’accorde pas.')
 })

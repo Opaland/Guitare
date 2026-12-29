@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cordeLaPlusProche, CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
+import { cordeLaPlusProche, CORDES, CORDES_NEUVES, gesteDansLeDoute, jugerCorde, jugerEcoute, parleDeLaCorde, positionAiguille, SEUIL_DANGER } from '../../src/core/guitare'
 import { frequence, nom } from '../../src/core/notes'
 
 const corde = (n: number) => CORDES.find((c) => c.numero === n)!
@@ -176,12 +176,28 @@ describe('verdict sur une corde', () => {
     expect(v.entendue?.numero).toBe(5)
     expect(v.geste).toContain('corde 5')
     expect(v.geste).toContain('corde 3')
-    expect(v.geste).toMatch(/environ 10 demi-tons trop bas : tendez d.un quart de tour, doucement ; si ce chiffre ne baisse pas, arrêtez/)
+    expect(v.geste).toMatch(/environ 10 demi-tons trop bas : tendez d.un quart de tour, doucement, et repincez : l'écran dit si ça monte\. S'il ne le dit pas, arrêtez/)
   })
 
   it('une corde neuve très détendue reste « trop grave », pas « autre corde »', () => {
     // Une tierce sous le La : entre deux cordes, on continue de tendre.
     expect(jugerCorde(frequence(42), corde(5)).etat).toBe('trop-grave')
+  })
+
+  it('décocher une corde tombée très bas : seulement si les cinq autres sont justes et que ce n’est la note d’aucune', () => {
+    const autres = new Set([6, 5, 4, 3, 2])
+    const la = (midi: number) => jugerCorde(frequence(midi), corde(1))
+    // −1040 et −620 : aucune des cinq, toutes justes, ne sonne là.
+    for (const midi of [53.6, 57.8]) {
+      expect(parleDeLaCorde(la(midi), corde(1), autres), String(midi)).toBe(true)
+      expect(parleDeLaCorde(la(midi), corde(1), new Set([1, 6, 5, 4, 3])), String(midi)).toBe(false)
+    }
+    // Pile la note de la 3 : c'est peut-être elle.
+    expect(parleDeLaCorde(la(55), corde(1), autres)).toBe(false)
+    // Près de sa note, c'est elle ; à deux sons, on ne sait pas.
+    expect(parleDeLaCorde(la(63.6), corde(1), new Set())).toBe(true)
+    const deux = jugerEcoute(frequence(63.6), Array(3).fill({ hz: frequence(63.6), horsNote: 0.4, commune: false }), corde(1))
+    expect(parleDeLaCorde(deux, corde(1), autres)).toBe(false)
   })
 
   it('trouve la corde la plus proche d’une note', () => {
