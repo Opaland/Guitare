@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.31.0] — 2026-12-29 — Un coin des parents plus court
+
+- Coin des parents : la séance du jour d’abord, le reste s’ouvre d’un geste.
+- Matériel manquant ? « Les huit séances », juste dessous, en propose une autre.
+- En très gros texte, les titres des séances ne sont plus coupés.
+
 ## [0.30.2] — 2026-12-29 — « Retour » ramène d’où l’on vient
 
 - « Retour » ramène d’où l’on vient : au morceau, à la séance ou à l’essai.

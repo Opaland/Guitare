@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './banc'
+import { deplier, expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
 
@@ -13,6 +13,7 @@ test('essai en famille : six cordes mesurées sans rien tendre, micro rendu, com
   const cordes = [36, 45, 50, 55, 59, 64]
   await fauxMicro(page, cordes.map((midi, i) => ({ midi, debut: 0.4 + i * 2.4, duree: i === 1 ? 0.35 : 1.7 })))
   await page.goto('./#/parents')
+  await deplier(page, 'essai')
   await page.getByRole('link', { name: 'Faire l\'essai' }).click()
   await expect(page.getByText('Ne tournez aucune mécanique.')).toBeVisible()
   await page.getByRole('button', { name: 'Mesurer les cordes' }).click()

@@ -1,4 +1,4 @@
-import { expect, test, vraieGuitare } from './banc'
+import { deplier, expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
 
@@ -177,6 +177,7 @@ test('guitare-jouet : un ancien lien vers les gommettes de la guitare ouvre quan
 
 test('déclarer la guitare-jouet pendant une séance : la flèche ramène à la séance', async ({ page }) => {
   await page.goto('./#/parents')
+  await deplier(page, 'seances')
   await page.getByRole('button', { name: /^Ouvrir la séance 5/ }).click()
   await page.getByTestId('seance-du-jour').getByRole('link', { name: 'Accorder la guitare' }).click()
   await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
