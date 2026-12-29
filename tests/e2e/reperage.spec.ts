@@ -181,7 +181,9 @@ test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du
 test('un élément qui prend le focus sous la barre remonte, même si le navigateur ne défile pas (WebKit)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/parents')
-  await deplier(page, 'essai')
+  // Ouverte au clavier : après un toucher, WebKit ne tient plus le focus suivant pour un focus de clavier.
+  await page.locator('summary', { has: page.locator('#t-essai') }).focus()
+  await page.keyboard.press('Enter')
   const cible = page.getByRole('link', { name: 'Faire l\'essai' })
   await cible.waitFor()
   // Une touche d'abord : le focus qui suit est un focus de clavier.
