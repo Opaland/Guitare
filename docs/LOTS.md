@@ -50,7 +50,8 @@ suivant ; le reste est noté ici.
 | 37 | Refonte graphique, première étape : audit et deux maquettes (`docs/design/`), étude d’une clé d’API (`docs/ETUDE_CLE_API.md`) ; rien de visible ne change ; revue : `docs/revues/lot-37.md`. Direction A choisie par Cédric | livré |
 | 38 | Refonte, le style de la direction A : couleurs du jouet, bandeau des pages, titres des morceaux entiers en gros texte ; revue : `docs/revues/lot-38.md` | livré |
 | 39 | Refonte : barre du bas, page « Instruments » (#118) et restes de la revue du lot 38 (#119) ; revue : `docs/revues/lot-39.md` | livré |
-| 40 | Ramener d’où l’on vient (#120), puis le coin des parents de la direction A : moins de texte | à faire |
+| 40 | « Retour » ramène d’où l’on vient, « Revenir à la séance » seulement pendant une séance, l’annonce aussi dans « Instruments » (#120) ; revue : `docs/revues/lot-40.md` | livré |
+| 41 | Le coin des parents de la direction A : moins de texte | à faire |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -147,6 +148,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Revue du lot 40 : trois liens du piano (bilan, touche fausse) disent d'où l'on vient sans qu'un test le tienne.
 - 0.26.0 : le coin des parents tient tout juste en quatre écrans sur iPhone (`replis.spec.ts`, WebKit) ; une entrée de journal longue le fait déborder. Plier une carte de plus donnerait de la marge.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
 - De #109, écarté : Do et Sol gardent le même rond, ce sont les dessins du piano de la famille ; le coin des parents le dit.

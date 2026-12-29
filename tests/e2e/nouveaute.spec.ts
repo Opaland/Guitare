@@ -61,12 +61,12 @@ test('l’écran de l’enfant n’est pas interrompu : l’annonce attend le re
   await expect(bandeau(page)).toBeVisible()
 })
 
-test('l’annonce se voit aussi au coin des parents, gommettes de la guitare comprises, pas pendant l’essai', async ({ page }) => {
+test('l’annonce se voit aussi dans « Instruments » et au coin des parents, gommettes de la guitare comprises, pas pendant l’essai', async ({ page }) => {
   await page.goto('./')
   await prete(page)
   await publier(page)
   await expect(bandeau(page)).toBeVisible()
-  for (const route of ['parents', 'parents/gommettes', 'parents/gommettes-guitare']) {
+  for (const route of ['instruments', 'parents', 'parents/gommettes', 'parents/gommettes?de=morceaux', 'parents/gommettes-guitare']) {
     await page.evaluate((r) => (location.hash = `#/${r}`), route)
     await expect(bandeau(page), route).toBeVisible()
   }
@@ -108,7 +108,7 @@ test('la barre du bas ne recouvre pas « Recharger » (revue du lot 39)', async 
   await page.goto('./')
   await prete(page)
   await publier(page)
-  for (const route of ['', 'parents']) {
+  for (const route of ['', 'instruments', 'parents']) {
     await page.evaluate((r) => (location.hash = `#/${r}`), route)
     await expect(bandeau(page), route).toBeVisible()
     await page.evaluate(() => window.scrollTo(0, 0))

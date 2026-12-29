@@ -18,7 +18,7 @@ export function Instruments({ outils }: { outils: Tuile[] }) {
           </a>
         ))}
       </nav>
-      <a className="lien-parents" href={lien('parents/gommettes')}>
+      <a className="lien-parents" href={lien('parents/gommettes', 'instruments')}>
         {reperesCourants() === 'piano' ? 'Les dessins du piano' : 'Les gommettes'}
         <small>Ce que l’enfant retrouve à l’écran</small>
       </a>

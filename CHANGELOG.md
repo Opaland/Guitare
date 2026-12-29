@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.30.2] — 2026-12-29 — « Retour » ramène d’où l’on vient
+
+- « Retour » ramène d’où l’on vient : au morceau, à la séance ou à l’essai.
+- « Revenir à la séance » n’apparaît plus que pendant une séance.
+- « Il y a du nouveau » s’affiche aussi dans « Instruments ».
+
 ## [0.30.1] — 2026-12-29 — La barre ne cache plus rien sur iPhone
 
 - Sur iPhone, au clavier, l’élément choisi ne reste plus sous la barre.

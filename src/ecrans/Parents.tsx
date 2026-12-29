@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { JOURNAL } from '../composants/journal'
-import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai } from '../composants/Page'
+import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLEssai, venuDUneSeance } from '../composants/Page'
 import { useJour } from '../jour'
 import { Gommettes } from '../composants/Gommettes'
 import { RienGarde } from '../composants/RienGarde'
@@ -15,7 +15,7 @@ import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
-import { lien } from '../route'
+import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
 const CONCERT = 8
@@ -145,7 +145,7 @@ function Seances() {
         </p>
         {montree.accorder && (
           <div className="boutons">
-            <a className="bouton secondaire" href={lien('guitare')} onClick={() => partirEnSeance()}>
+            <a className="bouton secondaire" href={lien('guitare', 'parents')} onClick={() => partirEnSeance()}>
               Accorder la guitare{montree.numero === 7 ? ', si vous la prenez' : ''}
             </a>
           </div>
@@ -157,7 +157,7 @@ function Seances() {
             <li key={e.texte}>
               <span>{insecable(direCouleurs(e.texte))}</span>
               {e.route && (
-                <a className="bouton secondaire" href={lien(e.route)} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : () => partirEnSeance(montree.numero === CONCERT && e.route === 'morceaux')}>
+                <a className="bouton secondaire" href={lien(e.route, 'parents')} onClick={e.route.startsWith('parents') ? () => montrer(e.route!.split('/')[1]!) : () => partirEnSeance(montree.numero === CONCERT && e.route === 'morceaux')}>
                   {e.bouton && insecable(e.bouton)}
                 </a>
               )}
@@ -278,10 +278,15 @@ export function Parents({ ancre }: { ancre?: string }) {
   const [, setTeinte] = useState(0)
   // Lu avant que la page n'oublie d'où l'on vient.
   const [depuisLEssai] = useState(venuDeLEssai)
+  const [depuisLaSeance] = useState(venuDUneSeance)
+  const origine = useOrigine()
+  const adresse = useAdresse()
+  // Venu d'un autre écran pour les repères : on y retourne ensuite, l'essai ou la séance continue, même après un rechargement.
+  const enPassant = Boolean(ancre?.startsWith('gommettes')) && origine !== '' && origine !== 'parents'
   useEffect(() => {
-    // Venu de l'essai pour les couleurs : le chemin du retour survit à un rechargement.
-    if (!(depuisLEssai && ancre?.startsWith('gommettes'))) finDeSeance()
-  }, [depuisLEssai, ancre])
+    // Page quittée : après un rechargement, elle l'apprend avant l'application, et finirait la séance où l'on retourne.
+    if (!enPassant && adresse.startsWith('parents')) finDeSeance()
+  }, [enPassant, adresse])
   useEffect(() => {
     if (ancre) montrer(ancre)
   }, [ancre])
@@ -290,7 +295,7 @@ export function Parents({ ancre }: { ancre?: string }) {
       <RienGarde />
       <Seances key={generation} />
       {/* Les phrases des séances, au-dessus, suivent tout de suite les couleurs choisies. */}
-      <Gommettes retour={ancre?.startsWith('gommettes') ? (depuisLEssai ? 'essai' : 'seance') : null} onChange={() => setTeinte((t) => t + 1)} />
+      <Gommettes retour={enPassant && depuisLEssai ? 'essai' : (enPassant && depuisLaSeance) || (origine === 'parents' && ancre) ? 'seance' : null} vers={enPassant ? origine : undefined} onChange={() => setTeinte((t) => t + 1)} />
       <section className="carte" aria-labelledby="t-essai">
         <h2 id="t-essai">L'essai en famille</h2>
         <p>

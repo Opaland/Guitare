@@ -19,7 +19,7 @@ import { Suivi } from '../core/suivi'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
-import { lien } from '../route'
+import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
 
 /** Largeur de chaque mot à 14 px, dans la police de ce téléphone. */
@@ -32,6 +32,7 @@ function mesurerLesMots(mots: readonly string[]): number[] {
 
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
+  const ici = useIci()
   const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!], paroles: entier.paroles && [entier.paroles[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
@@ -254,7 +255,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </button>
             {/* « À l'étoile, on s'arrête là », dit la séance : l'écran ne propose pas un autre morceau (revue du lot 20, Samia). */}
             {!ligne && venuDuConcert() ? (
-              <a className="bouton grand secondaire" href={lien('morceaux')} aria-label="Un autre morceau">
+              <a className="bouton grand secondaire" href={lien('morceaux', 'parents')} aria-label="Un autre morceau">
                 Un autre
                 {/* Les cartes de la liste : l'enfant ne lit pas. */}
                 <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -329,11 +330,11 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             <p className="carte aide-bloque" ref={montrer} role="status">
               {morceau.instrument === 'guitare' ? (
                 <span data-testid="vers-accordeur">
-                  Rien n'avance{'\u00a0'}? <a href={lien('guitare')}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
+                  Rien n'avance{'\u00a0'}? <a href={lien('guitare', ici)}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
                 </span>
               ) : (
                 <span data-testid="vers-controle">
-                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle')}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
+                  Rien n'avance{'\u00a0'}? <a href={lien('piano/controle', ici)}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
                 </span>
               )}
             </p>
@@ -359,13 +360,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">
             Votre clavier a été appris tel qu'il est : au micro, je reconnais ses touches. « Écouter » joue les notes justes, qui ne sonnent pas
-            tout à fait comme lui. <a href={lien('piano/controle')}>Refaire le contrôle</a>
+            tout à fait comme lui. <a href={lien('piano/controle', ici)}>Refaire le contrôle</a>
           </p>
         )}
         <div className="boutons">
           {guitareJouet ? (
             <p className="discret" data-testid="guitare-jouet">
-              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare')}>C'est une vraie guitare ?</a>
+              Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare', ici)}>C'est une vraie guitare ?</a>
             </p>
           ) : auMicro ? (
             <button className="bouton secondaire" onClick={ecoute.arreter}>

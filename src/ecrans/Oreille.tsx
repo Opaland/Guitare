@@ -5,7 +5,7 @@ import { Page } from '../composants/Page'
 import { couleur, nom } from '../core/notes'
 import { apresReponse, DEBUT, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
 import { lireLa } from '../core/reglages'
-import { lien } from '../route'
+import { lien, useOrigine } from '../route'
 import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
 import { Tambour } from './Tambour'
 
@@ -200,16 +200,17 @@ function Echo() {
 }
 
 export function Oreille({ jeu }: { jeu: 'voix' | 'echo' | 'tambour' }) {
+  const origine = useOrigine()
   return (
     <Page titre="Jeux d'oreille">
       <nav className="onglets trois" aria-label="Trois jeux">
-        <a className="onglet" href={lien('oreille')} aria-current={jeu === 'voix' ? 'page' : undefined}>
+        <a className="onglet" href={lien('oreille', origine)} aria-current={jeu === 'voix' ? 'page' : undefined}>
           <span aria-hidden="true">🐻 🐦</span> L'ours et l'oiseau
         </a>
-        <a className="onglet" href={lien('oreille/echo')} aria-current={jeu === 'echo' ? 'page' : undefined}>
+        <a className="onglet" href={lien('oreille/echo', origine)} aria-current={jeu === 'echo' ? 'page' : undefined}>
           <span aria-hidden="true">👂 👇</span> L'écho
         </a>
-        <a className="onglet" href={lien('oreille/tambour')} aria-current={jeu === 'tambour' ? 'page' : undefined}>
+        <a className="onglet" href={lien('oreille/tambour', origine)} aria-current={jeu === 'tambour' ? 'page' : undefined}>
           <span aria-hidden="true">🥁</span> Le tambour
         </a>
       </nav>

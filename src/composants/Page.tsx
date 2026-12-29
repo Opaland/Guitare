@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
-import { lien } from '../route'
+import { lien, useOrigine } from '../route'
 import { Barre, type Ici } from './Barre'
 
 interface Props {
   titre: string
   /** Faux sur la page de la séance elle-même : pas de lien vers la page où l'on est. */
   retourSeance?: boolean
+  /** Où mène « Retour », sauf si le lien suivi a dit d'où l'on vient. */
   retour?: string
   /** La barre du bas, sur les grands lieux seulement. */
   barre?: Ici
@@ -80,10 +81,11 @@ export const venuDUneSeance = (): boolean => venuDe('1') || venuDe('concert')
 export const venuDuConcert = (): boolean => venuDe('concert')
 
 export function Page({ titre, retour = '', retourSeance = true, barre, children }: Props) {
+  const origine = useOrigine()
   return (
     <main className="page">
       <header className="entete">
-        <a className="retour" href={lien(retour)} aria-label="Retour">
+        <a className="retour" href={lien(origine || retour)} aria-label="Retour">
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
