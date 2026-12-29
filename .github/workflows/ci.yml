@@ -23,7 +23,8 @@ concurrency:
 jobs:
   porte:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 34 minutes mesurées au lot 47.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,7 +67,8 @@ jobs:
   # pas le déploiement, qui suit la porte.
   webkit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 27 minutes mesurées au lot 47.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

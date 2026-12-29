@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ajouterEtoile, lireEtoiles } from '../../src/core/progres'
 import { ecrireClavier, ecrireGuitareJouet, ecrireLa, lireClavier, lireCouleurs, lireGuitareJouet, lireLa } from '../../src/core/reglages'
 import { effacerSeances, finirPourAujourdhui, lireDerniere, lireSeancesFaites } from '../../src/core/seances'
-import { appareilGarde, STOCKAGE } from '../../src/core/stockage'
+import { ecritureRefusee, etatDeLAppareil, STOCKAGE, suivreLeStockage } from '../../src/core/stockage'
 
 const HZ = [277.2, 307.6, 343.2, 370, 420.1, 468.9, 520.3]
 
@@ -25,7 +25,7 @@ function faux(pleine = false) {
 }
 
 afterEach(() => {
-  for (const c of ['doremi.la', 'doremi.clavier', 'doremi.guitare', 'doremi.etoiles']) {
+  for (const c of ['doremi.la', 'doremi.clavier', 'doremi.guitare', 'doremi.etoiles', 'doremi.seances', 'doremi.seance-du-jour']) {
     try { STOCKAGE.removeItem(c) } catch { /* stockage interdit dans ce test */ }
   }
   delete (globalThis as { localStorage?: unknown }).localStorage
@@ -46,12 +46,12 @@ describe('le stockage de l’appareil', () => {
 
   it('dit d’avance si l’appareil garde, sans rien laisser derrière (lot 19)', () => {
     poser({ get() { throw new Error('SecurityError') } })
-    expect(appareilGarde()).toBe(false)
+    expect(etatDeLAppareil()).toBe('refuse')
     poser({ value: faux(true) })
-    expect(appareilGarde()).toBe(false)
+    expect(etatDeLAppareil()).toBe('refuse')
     const s = faux()
     poser({ value: s })
-    expect(appareilGarde()).toBe(true)
+    expect(etatDeLAppareil()).toBe('garde')
     expect(s.m.size).toBe(0)
   })
 
@@ -98,5 +98,118 @@ describe('le stockage de l’appareil', () => {
     expect(s.m.get('doremi.la')).toBe('432.0')
     expect(ecrireLa(440)).toBe(true)
     expect(lireLa()).toBe(440)
+  })
+
+  it('presque plein, une sonde d’un caractère passerait : l’alerte vient avant de perdre une étoile (#153)', () => {
+    const s = faux()
+    const ecrire = s.setItem.bind(s)
+    s.setItem = (c, v) => {
+      if (c.length + v.length > 16) throw new Error('QuotaExceededError')
+      ecrire(c, v)
+    }
+    poser({ value: s })
+    expect(etatDeLAppareil()).toBe('presque-plein')
+  })
+
+  it('une séance refusée se sait ; la place revenue, elle s’écrit avec la première écriture qui passe (#153)', async () => {
+    const s = faux(true)
+    poser({ value: s })
+    let prevenu = 0
+    const quitter = suivreLeStockage(() => prevenu++)
+    finirPourAujourdhui(1, '2026-12-29')
+    expect(ecritureRefusee()).toBe(true)
+    // Une seule fois pour les deux écritures, et jamais pendant : React dessine peut-être.
+    expect(prevenu).toBe(0)
+    await Promise.resolve()
+    expect(prevenu).toBe(1)
+    s.pleine = false
+    ajouterEtoile('coucou')
+    expect(ecritureRefusee()).toBe(false)
+    expect(s.m.get('doremi.seances')).toBe('[1]')
+    expect(s.m.get('doremi.seance-du-jour')).toContain('2026-12-29')
+    await Promise.resolve()
+    expect(prevenu).toBe(2)
+    quitter()
+  })
+
+  it('tant qu’une étoile n’est pas écrite, l’appareil ne « garde » pas, même si la sonde passe (#153)', () => {
+    const s = faux()
+    const ecrire = s.setItem.bind(s)
+    s.setItem = (c, v) => {
+      if (c === 'doremi.etoiles') throw new Error('QuotaExceededError')
+      ecrire(c, v)
+    }
+    poser({ value: s })
+    ajouterEtoile('coucou')
+    expect(etatDeLAppareil()).toBe('refuse')
+    s.setItem = ecrire
+    expect(etatDeLAppareil()).toBe('garde')
+    expect(s.m.get('doremi.etoiles')).toBe('{"coucou":1}')
+  })
+
+  it('trop peu de place pour la sonde, assez pour l’étoile : ce qui attendait s’écrit, et rien ne dit « refuse » (#153)', () => {
+    const s = faux(true)
+    poser({ value: s })
+    ajouterEtoile('coucou')
+    expect(etatDeLAppareil()).toBe('refuse')
+    const ecrire = (c: string, v: string) => void s.m.set(c, v)
+    s.setItem = (c, v) => {
+      if (c.length + v.length > 60) throw new Error('QuotaExceededError')
+      ecrire(c, v)
+    }
+    expect(etatDeLAppareil()).toBe('presque-plein')
+    expect(s.m.get('doremi.etoiles')).toBe('{"coucou":1}')
+  })
+
+  describe('deux onglets : ce qui attend n’écrase pas ce que l’autre a fait depuis (#153)', () => {
+    /** Cet onglet a une étoile refusée ; l'appareil en contenait déjà une autre. */
+    function etoileRefusee() {
+      const s = faux()
+      s.m.set('doremi.etoiles', '{"mi-re-do":1}')
+      poser({ value: s })
+      s.pleine = true
+      ajouterEtoile('coucou')
+      expect(lireEtoiles()).toEqual({ 'mi-re-do': 1, coucou: 1 })
+      s.pleine = false
+      return s
+    }
+    const DE_L_AUTRE = '{"coucou":3,"frere-jacques":2}'
+
+    it('l’autre a gagné des étoiles : elles restent, la refusée est abandonnée, et l’écran ne la montre plus', async () => {
+      const s = etoileRefusee()
+      s.m.set('doremi.etoiles', DE_L_AUTRE)
+      let prevenu = 0
+      const quitter = suivreLeStockage(() => prevenu++)
+      expect(etatDeLAppareil()).toBe('garde')
+      expect(s.m.get('doremi.etoiles')).toBe(DE_L_AUTRE)
+      expect(lireEtoiles()).toEqual({ coucou: 3, 'frere-jacques': 2 })
+      await Promise.resolve()
+      expect(prevenu).toBe(1)
+      quitter()
+    })
+
+    it('l’autre a tout remis à zéro : les étoiles ne reviennent pas', () => {
+      const s = etoileRefusee()
+      s.m.delete('doremi.etoiles')
+      expect(etatDeLAppareil()).toBe('garde')
+      expect(s.m.has('doremi.etoiles')).toBe(false)
+      expect(lireEtoiles()).toEqual({})
+    })
+
+    it('une étoile de plus ici s’ajoute à celles de l’autre, pas à l’ancien compte', () => {
+      const s = etoileRefusee()
+      s.m.set('doremi.etoiles', DE_L_AUTRE)
+      expect(ajouterEtoile('coucou')).toBe(4)
+      expect(JSON.parse(s.m.get('doremi.etoiles')!)).toEqual({ coucou: 4, 'frere-jacques': 2 })
+    })
+
+    it('personne n’y a touché : deux étoiles refusées de suite s’écrivent quand la place revient', () => {
+      const s = etoileRefusee()
+      s.pleine = true
+      ajouterEtoile('coucou')
+      s.pleine = false
+      expect(etatDeLAppareil()).toBe('garde')
+      expect(JSON.parse(s.m.get('doremi.etoiles')!)).toEqual({ 'mi-re-do': 1, coucou: 2 })
+    })
   })
 })

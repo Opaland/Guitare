@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, largeurRonde } from '../../src/core/partition'
+import { MORCEAUX } from '../../src/core/morceaux'
+import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, hauteurRonde, largeurRonde, MONTEE_MAXIMALE, monteesDeLaLigne, PAS_DE_MONTEE, placerLaLigne } from '../../src/core/partition'
 
 describe('la partition s’adapte à l’écran', () => {
   it('deux lignes sur un téléphone, davantage sur un écran haut', () => {
@@ -78,5 +79,42 @@ describe('la géométrie des ronds', () => {
     expect(ECART).toBe(12)
     expect(centresDesNotes([n(60), n(60, 2)], 1)).toEqual([28, expect.closeTo(56 + 12 + 47.6)])
     expect(centresDesNotes([n(60), n(60)], 0.5)).toEqual([14, 48])
+  })
+})
+
+describe('en gris, la hauteur du rond dit la note (#147)', () => {
+  const n = (midi: number, temps = 1) => ({ midi, temps })
+
+  it('chaque touche blanche monte d’autant ; la plus grave de la ligne ne monte pas', () => {
+    expect(monteesDeLaLigne([n(60), n(60), n(67), n(67)])).toEqual([0, 0, 4 * PAS_DE_MONTEE, 4 * PAS_DE_MONTEE])
+    expect(monteesDeLaLigne([n(64), n(62), n(60)])).toEqual([2 * PAS_DE_MONTEE, PAS_DE_MONTEE, 0])
+    // D'une octave à l'autre aussi : le Sol grave de « ding, daing, dong » est sous le Do.
+    expect(monteesDeLaLigne([n(60), n(55)])).toEqual([3 * PAS_DE_MONTEE, 0])
+    expect(monteesDeLaLigne([n(67)])).toEqual([0])
+  })
+
+  it('d’un Mi à l’autre de la guitare, la montée est bornée', () => {
+    expect(monteesDeLaLigne([n(40), n(64)])).toEqual([0, MONTEE_MAXIMALE])
+  })
+
+  it('dans tous les morceaux, deux notes différentes d’une ligne ne sont jamais à la même hauteur, et l’aiguë est plus haut', () => {
+    for (const m of MORCEAUX) for (const ligne of m.lignes) {
+      const montees = monteesDeLaLigne(ligne)
+      ligne.forEach((a, i) => ligne.forEach((b, j) => {
+        if (a.midi > b.midi) expect(montees[i]! - montees[j]!, m.id).toBeGreaterThanOrEqual(1)
+      }))
+    }
+  })
+
+  it('l’ensemble des ronds est centré dans la ligne, sans déborder de la hauteur annoncée', () => {
+    for (const [ligne, echelle, grossi] of [[[n(60), n(60), n(67), n(67)], 1, 1], [[n(67, 0.5), n(69, 0.5), n(64), n(60)], 0.8, 1], [[n(40), n(64)], 1.5, 1.5]] as const) {
+      const { hauteur, decalages } = placerLaLigne(ligne, echelle, grossi)
+      const demie = (i: number) => (hauteurRonde(ligne[i]!.midi, ligne[i]!.temps) * echelle) / 2
+      expect(Math.min(...decalages.map((d, i) => d - demie(i)))).toBeCloseTo(-hauteur / 2)
+      expect(Math.max(...decalages.map((d, i) => d + demie(i)))).toBeCloseTo(hauteur / 2)
+    }
+    // Sur une tablette, les ronds montent comme ils grossissent.
+    const { decalages } = placerLaLigne([n(60), n(67)], 1.5, 1.5)
+    expect(decalages[0]! - decalages[1]!).toBeCloseTo(4 * PAS_DE_MONTEE * 1.5)
   })
 })

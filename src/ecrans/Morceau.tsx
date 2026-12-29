@@ -18,7 +18,7 @@ import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
-import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, tailleDesMots } from '../core/partition'
+import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, placerLaLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
 import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
@@ -193,9 +193,10 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
   const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
   const echelleDe = (l: number) => echelleDeLigne(morceau.lignes[l]!, place, grossi)
-  // Une ligne chantée garde la hauteur du plus gros rond, de l'anneau et du mot, quelle que soit
-  // son échelle : l'instrument ne bouge pas sous le doigt (relecture du lot 22).
-  const hauteurDeLigne = morceau.paroles ? 56 * grossi + 32 : undefined
+  // Toutes les lignes ont la hauteur de la plus haute, ronds aigus montés (#147) ; une ligne chantée ajoute l'anneau
+  // et le mot : l'instrument ne bouge pas sous le doigt (relecture du lot 22).
+  const places = morceau.lignes.map((ligne, l) => placerLaLigne(ligne, echelleDe(l), grossi))
+  const hauteurDeLigne = Math.max(morceau.paroles ? 56 * grossi : 66, ...places.map((p) => p.hauteur)) + (morceau.paroles ? 32 : 0)
   const taillesDesMots = useMemo(
     () =>
       morceau.lignes.map((ligne, l) => {
@@ -212,7 +213,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={places[l]!.decalages[i]!} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
       if (!mots) return rond
       // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
       // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».

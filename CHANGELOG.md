@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.37.0] — 2026-12-29 — Ce qui n’est pas gardé se dit
+
+- Mémoire pleine : l’écran ne dit plus « C’est noté » quand la séance n’est pas gardée.
+- Sur une ligne de morceau, le Sol est un peu plus haut que le Do : même forme, autre place.
+- Les morceaux : les cinq premières notes de chacun tiennent sur une seule rangée.
+
 ## [0.36.0] — 2026-12-29 — La ronde fête la bonne touche
 
 - La ronde des accords : la bonne touche saute, et un tour entier gagne une étoile.

@@ -119,6 +119,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .centre-texte { text-align: center; }
 .bouton.grand { min-height: 76px; font-size: 1.3rem; padding: 14px 32px; }
 .alerte { border-color: var(--attention); background: var(--attention-fond); }
+.alerte-courte { padding-block: 10px; }
 
 /* —— Accordeur —— */
 .carte-cordes { padding: 12px 8px; }
@@ -214,11 +215,14 @@ button.touche:active { filter: brightness(0.9); }
 .carte-morceau:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(43 33 64 / 0.1); }
 .carte-morceau strong { font-size: 1.05rem; line-height: 1.2; }
 .apercu { display: flex; align-items: center; gap: 3px; min-height: 40px; }
+.apercu > span { flex: 0 1 auto; min-width: 0; }
+.apercu .pastille { display: grid; width: 100% !important; height: auto !important; aspect-ratio: 1; }
+.apercu .signe { width: 100%; height: auto; max-width: 56%; margin: auto; }
 .etoiles { display: flex; gap: 2px; justify-content: flex-start; }
 
 .partition { gap: 14px; padding: 16px 12px; }
 .ligne { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; min-height: 66px; }
-.ronde { display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
+.ronde { position: relative; display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
 .ronde-faite { opacity: 0.3; }
 .ronde-active { transform: scale(1.12); box-shadow: 0 0 0 4px var(--carte), 0 0 0 8px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); animation: appel 1s ease-in-out infinite; }
 @keyframes appel { 50% { transform: scale(1.22); } }
@@ -261,7 +265,7 @@ button.touche:active { filter: brightness(0.9); }
 .syllabe { width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: var(--mot, 14px); font-weight: 600; line-height: 17px; color: var(--encre-douce); }
 .syllabe.active { color: var(--encre); text-decoration: underline 3px var(--accent); text-underline-offset: 3px; }
 .lignes-faites { display: flex; justify-content: center; gap: 2px; }
-.ronde.ours, .gommette.ours { position: relative; }
+.gommette.ours { position: relative; }
 .ronde.ours::before, .ronde.ours::after, .gommette.ours::before, .gommette.ours::after { content: ''; position: absolute; top: -9%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: inherit; z-index: -1; box-shadow: inset 0 0 0 4px rgb(0 0 0 / 0.12); }
 .ronde.ours::before, .gommette.ours::before { left: 2%; }
 .ronde.ours::after, .gommette.ours::after { right: 2%; }
@@ -335,6 +339,7 @@ button.onglet { font-weight: 700; }
 .liste-seances .ouvrir-seance small { display: inline-block; width: 100%; font-size: 0.88rem; font-weight: 400; color: var(--encre-douce); }
 .liste-seances .ouvrir-seance[aria-current] { font-weight: 800; text-decoration: none; }
 .liste-seances .faite { color: var(--encre-douce); }
+.liste-seances .pas-gardee { flex: 1 0 100%; padding: 0 4px 6px; font-weight: 700; color: var(--attention); }
 .partition { row-gap: 20px; }
 /* Au micro, le manche ne se touche pas : plus bas, pour que la note, la corde et « j'écoute » tiennent ensemble. */
 .manche:not(:has(button)) .fil { height: 40px; }
@@ -425,6 +430,8 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .boutons.centre .bouton.grand { flex: 0 1 auto; padding-inline: 16px; font-size: 1.1rem; gap: 6px; }
 }
 /* Écran très court : tout se resserre pour que « Écouter » et « Le suivant » restent visibles. */
+/* Petit téléphone : les ronds aigus montent (#147), « Écouter » garde sa marge au bas de l'écran. */
+@media (max-height: 700px) and (orientation: portrait) { .page:has(> .partition) { gap: 12px; } }
 @media (max-height: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 340px) {
   .page:has(> .partition) { gap: 8px; --haut: 8px; }
   .page:has(> .partition) > .partition { padding-block: 12px 8px; gap: 6px; }
@@ -468,7 +475,6 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 :where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
 .liste-morceaux > * { min-width: 0; overflow-wrap: anywhere; }
 .entete h1 { min-width: 0; overflow-wrap: anywhere; }
-.apercu { flex-wrap: wrap; }
 /* La colonne suit la taille du texte : en gros caractères, un mot entier tient toujours (lot 38). */
 .liste-morceaux { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.4rem), 1fr)); }
 /* « Stop ! » clignote trois fois en entrant (revue globale, G1). */

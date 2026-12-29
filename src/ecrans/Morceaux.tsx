@@ -1,9 +1,10 @@
 import { reperesCourants } from '../core/notes'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
+import { RienGarde } from '../composants/RienGarde'
 import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
 import { lireEtoiles } from '../core/progres'
-import { estOurs } from '../core/partition'
+import { estOurs, monteesDeLaLigne } from '../core/partition'
 import { lien, useIci, useOrigine } from '../route'
 
 export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine?: boolean }) {
@@ -23,11 +24,16 @@ export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine
 function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) {
   // Cinq : à quatre, deux chansons ont le même début.
   const apercu = notesDe(m).slice(0, 5)
+  const montees = monteesDeLaLigne(apercu)
+  const plusHaut = Math.max(...montees)
   return (
     <a className="carte-morceau" href={lien(`morceaux/${m.id}`, de)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
       <span className="apercu" aria-hidden="true">
         {apercu.map((n, i) => (
-          <Pastille key={i} midi={n.midi} taille={estOurs(n.midi) ? 38 : 30} muette />
+          // Même repère que sur la partition : les aigus plus haut (#147). Une seule rangée : sur une carte étroite, tous rapetissent ensemble.
+          <span key={i} style={{ flexBasis: estOurs(n.midi) ? 38 : 30, marginBlock: `${plusHaut - montees[i]!}px ${montees[i]}px` }}>
+            <Pastille midi={n.midi} taille={estOurs(n.midi) ? 38 : 30} muette />
+          </span>
         ))}
       </span>
       <strong>{m.titre}</strong>
@@ -47,6 +53,8 @@ export function Morceaux() {
   const groupe = (instrument: Morceau['instrument']) => MORCEAUX.filter((m) => m.instrument === instrument).sort((a, b) => a.niveau - b.niveau)
   return (
     <Page titre="Jouer un morceau">
+      {/* L'étoile qu'il vient de gagner se voit ici : si elle ne sera pas gardée, c'est ici que cela se dit (#153). */}
+      <RienGarde courte />
       {(
         [
           ['clavier', 'Au clavier'],

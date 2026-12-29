@@ -39,6 +39,8 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
       const contexte = (w.fauxContexte ??= new AudioContext())
       void contexte.resume()
       const sortie = contexte.createMediaStreamDestination()
+      // Pour y brancher autre chose que la partition : l'enceinte de l'appareil, par exemple.
+      ;(window as unknown as { fauxSortie: AudioNode }).fauxSortie = sortie
       for (const note of partitionJouee) {
         const debut = contexte.currentTime + 0.1 + note.debut
         const enveloppe = contexte.createGain()
