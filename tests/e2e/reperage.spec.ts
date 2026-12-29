@@ -173,3 +173,23 @@ test('au clavier, rien de ce qui prend le focus ne reste sous la barre (revue du
   }
   expect(caches).toEqual([])
 })
+
+test('un élément qui prend le focus sous la barre remonte, même si le navigateur ne défile pas (WebKit)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/parents')
+  const cible = page.getByRole('link', { name: 'Faire l\'essai' })
+  await cible.waitFor()
+  // Une touche d'abord : le focus qui suit est un focus de clavier.
+  await page.keyboard.press('Shift')
+  // WebKit laisse en place un élément déjà en partie visible : on le pose à cheval sur la barre.
+  const sous = await cible.evaluate((e) => {
+    const haut = document.querySelector('.barre')!.getBoundingClientRect().top
+    window.scrollBy(0, e.getBoundingClientRect().bottom - haut - 30)
+    const depasse = e.getBoundingClientRect().bottom - haut
+    ;(e as HTMLElement).focus({ preventScroll: true })
+    return depasse
+  })
+  // Il était bien sous la barre au moment de prendre le focus.
+  expect(sous).toBeGreaterThan(20)
+  await expect.poll(async () => (await cible.boundingBox())!.y + (await cible.boundingBox())!.height - (await barre(page).boundingBox())!.y).toBeLessThanOrEqual(1)
+})

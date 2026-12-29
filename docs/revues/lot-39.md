@@ -32,3 +32,10 @@ juste et n'ont pas été vus rouges.
 - Ticket #120 : « Retour » et « Revenir à la séance », l'annonce sur « Instruments ».
 - Détails : la barre s'arrête à 760 px sur grand écran ; à 200 % elle prend
   deux lignes ; la marge de sécurité de l'iPhone n'est pas vérifiée.
+
+## Après la fusion (0.30.1)
+
+WebKit a échoué sur `main` : au clavier, un élément déjà en partie visible
+restait sous la barre, WebKit ne le faisant pas défiler. La barre le remonte
+elle-même ; un test le reproduit en Chromium, vu rouge puis vert. Il était
+passé au vert sur la PR, au troisième essai du job.
