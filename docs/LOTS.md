@@ -52,6 +52,7 @@ suivant ; le reste est noté ici.
 | 39 | Refonte : barre du bas, page « Instruments » (#118) et restes de la revue du lot 38 (#119) ; revue : `docs/revues/lot-39.md` | livré |
 | 40 | « Retour » ramène d’où l’on vient, « Revenir à la séance » seulement pendant une séance, l’annonce aussi dans « Instruments » (#120) ; revue : `docs/revues/lot-40.md` | livré |
 | 41 | Le coin des parents de la direction A : 388 mots visibles ramenés à 215, le détail se déplie (#123) ; revue : `docs/revues/lot-41.md` | livré |
+| 42 | Dettes notées : un son manqué ne bloque plus le hors ligne (#124), la consigne des accords à l’écran (#125), la barre du bas d’un bord à l’autre et au-dessus du trait de l’iPhone (#126) ; revue : `docs/revues/lot-42.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -156,7 +157,7 @@ Dettes notées au fil des lots :
 - Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
-- Revue du lot 9c : au clavier des accords, la consigne est sous l’écran à 360 × 640.
+- Lot 42, les accords : à la guitare, la consigne reste en partie sous l’écran à 360 × 640 ; au clavier aussi en texte agrandi à 130 %, et sur un écran de moins de 600 px de haut. Un seul son manquant hors ligne : toutes les notes passent en note simple.
 
 - Restes du lot 9b : corrigés au lot 16, sauf « Écouter » au micro sur un téléphone couché, sous l'écran (la note entendue passe avant).
 - Revue du lot 20 : ce qui reste à replier ou à raccourcir est listé dans `docs/revues/lot-20.md`.
@@ -164,9 +165,8 @@ Dettes notées au fil des lots :
 - Revue du lot 18 : l'essai ne mesure chaque corde qu'une fois ; un son de moins de 0,2 s environ n'est pas reconnu, il est noté « un son, mais aucune note ». La huitième pastille du piano (dernier Do) n'est pas demandée.
 - Revue du lot 17 : les seuils du tambour (fin après 0,9 s, long = 1,4 fois le court) n'ont jamais été essayés avec un enfant.
 
-- Lot 27, les sons enregistrés : environ 730 Ko dans le préchargement, qui est
-  tout ou rien (un fichier manqué repousse le mode hors ligne), et demandés deux
-  fois à la première visite. Les deux liens de crédit demandent le réseau.
+- Lot 27, les sons enregistrés : environ 730 Ko, gardés après l'application
+  depuis le lot 42. Les deux liens de crédit demandent le réseau.
   Les aigus de guitare restent un peu plus faibles. Rien écouté sur un iPhone.
 - Lot 26, limite de #92 : à 320 px, sept touches ne peuvent pas faire 48 px de
   large (il en faudrait 336) ; elles en font 45, bord à bord. La règle 7 vaut à
