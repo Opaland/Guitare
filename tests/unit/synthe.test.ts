@@ -19,6 +19,40 @@ function fauxContexte(etat: string) {
   return reprises
 }
 
+describe('un son manque, hors ligne (#124)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('les notes simples prennent le relais, sans décoder à chaque note des sons qui ne serviront pas', async () => {
+    fauxContexte('running')
+    const decoder = vi.fn(async () => ({}))
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = decoder })
+    const demander = vi.fn(async (url: string) => {
+      if (url.endsWith('/A3.mp3')) throw new TypeError('hors ligne')
+      return new Response('son')
+    })
+    vi.stubGlobal('fetch', demander)
+    const simples = vi.fn()
+    const Contexte = AudioContext
+    vi.stubGlobal('AudioContext', class extends Contexte {
+      createOscillator = () => {
+        simples()
+        return { frequency: { setValueAtTime: () => undefined }, connect: (n: unknown) => n, start: () => undefined, stop: () => undefined } as unknown as OscillatorNode
+      }
+    })
+    const { jouerNote, preparer } = await import('../../src/audio/synthe')
+    jouerNote(60)
+    await expect(preparer()).rejects.toThrow('hors ligne')
+    jouerNote(62)
+    await expect(preparer()).rejects.toThrow('hors ligne')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(simples).toHaveBeenCalledTimes(2)
+    expect(decoder).not.toHaveBeenCalled()
+  })
+})
+
 describe('le son revient après une coupure de l’appareil (#108)', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

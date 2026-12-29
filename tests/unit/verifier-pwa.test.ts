@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const EMPREINTE = createHash('sha256').update('son').digest('hex')
 
 /** Une page publiée en miniature : les vrais manifeste et icônes, et les pannes qu'on lui ajoute. */
 let manquant = 'rien'
@@ -18,7 +21,7 @@ beforeAll(async () => {
     if (chemin === manquant) return void r.writeHead(404).end()
     if (chemin in faux) return void r.end(faux[chemin])
     if (chemin === '') return void r.end('<title>Do Ré Mi Couleurs</title><link rel="manifest" href="./manifest.webmanifest">')
-    if (chemin === 'sw.js') return void r.end("const CACHE = 'doremi-abc'\nconst FICHIERS = [\"./\",\"sons/a.mp3\"]\n")
+    if (chemin === 'sw.js') return void r.end(`const CACHE = 'doremi-abc'\nconst FICHIERS = ["./"]\nconst SONS = {"sons/a.mp3":"${EMPREINTE}"}\n`)
     if (chemin === 'sons/a.mp3') return void r.end('son')
     try {
       r.end(readFileSync(`public/${chemin}`))
@@ -68,6 +71,8 @@ describe('la vérification de la page publiée', () => {
     ['pas d’icône 512x512', 'manifest.webmanifest', avec({ icons: manifeste.icons.slice(0, 1) })],
     ['ne fait pas 512x512', 'icones/icone-512.png', readFileSync('public/icones/icone-192.png')],
     ['ni version ni liste', 'sw.js', page],
+    ['ni version ni liste', 'sw.js', "const CACHE = 'doremi-abc'\nconst FICHIERS = [\"./\"]\n"],
+    ['sons/a.mp3 : pas le son de cette version', 'sons/a.mp3', 'autre son'],
   ])('signale : %s', async (attendu, fichier, contenu) => {
     manquant = 'rien'
     faux = { [fichier]: contenu }

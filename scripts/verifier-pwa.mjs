@@ -1,12 +1,13 @@
 // La page publiée, telle qu'un téléphone la reçoit : page, manifeste, icônes à
 // la bonne taille, service worker, et chaque fichier qu'il met en cache (un seul
 // manquant et l'application ne marche plus hors ligne : le préchargement est
-// tout ou rien).
+// tout ou rien, sauf les sons, qui se rattrapent un par un).
 //
 //   node scripts/verifier-pwa.mjs [adresse]
 /* global fetch */
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
+import { createHash } from 'node:crypto'
 import process from 'node:process'
 import { URL } from 'node:url'
 
@@ -45,11 +46,20 @@ const sw = (await lire('sw.js'))?.toString()
 if (sw) {
   const version = /'doremi-([0-9a-f]+)'/.exec(sw)?.[1]
   const liste = /const FICHIERS = (\[.*\])/.exec(sw)?.[1]
-  if (!version || !liste) fautes.push('sw.js : ni version ni liste de fichiers')
+  const empreintes = /const SONS = (\{.*\})/.exec(sw)?.[1]
+  if (!version || !liste || !empreintes) fautes.push('sw.js : ni version ni liste de fichiers')
   else {
     const fichiers = JSON.parse(liste)
+    const sons = Object.entries(JSON.parse(empreintes))
     await Promise.all(fichiers.map(lire))
-    console.log(`Version ${version}, ${fichiers.length} fichiers à garder hors ligne.`)
+    await Promise.all(
+      sons.map(async ([son, empreinte]) => {
+        const octets = await lire(son)
+        // Un autre contenu ne serait jamais gardé : hors ligne, plus d'instruments.
+        if (octets && createHash('sha256').update(octets).digest('hex') !== empreinte) fautes.push(`${son} : pas le son de cette version`)
+      }),
+    )
+    console.log(`Version ${version}, ${fichiers.length} fichiers et ${sons.length} sons à garder hors ligne.`)
   }
 }
 

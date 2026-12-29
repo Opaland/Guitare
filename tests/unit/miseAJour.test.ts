@@ -61,6 +61,21 @@ describe('la veille des nouveautés', () => {
     expect(f.update).toHaveBeenCalledTimes(1)
   })
 
+  it('fait rattraper les sons manqués à l’ouverture puis au retour, au même rythme (#124)', async () => {
+    const f = faux({})
+    const postMessage = vi.fn()
+    let heure = 0
+    const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) }, () => heure)
+    await veille.inscrire('./sw.js')
+    await vi.waitFor(() => expect(postMessage.mock.calls).toEqual([['sons']]))
+    await veille.chercher()
+    await Promise.resolve()
+    expect(postMessage).toHaveBeenCalledTimes(1)
+    heure = ECART_MINIMAL
+    await veille.chercher()
+    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(2))
+  })
+
   it('reste muette quand le réseau manque', async () => {
     const f = faux({})
     f.update.mockImplementation(() => Promise.reject(new Error('hors ligne')))
