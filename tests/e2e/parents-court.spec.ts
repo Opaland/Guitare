@@ -143,7 +143,9 @@ const motsCoupes = (page: Page) =>
         const plage = document.createRange()
         plage.setStart(t, mot.index)
         plage.setEnd(t, mot.index + mot[0].length)
-        if (new Set([...plage.getClientRects()].map((r) => Math.round(r.top))).size > 1) fautes.push(mot[0])
+        // Un mot qui commence juste après un retour à la ligne : WebKit rend aussi un rectangle vide au bout de la ligne d'avant.
+        const morceaux = [...plage.getClientRects()].filter((r) => r.width > 0.5)
+        if (new Set(morceaux.map((r) => Math.round(r.top))).size > 1) fautes.push(`${mot[0]} (${morceaux.map((r) => Math.round(r.width)).join(' + ')} px)`)
       }
     }
     return fautes
