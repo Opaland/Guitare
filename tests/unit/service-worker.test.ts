@@ -225,6 +225,41 @@ describe('le service worker', () => {
       expect(await (await t.demander('./', 'navigate')).text()).toBe('page')
     })
 
+    it('réseau qui ne répond jamais : la page gardée, puis l’échec du code, qui montre le message', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      reseau['./'] = reseau['assets/a.js'] = () => new Promise(() => undefined)
+      vi.useFakeTimers()
+      try {
+        const page = t.demander('./', 'navigate')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(await (await page).text()).toBe('page')
+        const code = t.demander('assets/a.js')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect((await code).type).toBe('error')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('réseau lent mais vivant : ni la page ni le code ne sont coupés', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      const lente = (texte: string): Reponse => () => new Promise((ok) => setTimeout(() => ok(new Response(texte)), 8_000))
+      reseau['./'] = lente('page suivante')
+      reseau['assets/a.js'] = lente('code')
+      vi.useFakeTimers()
+      try {
+        for (const [f, mode, texte] of [['./', 'navigate', 'page suivante'], ['assets/a.js', 'cors', 'code']] as const) {
+          const rendue = t.demander(f, mode)
+          await vi.advanceTimersByTimeAsync(8_000)
+          expect(await (await rendue).text()).toBe(texte)
+        }
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('sans réseau : la page gardée ; et si elle manque aussi, sa copie index.html', async () => {
       const reseau: Record<string, Reponse> = { ...APPLI }
       const t = await sansCode(reseau)
