@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MORCEAUX } from '../../src/core/morceaux'
-import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, hauteurRonde, largeurRonde, MONTEE_MAXIMALE, monteesDeLaLigne, PAS_DE_MONTEE, placerLaLigne } from '../../src/core/partition'
+import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, hauteurRonde, largeurRonde, monteesDe, PAS_DE_MONTEE, PAS_SAUTE, PAS_SERRE, placePourUneRangee, placerLeMorceau, SAUT_MAXIMAL } from '../../src/core/partition'
 
 describe('la partition s’adapte à l’écran', () => {
   it('deux lignes sur un téléphone, davantage sur un écran haut', () => {
@@ -79,42 +79,65 @@ describe('la géométrie des ronds', () => {
     expect(ECART).toBe(12)
     expect(centresDesNotes([n(60), n(60, 2)], 1)).toEqual([28, expect.closeTo(56 + 12 + 47.6)])
     expect(centresDesNotes([n(60), n(60)], 0.5)).toEqual([14, 48])
+    expect(centresDesNotes([n(60), n(60)], 0.5, 20)).toEqual([14, 62])
   })
 })
 
-describe('en gris, la hauteur du rond dit la note (#147)', () => {
+describe('en gris, la hauteur du rond dit la note (#147, #179)', () => {
   const n = (midi: number, temps = 1) => ({ midi, temps })
 
-  it('chaque touche blanche monte d’autant ; la plus grave de la ligne ne monte pas', () => {
-    expect(monteesDeLaLigne([n(60), n(60), n(67), n(67)])).toEqual([0, 0, 4 * PAS_DE_MONTEE, 4 * PAS_DE_MONTEE])
-    expect(monteesDeLaLigne([n(64), n(62), n(60)])).toEqual([2 * PAS_DE_MONTEE, PAS_DE_MONTEE, 0])
+  it('chaque touche voisine monte d’un pas ; la plus grave ne monte pas ; une touche sautée compte un peu', () => {
+    expect([...monteesDe([n(64), n(62), n(60), n(62)])]).toEqual([[60, 0], [62, PAS_DE_MONTEE], [64, 2 * PAS_DE_MONTEE]])
     // D'une octave à l'autre aussi : le Sol grave de « ding, daing, dong » est sous le Do.
-    expect(monteesDeLaLigne([n(60), n(55)])).toEqual([3 * PAS_DE_MONTEE, 0])
-    expect(monteesDeLaLigne([n(67)])).toEqual([0])
+    expect([...monteesDe([n(60), n(55)])]).toEqual([[55, 0], [60, PAS_DE_MONTEE + 2 * PAS_SAUTE]])
+    expect([...monteesDe([n(67)])]).toEqual([[67, 0]])
+    expect(monteesDe([n(60), n(62)], PAS_SERRE).get(62)).toBe(PAS_SERRE)
   })
 
   it('d’un Mi à l’autre de la guitare, la montée est bornée', () => {
-    expect(monteesDeLaLigne([n(40), n(64)])).toEqual([0, MONTEE_MAXIMALE])
+    expect(monteesDe([n(40), n(64)]).get(64)).toBe(PAS_DE_MONTEE + SAUT_MAXIMAL * PAS_SAUTE)
   })
 
-  it('dans tous les morceaux, deux notes différentes d’une ligne ne sont jamais à la même hauteur, et l’aiguë est plus haut', () => {
-    for (const m of MORCEAUX) for (const ligne of m.lignes) {
-      const montees = monteesDeLaLigne(ligne)
-      ligne.forEach((a, i) => ligne.forEach((b, j) => {
-        if (a.midi > b.midi) expect(montees[i]! - montees[j]!, m.id).toBeGreaterThanOrEqual(1)
-      }))
+  // Largeur d'une ligne et hauteur de l'écran : 360 × 640, 320 × 568, 640 × 360, 568 × 320, 412 × 915, tablette.
+  const ECRANS = [[288, 640, 1], [248, 568, 1], [248, 360, 1], [212, 320, 1], [288, 823, 1], [288, 915, 1], [432, 1180, 1.5]] as const
+
+  for (const [place, hauteurEcran, grossi] of ECRANS) it(`tous les morceaux, ${place} px par ligne, écran de ${hauteurEcran} px : deux notes voisines s’écartent d’au moins 5 px, la plus aiguë plus haut, et rien ne déborde`, () => {
+    for (const m of MORCEAUX) {
+      const { echelle, hauteur, decalage, ecarts } = placerLeMorceau(m.lignes, place, grossi, placePourUneRangee(hauteurEcran))
+      const midis = [...new Set(m.lignes.flat().map((x) => x.midi))].sort((a, b) => a - b)
+      midis.slice(1).forEach((midi, i) => expect(decalage(midis[i]!) - decalage(midi), m.id).toBeGreaterThanOrEqual(5 * grossi))
+      // La rangée contient les ronds de toutes les lignes, au plus juste.
+      const bords = m.lignes.flat().map((x) => [decalage(x.midi) - (hauteurRonde(x.midi, x.temps) * echelle) / 2, decalage(x.midi) + (hauteurRonde(x.midi, x.temps) * echelle) / 2] as const)
+      expect(Math.min(...bords.map((b) => b[0])), m.id).toBeCloseTo(-hauteur / 2)
+      expect(Math.max(...bords.map((b) => b[1])), m.id).toBeCloseTo(hauteur / 2)
+      expect(hauteur, m.id).toBeLessThanOrEqual(placePourUneRangee(hauteurEcran))
+      m.lignes.forEach((l, i) => {
+        // Chaque ligne tient dans sa largeur, et deux ronds ne se touchent pas : c'est là que l'anneau se dessine.
+        const large = l.reduce((a, x) => a + largeurRonde(x.midi, x.temps) * echelle, 0) + (l.length - 1) * ecarts[i]!
+        expect(large, m.id).toBeLessThanOrEqual(place + 0.01)
+        if (l.length > 1) expect(ecarts[i]!, m.id).toBeGreaterThanOrEqual(ECART * echelle - 0.01)
+      })
     }
   })
 
-  it('l’ensemble des ronds est centré dans la ligne, sans déborder de la hauteur annoncée', () => {
-    for (const [ligne, echelle, grossi] of [[[n(60), n(60), n(67), n(67)], 1, 1], [[n(67, 0.5), n(69, 0.5), n(64), n(60)], 0.8, 1], [[n(40), n(64)], 1.5, 1.5]] as const) {
-      const { hauteur, decalages } = placerLaLigne(ligne, echelle, grossi)
-      const demie = (i: number) => (hauteurRonde(ligne[i]!.midi, ligne[i]!.temps) * echelle) / 2
-      expect(Math.min(...decalages.map((d, i) => d - demie(i)))).toBeCloseTo(-hauteur / 2)
-      expect(Math.max(...decalages.map((d, i) => d + demie(i)))).toBeCloseTo(hauteur / 2)
-    }
-    // Sur une tablette, les ronds montent comme ils grossissent.
-    const { decalages } = placerLaLigne([n(60), n(67)], 1.5, 1.5)
-    expect(decalages[0]! - decalages[1]!).toBeCloseTo(4 * PAS_DE_MONTEE * 1.5)
+  it('« J’ai du bon tabac » : ses petits ronds gardent leurs 27 px à 640 × 360', () => {
+    const { echelle } = placerLeMorceau(MORCEAUX.find((m) => m.id === 'jai-du-bon-tabac')!.lignes, 248, 1, placePourUneRangee(360))
+    expect(hauteurRonde(60, 0.5) * echelle).toBeGreaterThanOrEqual(27)
+  })
+
+  it('trop haut pour l’écran : la montée se serre d’abord, puis les ronds ; jamais sous 5 px par touche', () => {
+    const lignes = [[n(60), n(62)]]
+    expect(placerLeMorceau(lignes).hauteur).toBeCloseTo(56 + PAS_DE_MONTEE)
+    const serre = placerLeMorceau(lignes, 288, 1, 61)
+    expect([serre.echelle, serre.hauteur]).toEqual([1, expect.closeTo(56 + PAS_SERRE)])
+    const petit = placerLeMorceau(lignes, 288, 1, 50)
+    expect(petit.echelle).toBeLessThan(1)
+    expect(petit.hauteur).toBeLessThanOrEqual(50)
+    expect(petit.decalage(60) - petit.decalage(62)).toBeCloseTo(PAS_SERRE)
+  })
+
+  it('sur une tablette, les ronds montent comme ils grossissent', () => {
+    const { decalage } = placerLeMorceau([[n(60), n(62)]], 432, 1.5)
+    expect(decalage(60) - decalage(62)).toBeCloseTo(PAS_DE_MONTEE * 1.5)
   })
 })

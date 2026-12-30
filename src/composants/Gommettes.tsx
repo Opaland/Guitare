@@ -133,6 +133,10 @@ export function Gommettes({ retour = null, vers, onChange }: { retour?: 'seance'
         Trouver le Do : c'est la touche blanche juste à gauche d'un groupe de <strong>deux</strong> touches noires. Commencez par le Do du
         milieu du clavier.
       </p>
+      <p className="discret">
+        Dans un morceau, plus le rond est haut, plus la note est aiguë, au piano comme à la guitare. La même note est à la même hauteur sur
+        toutes les lignes.
+      </p>
       {/* Les cordes d'une guitare-jouet ne donnent pas ces notes, et aucune séance ne s'en sert (audit du lot 25). */}
       {!guitareJouet && (
         <>

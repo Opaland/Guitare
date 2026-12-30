@@ -17,9 +17,10 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   suivraient mal, s'apprend tel qu'il est.
 - **Jouer un morceau** en suivant les couleurs : dix-huit morceaux,
   à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour douze
-  chansons, les paroles sont écrites sous les notes. Sur une ligne, plus la
-  note est aiguë, plus son rond est haut : sans les couleurs, un Do et un Sol
-  se distinguent ; entre deux notes voisines, l'écart est petit.
+  chansons, les paroles sont écrites sous les notes. Dans un morceau,
+  plus la note est aiguë, plus son rond est haut, et la même note est à la
+  même hauteur sur toutes les lignes : sans les couleurs, deux notes voisines
+  se distinguent.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer
   ce que l'écran vient de jouer), le tambour (retaper un rythme) — sans

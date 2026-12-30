@@ -297,9 +297,9 @@ test('Frère Jacques sur un petit téléphone : la note à jouer et sa touche ti
     }
     await clavier.getByRole('button', { name: touche }).click()
   }
-  // La cinquième ligne a six notes : elle tient sur une seule rangée. Un rond, sa montée (#147) et son mot font 94 px.
+  // La cinquième ligne a six notes : elle tient sur une seule rangée. Un rond, la montée du Sol grave au La (#179) et son mot font 109 px.
   const rangee = (await page.getByTestId('partition').locator('.ligne').first().boundingBox())!
-  expect(rangee.height).toBeLessThan(100)
+  expect(rangee.height).toBeLessThan(115)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 

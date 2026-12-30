@@ -21,7 +21,7 @@ import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
-import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, placerLaLigne, tailleDesMots } from '../core/partition'
+import { centresDesNotes, estCouche, grossissement, lignesVisibles, placePourUneLigne, placePourUneRangee, placerLeMorceau, tailleDesMots } from '../core/partition'
 import { ecritureRefusee } from '../core/stockage'
 import { insecable } from '../core/typographie'
 import { useSuite } from '../focus'
@@ -251,28 +251,26 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   // Téléphone couché : la partition à gauche, l'instrument à droite (revue du lot 6).
   const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
   const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
-  const echelleDe = (l: number) => echelleDeLigne(morceau.lignes[l]!, place, grossi)
-  // Toutes les lignes ont la hauteur de la plus haute, ronds aigus montés (#147) ; une ligne chantée ajoute l'anneau
-  // et le mot : l'instrument ne bouge pas sous le doigt (relecture du lot 22).
-  const places = morceau.lignes.map((ligne, l) => placerLaLigne(ligne, echelleDe(l), grossi))
-  const hauteurDeLigne = Math.max(morceau.paroles ? 56 * grossi : 66, ...places.map((p) => p.hauteur)) + (morceau.paroles ? 32 : 0)
-  const taillesDesMots = useMemo(
-    () =>
-      morceau.lignes.map((ligne, l) => {
-        if (!morceau.paroles) return undefined
-        const echelle = echelleDeLigne(ligne, place, grossi)
-        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centresDesNotes(ligne, echelle))
-      }),
-    [morceau, place, grossi],
+  // Placé d'après le morceau entier, même quand on n'en joue qu'une ligne : une note garde sa hauteur et sa taille (#179).
+  const { echelle, hauteur, decalage, ecarts } = useMemo(
+    () => placerLeMorceau(entier.lignes, place, grossi, placePourUneRangee(fenetre.hauteur)),
+    [entier, place, grossi, fenetre.hauteur],
   )
-  const styleDeLigne = (l: number) => ({ gap: ECART * echelleDe(l), minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
+  const ecartDe = useCallback((l: number) => ecarts[ligne ? ligne - 1 : l]!, [ecarts, ligne])
+  // Toutes les rangées ont la même hauteur ; une ligne chantée ajoute l'anneau et le mot : l'instrument ne bouge pas
+  // sous le doigt (relecture du lot 22).
+  const hauteurDeLigne = hauteur + (morceau.paroles ? 32 : 0)
+  const taillesDesMots = useMemo(
+    () => morceau.lignes.map((notes, l) => morceau.paroles && tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centresDesNotes(notes, echelle, ecartDe(l)))),
+    [morceau, echelle, ecartDe],
+  )
+  const styleDeLigne = (l: number) => ({ gap: ecartDe(l), minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
-    const echelle = echelleDe(l)
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={places[l]!.decalages[i]!} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
       if (!mots) return rond
       // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
       // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».
@@ -292,7 +290,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
-        <div className="lignes" key={premiere} data-premiere={premiere}>
+        <div className="lignes" key={premiere} data-premiere={premiere} style={{ '--rangee': `${hauteurDeLigne}px` } as CSSProperties}>
           {premiere > 0 && (
             <div className="ligne partie" aria-hidden="true" style={styleDeLigne(premiere - 1)}>
               {dessiner(premiere - 1)}
