@@ -45,7 +45,12 @@ export function PanneDuMicro({ ecoute, panne, repli }: { ecoute: Ecoute; panne: 
   const suite = useSuite()
   // Celle de l'arrivée : la changer à la fin du morceau ferait redire l'alerte par-dessus « Bravo ! ».
   const [phrase] = useState(repli?.phrase ?? '')
-  useEffect(() => montrerLeResultat(alerte.current), [])
+  // Sur un morceau, elle ne pousse pas dehors la note à jouer, ni sa touche : elle dépasse plutôt en bas (relecture du lot 63).
+  // Sans gestes à suivre, « Réessayer » compte plus : on la montre entière.
+  const replie = repli !== undefined && gestes !== undefined
+  useEffect(() => {
+    montrerLeResultat(alerte.current, replie ? [...document.querySelectorAll('.ronde-active, .touche.en-avant, .fil.en-avant')] : [])
+  }, [replie])
   const geste = gestes?.[estInstallee() ? 'installee' : navigateurPourLeMicro(navigator.userAgent, navigator.maxTouchPoints)]
   const gestesPuisReessayer = (
     <>

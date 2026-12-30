@@ -31,13 +31,48 @@ for (const [id, notes] of [['coucou', '.touche.en-avant'], ['grosse-voix-petite-
       await expect(alerte(page).getByRole('listitem')).toHaveCount(0)
       await expect(reessayer(page)).toHaveCount(0)
       // Et la partie continue vraiment.
-      const avant = await active(page).textContent()
       await page.locator(notes).first().click()
+      await expect(page.locator('.ronde-faite')).toHaveCount(1)
       await expect(page.getByRole('button', { name: 'Au début' })).toBeVisible()
-      expect(avant).not.toBeNull()
     })
   }
 }
+
+// Là où l'alerte entière ne tient pas avec la note : elle dépasse en bas, son titre et la note restent (relecture du lot 63).
+for (const id of ['coucou', 'grosse-voix-petite-voix', 'il-etait-une-bergere', 'frere-jacques']) for (const taille of [100, 150, 200]) {
+  test(`${id}, petits écrans, couché, texte à ${taille} % : après le refus, la note, sa touche et le titre de l’alerte sont à l’écran`, async ({ page }) => {
+    await microRefuse(page)
+    await vraieGuitare(page)
+    for (const [l, h] of taille === 100 ? [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [844, 390]] as const : [[360, 640], [390, 844]] as const) {
+      await page.goto('./#/')
+      await ouvrir(page, id, l, h, taille)
+      await expect(vrai(page)).toBeVisible()
+      await vrai(page).evaluate((e: HTMLElement) => e.click())
+      await expect(alerte(page)).toBeVisible()
+      for (const vu of [active(page), page.locator('.touche.en-avant, .fil.en-avant').first()]) await expect(vu, `${l} × ${h}`).toBeInViewport({ ratio: 0.98 })
+      const titre = (await alerte(page).getByRole('heading').boundingBox())!
+      expect(titre.y + Math.min(titre.height, 24), `${l} × ${h}`).toBeLessThanOrEqual(h)
+    }
+  })
+}
+
+test('refus après la fête : la phrase parle du morceau à rejouer ; refus avant : elle ne change pas sous « Bravo ! »', async ({ page }) => {
+  await microRefuse(page)
+  await ouvrir(page, 'coucou')
+  const finir = async () => {
+    for (let i = 0; i < 7; i++) await page.locator('button.en-avant').click()
+    await expect(page.getByTestId('bravo')).toBeVisible()
+  }
+  await vrai(page).click()
+  await finir()
+  // Un texte qui change dans une alerte se fait redire, par-dessus « Bravo ! ».
+  await expect(alerte(page)).toContainText('La partie continue à l’écran.')
+  await page.goto('./#/')
+  await page.goto('./#/morceaux/coucou')
+  await finir()
+  await vrai(page).click()
+  await expect(alerte(page)).toContainText('Le morceau se rejoue à l’écran.')
+})
 
 test('« Comment l’autoriser ? » déplie les gestes et « Réessayer », à l’écran ; un nouveau refus les laisse ouverts', async ({ page }) => {
   await microRefuse(page)
