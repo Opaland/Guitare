@@ -461,8 +461,8 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 
 /* —— Lot 9b : la partition avance, le manche répond —— */
 .partition { overflow: hidden; }
-/* Safari recale la page sur la ligne qui glisse, au moment de la fête : le dernier bouton de « Bravo ! » sortait de l'écran (0.40.1). */
-.page:has(> .partition) { overflow-anchor: none; }
+/* Le recalage automatique de WebKit déplaçait la page après « Bravo ! » : le dernier bouton sortait de l'écran (0.40.1). Pendant le jeu, il sert : sans lui, le texte du parent saute quand « J'écoute » change de hauteur. */
+.page:has(> .partition):has(> .bravo) { overflow-anchor: none; }
 .lignes { position: relative; display: grid; row-gap: 20px; }
 .lignes:not([data-premiere='0']) { animation: glisse 0.45s ease-out; }
 .ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }

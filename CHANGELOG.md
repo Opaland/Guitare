@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - iPhone, texte très agrandi : à « Bravo ! », le dernier bouton n’est plus coupé.
 - La fête reste en place quand l’appareil refuse de garder l’étoile.
-- Rien ne change ailleurs : morceaux, étoiles et réglages restent les mêmes.
+- Pendant le jeu, rien ne change : morceaux, étoiles et réglages restent les mêmes.
 
 ## [0.40.0] — 2026-12-30 — Des notes qui montent et descendent
 
