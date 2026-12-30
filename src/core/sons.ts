@@ -24,8 +24,15 @@ export function midiDeLEnregistrement(nom: string): number {
  */
 export const ECART_ACCEPTABLE = 3
 
-/** La note peut-elle se jouer avec ces enregistrements-là ? */
-export const jouable = (midi: number, enregistrees: readonly number[]) => enregistrees.some((m) => Math.abs(m - midi) <= ECART_ACCEPTABLE)
+const TOUTES = { corde: ENREGISTREMENTS.corde.map(midiDeLEnregistrement), clavier: ENREGISTREMENTS.clavier.map(midiDeLEnregistrement) }
+const ecart = (midi: number, enregistrees: readonly number[]) => Math.min(...enregistrees.map((m) => Math.abs(m - midi)))
+
+/**
+ * La note peut-elle se jouer avec ces enregistrements-là ? Au-delà du dernier (l'oiseau du jeu d'oreille, huit
+ * demi-tons au-dessus de la guitare), rien ne manque : il se transpose, sinon l'enfant répondrait au timbre.
+ */
+export const jouable = (midi: number, enregistrees: readonly number[], instrument: keyof typeof TOUTES) =>
+  ecart(midi, enregistrees) <= Math.max(ECART_ACCEPTABLE, ecart(midi, TOUTES[instrument]))
 
 /** Jusqu'à ce niveau, le son passe tel quel : une note seule (0,35 au plus) n'y touche jamais. */
 export const SEUIL_DU_LIMITEUR = 0.6
