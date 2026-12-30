@@ -126,7 +126,7 @@ function Echo() {
   const [montree, setMontree] = useState<number | null>(null)
   const [aLui, setALui] = useState(false)
   const { nombre: etoiles, gagner } = useEtoiles('echo')
-  const { rappel, rappeler } = useRappel()
+  const { rappel, rappeler } = useRappel(aLui)
   /** Les erreurs depuis que cette suite a été tirée, raccourcie ou non. */
   const erreurs = useRef(0)
   /** La suite est réussie : l'écran prépare la manche suivante, réécouter l'annulerait. */

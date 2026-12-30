@@ -37,9 +37,9 @@ export function Tambour() {
   const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT)
   const { nombre: etoiles, gagner } = useEtoiles('tambour')
-  const { rappel, rappeler } = useRappel()
   const [rythme, setRythme] = useState<Rythme | null>(null)
   const [aLui, setALui] = useState(false)
+  const { rappel, rappeler } = useRappel(aLui)
   const [gagne, setGagne] = useState(false)
   /** Le coup que l'écran est en train de jouer. */
   const [joue, setJoue] = useState<number | null>(null)
