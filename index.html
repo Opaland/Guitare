@@ -2,6 +2,46 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      Code ou styles effacés du téléphone, et pas de réseau (#174) : un message au lieu d'un écran blanc. Tout est
+      ici, car le reste peut manquer. Seul l'échec d'un de nos fichiers le montre, jamais l'attente : un démarrage
+      lent ne le voit pas. Le script est avant eux, pour n'en rater aucun.
+    -->
+    <script>
+      ;(function () {
+        var montre = false
+        function montrer() {
+          var racine = document.getElementById('racine')
+          if (!racine) return document.addEventListener('DOMContentLoaded', montrer)
+          // Sans ses styles, l'application démarre en vrac : le message prend sa place.
+          racine.hidden = true
+          racine.parentNode.insertBefore(document.getElementById('morceau-manquant').content.cloneNode(true), racine)
+          document.getElementById('reessayer').onclick = rouvrir
+        }
+        function rouvrir() {
+          location.reload()
+        }
+        document.addEventListener(
+          'error',
+          function (e) {
+            var c = e.target
+            var adresse = c.tagName === 'SCRIPT' ? c.src : c.tagName === 'LINK' && c.rel === 'stylesheet' ? c.href : ''
+            // Le script d'un hébergeur ou d'une extension peut manquer sans rien nous enlever.
+            if (montre || adresse.indexOf(new URL('./assets/', document.baseURI).href) !== 0) return
+            montre = true
+            montrer()
+          },
+          true,
+        )
+        // Un essai par retour du réseau, ou du parent parti allumer le wifi ; jamais de lui-même.
+        window.addEventListener('online', function () {
+          if (montre) rouvrir()
+        })
+        document.addEventListener('visibilitychange', function () {
+          if (montre && document.visibilityState === 'visible') rouvrir()
+        })
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#eef4fb" />
     <meta name="description" content="Accorder la guitare, vérifier le piano et jouer ses premiers morceaux en couleurs, à 4 ans, avec un parent." />
@@ -14,6 +54,22 @@
     <title>Do Ré Mi Couleurs</title>
   </head>
   <body>
+    <!-- Inerte tant qu'il ne sert pas : ni affiché, ni lu. -->
+    <template id="morceau-manquant">
+      <div id="manque" role="alert">
+        <style>
+          #manque { box-sizing: border-box; max-width: 34rem; margin: 0 auto; padding: 24px 16px; font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif; line-height: 1.5; color: #2b2140; overflow-wrap: anywhere; }
+          #manque h1 { margin: 0 0 12px; font-size: 1.5rem; line-height: 1.2; }
+          #manque p { margin: 0 0 12px; }
+          #manque button { min-height: 56px; margin-top: 8px; padding: 8px 24px; border: 0; border-radius: 16px; font: inherit; font-weight: 700; color: #fff; background: #2f6294; cursor: pointer; }
+          #manque button:focus-visible { outline: 4px solid #2b2140; outline-offset: 3px; }
+        </style>
+        <h1>Il manque un morceau de l’application</h1>
+        <p>Connectez-vous à internet, puis touchez «&nbsp;Réessayer&nbsp;» ou rouvrez l’application.</p>
+        <p>Ne la désinstallez pas&nbsp;: les étoiles gagnées sont gardées dedans.</p>
+        <button type="button" id="reessayer">Réessayer</button>
+      </div>
+    </template>
     <div id="racine"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

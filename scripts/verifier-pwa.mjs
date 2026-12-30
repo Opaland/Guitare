@@ -47,11 +47,21 @@ if (sw) {
   const version = /'doremi-([0-9a-f]+)'/.exec(sw)?.[1]
   const liste = /const FICHIERS = (\[.*\])/.exec(sw)?.[1]
   const empreintes = /const SONS = (\{.*\})/.exec(sw)?.[1]
+  const deLAppli = JSON.parse(/const EMPREINTES = (\{.*\})/.exec(sw)?.[1] ?? '{}')
   if (!version || !liste || !empreintes) fautes.push('sw.js : ni version ni liste de fichiers')
   else {
     const fichiers = JSON.parse(liste)
     const sons = Object.entries(JSON.parse(empreintes))
-    await Promise.all(fichiers.map(lire))
+    const code = fichiers.filter((f) => /\.(js|css)$/.test(f))
+    await Promise.all(
+      fichiers.map(async (f) => {
+        const octets = await lire(f)
+        if (!octets || createHash('sha256').update(octets).digest('hex') === deLAppli[f]) return
+        // La même règle que le travailleur (#174) : la page peut être retouchée, si elle nomme le code de cette version.
+        const page = f === './' || f === 'index.html'
+        if (!page || !code.every((c) => octets.includes(c))) fautes.push(`${f} : pas le fichier de cette version`)
+      }),
+    )
     await Promise.all(
       sons.map(async ([son, empreinte]) => {
         const octets = await lire(son)
