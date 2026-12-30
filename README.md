@@ -46,15 +46,15 @@ de personas dans `docs/revues/`.
   d'accueil ».
 - **Android** : ouvrir dans Chrome → menu ⋮ → « Installer l'application ».
 
-Quand une nouvelle version est publiée, l'application le dit à l'accueil et au
-coin des parents ; « Recharger » suffit.
+Quand une nouvelle version est publiée, l'application le dit à l'accueil,
+dans « Instruments » et au coin des parents ; « Recharger » suffit.
 
 Mieux vaut installer avant de commencer : installée, l'application garde les
 étoiles et les séances cochées. Ouverte seulement dans Safari, l'iPhone peut
 les effacer après une semaine sans visite, et l'application installée ne
 reprend pas celles gagnées dans Safari. Si l'appareil refuse de les garder
-(mémoire pleine, par exemple), l'accueil, la liste des morceaux et le coin des
-parents le disent.
+(mémoire pleine, par exemple), l'accueil, l'écran « Bravo ! », la liste des
+morceaux et le coin des parents le disent.
 
 Le micro n'est utilisé que pour écouter la note jouée, sur l'appareil :
 rien n'est enregistré ni envoyé.

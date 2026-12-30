@@ -1,5 +1,5 @@
 import { Sampler, Scheduler } from 'smplr'
-import { aReprendre } from '../core/ecoute'
+import { aReprendre, contexteFige } from '../core/ecoute'
 import { frequence, LA_REFERENCE } from '../core/notes'
 import { DOSSIERS, ENREGISTREMENTS } from '../core/sons'
 
@@ -14,6 +14,9 @@ const coups = new Set<OscillatorNode>()
 
 /** Vrai quand une mise en pause est demandée : l'état du contexte met un instant à le dire. */
 let auRepos = false
+
+/** Dernier moment où l'on a vu l'horloge du contexte avancer ; rien quand il est en pause : elle ne doit pas avancer. */
+let vu: { quand: number; temps: number } | undefined
 
 export type Timbre = 'corde' | 'clavier'
 const TIMBRES: Timbre[] = ['corde', 'clavier']
@@ -45,8 +48,24 @@ export function chargerLesSons(): Promise<Banque> {
   return banque
 }
 
+/**
+ * Un contexte peut se dire en marche sans avancer (iPhone, après un appel) : tout serait muet jusqu'à la fermeture.
+ * Même règle que le micro (`core/ecoute.ts`), qui a son contexte à lui ; ici on regarde à chaque son, donc souvent
+ * pendant un toucher, le seul moment où un iPhone laisse démarrer un contexte neuf (lot 54).
+ */
+function abandonnerSiFige(): void {
+  if (!contexte || !vu || !contexteFige({ ecoule: performance.now() - vu.quand, tempsAuDepart: vu.temps, temps: contexte.currentTime })) return
+  couperLeSon()
+  void contexte.close().catch(() => undefined)
+  contexte = bus = vu = enPreparation = undefined
+  // Les instruments tenaient à ce contexte : les notes simples sonnent le temps de les rebrancher.
+  for (const t of TIMBRES) delete prets[t]
+}
+
 function ctx(): AudioContext {
+  abandonnerSiFige()
   contexte ??= new AudioContext()
+  if (!vu || contexte.currentTime > vu.temps) vu = { quand: performance.now(), temps: contexte.currentTime }
   // « suspended », ou « interrupted » sur iPhone après un appel ou un écran verrouillé.
   if (auRepos || aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
   auRepos = false
@@ -84,14 +103,18 @@ export function preparer(): Promise<void> {
           scheduler: Scheduler(c, { lookaheadMs: 600_000 }),
         })
         await instrument.ready
-        prets[t] = instrument
+        // Abandonné entre-temps : il ne sonnerait plus.
+        if (contexte === c) prets[t] = instrument
       }),
     )
     // Pour les parcours : à partir d'ici, ce sont les enregistrements qui sonnent.
-    document.documentElement.dataset.sons = 'prets'
+    if (contexte === c) document.documentElement.dataset.sons = 'prets'
   })
-  enPreparation.catch(() => (enPreparation = undefined))
-  return enPreparation
+  const essai = enPreparation
+  essai.catch(() => {
+    if (enPreparation === essai) enPreparation = undefined
+  })
+  return essai
 }
 
 /** Pour les parcours : chaque note qui part, et chaque coupure. */
@@ -186,7 +209,9 @@ export function couperLeSon(): void {
 /** On quitte l'écran, ou l'application est cachée : plus un son, et le contexte audio en pause (règle 5). */
 export function reposer(): void {
   couperLeSon()
+  abandonnerSiFige()
   if (!contexte) return
+  vu = undefined
   auRepos = true
   void contexte.suspend().catch(() => undefined)
 }

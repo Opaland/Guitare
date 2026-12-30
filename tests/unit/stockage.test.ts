@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ajouterEtoile, lireEtoiles } from '../../src/core/progres'
 import { ecrireClavier, ecrireGuitareJouet, ecrireLa, lireClavier, lireCouleurs, lireGuitareJouet, lireLa } from '../../src/core/reglages'
 import { effacerSeances, finirPourAujourdhui, lireDerniere, lireSeancesFaites } from '../../src/core/seances'
-import { ecritureRefusee, etatDeLAppareil, STOCKAGE, suivreLeStockage } from '../../src/core/stockage'
+import { ecritureRefusee, etatDeLAppareil, STOCKAGE, suivreLeStockage, unAutreOngletAEcrit } from '../../src/core/stockage'
 
 const HZ = [277.2, 307.6, 343.2, 370, 420.1, 468.9, 520.3]
 
@@ -194,6 +194,43 @@ describe('le stockage de l’appareil', () => {
       expect(etatDeLAppareil()).toBe('garde')
       expect(s.m.has('doremi.etoiles')).toBe(false)
       expect(lireEtoiles()).toEqual({})
+    })
+
+    /** Rien dans l'appareil, une étoile refusée ici : « rien » avant, « rien » après la remise à zéro, seul l'autre onglet peut le dire. */
+    function premiereRefusee() {
+      const s = faux(true)
+      poser({ value: s })
+      ajouterEtoile('coucou')
+      s.pleine = false
+      return s
+    }
+    const ETOILES = 'doremi.etoiles'
+
+    it('l’appareil était vide, l’autre gagne une étoile puis remet tout à zéro : celle d’ici ne revient pas (lot 54)', async () => {
+      const s = premiereRefusee()
+      let prevenu = 0
+      const quitter = suivreLeStockage(() => prevenu++)
+      await Promise.resolve()
+      prevenu = 0
+      unAutreOngletAEcrit({ key: ETOILES, oldValue: null, newValue: DE_L_AUTRE })
+      unAutreOngletAEcrit({ key: ETOILES, oldValue: DE_L_AUTRE, newValue: null })
+      await Promise.resolve()
+      expect(prevenu).toBe(1)
+      expect(etatDeLAppareil()).toBe('garde')
+      expect(s.m.has(ETOILES)).toBe(false)
+      expect(lireEtoiles()).toEqual({})
+      quitter()
+    })
+
+    it('une nouvelle en retard, d’avant le refus, ou d’un autre réglage : l’étoile d’ici attend toujours, et s’écrit (lot 54)', () => {
+      const s = etoileRefusee()
+      const vu = s.m.get(ETOILES)!
+      unAutreOngletAEcrit({ key: ETOILES, oldValue: null, newValue: '{"coucou":9}' })
+      unAutreOngletAEcrit({ key: ETOILES, oldValue: '{"coucou":9}', newValue: vu })
+      unAutreOngletAEcrit({ key: 'doremi.la', oldValue: null, newValue: '445' })
+      unAutreOngletAEcrit({ key: null, oldValue: null, newValue: null })
+      expect(etatDeLAppareil()).toBe('garde')
+      expect(JSON.parse(s.m.get(ETOILES)!)).toEqual({ 'mi-re-do': 1, coucou: 1 })
     })
 
     it('une étoile de plus ici s’ajoute à celles de l’autre, pas à l’ancien compte', () => {

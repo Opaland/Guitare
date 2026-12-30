@@ -101,6 +101,15 @@ describe('les séances de cinq minutes', () => {
     expect(SEANCES[6]!.etapes[2]!.texte).toMatch(/à la guitare.*chef au clavier/)
   })
 
+  it('séances 7 et 8 avec une vraie guitare : l’écran remplace le clavier, comme aux séances 4 et 6 (lot 54)', () => {
+    for (const reperes of ['piano', 'gommettes'] as const) for (const n of [7, 8]) {
+      const s = seancesPour(false, reperes)[n - 1]!
+      expect(s.materiel, `séance ${n}`).toMatch(/^Le clavier ou l’écran/)
+      expect(s.materiel, `séance ${n}`).toMatch(/guitare.*accordée juste avant/)
+      expect(s.bref, `séance ${n}`).toMatch(/^clavier ou écran.*guitare/)
+    }
+  })
+
   it('la toute première séance ne demande aucun matériel ni aucune préparation', () => {
     expect(SEANCES[0]!.materiel).toMatch(/rien d’autre/)
     expect(SEANCES[0]!.etapes.some((e) => e.route === 'guitare')).toBe(false)

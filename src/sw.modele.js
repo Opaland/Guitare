@@ -3,18 +3,20 @@
 const CACHE = 'doremi-__VERSION__'
 /** L'application : gardée d'abord, tout ou rien. */
 const FICHIERS = '__FICHIERS__'
+/** Leur empreinte : un fichier effacé par le téléphone ne se remplace que par le même, jamais par celui d'une autre version (lot 54). */
+const EMPREINTES = '__EMPREINTES__'
 /** Les sons et leur empreinte : un son manqué se rattrape, la note simple sonne en attendant (#124). */
 const SONS = '__SONS__'
 
 // Toujours le cache de cette version : pendant une mise à jour, l'ancien est encore là.
 const lire = (demande) => caches.open(CACHE).then((c) => c.match(demande, { ignoreSearch: true, ignoreVary: true }))
 
-/** Garde un son s'il est entier et de cette version : ni erreur, ni morceau, ni page de connexion au wifi. */
-async function garder(son, reponse) {
+/** Garde un son, ou un fichier de l'application, s'il est entier et de cette version : ni erreur, ni morceau, ni page de connexion au wifi. */
+async function garder(fichier, reponse) {
   if (!reponse || reponse.status !== 200) return
   const octets = await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer())
   const empreinte = [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('')
-  if (empreinte === SONS[son]) await (await caches.open(CACHE)).put(son, reponse)
+  if (empreinte === (SONS[fichier] ?? EMPREINTES[fichier])) await (await caches.open(CACHE)).put(fichier, reponse)
 }
 
 /** Un son qui pend retiendrait la version suivante : le navigateur attend qu'on ait fini pour lui passer la main. */
@@ -26,21 +28,37 @@ function abandon() {
   return c.signal
 }
 
-/** Les sons en chemin : la page et le rattrapage ne demandent pas deux fois le même. */
+/** Les fichiers en chemin : la page et le rattrapage ne demandent pas deux fois le même. */
 const enChemin = new Map()
 
-function demanderLeSon(son) {
-  if (!enChemin.has(son)) {
-    const demande = fetch(new Request(son, { cache: 'no-cache' }), { signal: abandon() })
+function demander(fichier) {
+  if (!enChemin.has(fichier)) {
+    const demande = fetch(new Request(fichier, { cache: 'no-cache' }), { signal: abandon() })
       .then(async (reponse) => {
         // Téléphone plein : le son se joue, il n'est seulement pas gardé.
-        await garder(son, reponse.clone()).catch(() => undefined)
+        await garder(fichier, reponse.clone()).catch(() => undefined)
         return reponse
       })
-      .finally(() => enChemin.delete(son))
-    enChemin.set(son, demande)
+      .finally(() => enChemin.delete(fichier))
+    enChemin.set(fichier, demande)
   }
-  return enChemin.get(son).then((reponse) => reponse.clone())
+  return enChemin.get(fichier).then((reponse) => reponse.clone())
+}
+
+/**
+ * Le téléphone a effacé un fichier de l'application : on le reprend, une demande par manquant et par passage (lot 54).
+ * « a-reparer » : pas de réseau, la page redemandera à son retour. Un autre contenu (nouvelle version, page de connexion
+ * au wifi) ou un téléphone plein ne se disent pas : redemander aussitôt téléchargerait sans fin.
+ */
+async function reparer() {
+  const manquants = async (liste) => (await Promise.all(liste.map(async (f) => !(await lire(f)) && f))).filter(Boolean)
+  const perdus = await manquants(FICHIERS)
+  if (!perdus.length) return
+  let sansReseau = false
+  await Promise.all(perdus.map((f) => demander(f).catch(() => (sansReseau = true))))
+  const entiere = !(await manquants(perdus)).length
+  if (!entiere && !sansReseau) return
+  for (const page of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) page.postMessage(entiere ? 'reparee' : 'a-reparer')
 }
 
 self.addEventListener('install', (e) => {
@@ -83,7 +101,7 @@ self.addEventListener('message', (e) => {
     return
   }
   if (e.data !== 'sons') return
-  e.waitUntil(Promise.all(Object.keys(SONS).map(async (son) => (await lire(son)) || demanderLeSon(son).catch(() => undefined))))
+  e.waitUntil(Promise.all([reparer(), ...Object.keys(SONS).map(async (son) => (await lire(son)) || demander(son).catch(() => undefined))]))
 })
 
 self.addEventListener('fetch', (e) => {
@@ -95,7 +113,7 @@ self.addEventListener('fetch', (e) => {
     lire(request).then(
       (enCache) =>
         enCache ||
-        (son ? demanderLeSon(son) : fetch(request)).catch(() => (request.mode === 'navigate' ? lire('./') : Response.error())),
+        (son ? demander(son) : fetch(request)).catch(() => (request.mode === 'navigate' ? lire('./') : Response.error())),
     ),
   )
 })
