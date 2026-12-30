@@ -108,6 +108,7 @@ export function Accordeur() {
   // Du pincement d'avant à celui-ci, la corde a-t-elle bougé ? (#132)
   const pincements = useRef(new Pincements())
   const [avant, setAvant] = useState<number | null>(null)
+  const [avantDAvant, setAvantDAvant] = useState<number | null>(null)
   const [debut, setDebut] = useState<number | null>(null)
   const bruitDepuis = useRef<number | null>(null)
   const calmeDepuisLeBruit = useRef<number | null>(null)
@@ -142,6 +143,7 @@ export function Accordeur() {
     // Le niveau, pas le volume de la note : lui tombe à zéro quand le détecteur hésite, et tout semblerait remonter.
     pincements.current.entendre(pincements.current.lire(brut), ecoute.niveau, maintenant)
     setAvant(pincements.current.avant)
+    setAvantDAvant(pincements.current.avantDAvant)
     setDebut(pincements.current.actuel)
   }, [brut, ecoute.niveau, ecoute.trame])
 
@@ -275,6 +277,16 @@ export function Accordeur() {
   // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104). Un nouveau pincement aussi : la phrase
   // du progrès est plus longue, et c'est sa fin qui dit d'arrêter. Entre « grave » et « aigu » d'un même son, rien ne bouge.
   const carteVerdict = useRef<HTMLElement>(null)
+  const montrerLeVerdict = () => {
+    // Le geste, puis le titre : s'ils ne tiennent pas ensemble, c'est le titre qui reste. Déjà à l'écran, rien ne bouge.
+    const geste = carteVerdict.current?.querySelector<HTMLElement>('.verdict-geste') ?? null
+    montrerLeResultat(geste)
+    montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre') ?? null)
+    // Et ce que le micro entend, juste au-dessus (lot 52, Mamie Odile), mais seulement si la ligne, le titre et tout le geste
+    // tiennent ensemble. Sinon le geste prime, même s'il dépasse déjà : c'est sa fin qui dit d'arrêter (règle 4, Gaspard).
+    const mot = carteVerdict.current?.querySelector<HTMLElement>('.verdict-oreille') ?? null
+    if (geste && mot && geste.getBoundingClientRect().bottom - mot.getBoundingClientRect().top + 6 <= window.innerHeight) montrerLeResultat(mot)
+  }
   const etatAffiche = affiche?.etat
   const etatDAvant = useRef(etatAffiche)
   const debutDAvant = useRef(debut)
@@ -285,20 +297,7 @@ export function Accordeur() {
     // La question se glisse au-dessus du geste, et le pousse.
     const posee = question && !questionDAvant.current
     questionDAvant.current = question
-    if (etatAffiche && (repince || posee || etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) {
-      // Le geste, puis le titre : s'ils ne tiennent pas ensemble, c'est le titre qui reste. Déjà à l'écran, rien ne bouge.
-      const geste = carteVerdict.current?.querySelector<HTMLElement>('.verdict-geste') ?? null
-      montrerLeResultat(geste)
-      montrerLeResultat(carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre') ?? null)
-      // Et ce que le micro entend, juste au-dessus : en gros texte, il restait hors de l'écran (lot 52, Mamie Odile). Mais
-      // jamais au prix de la fin du geste, qui dit d'arrêter ; et « Stop ! » garde toute la place.
-      const mot = carteVerdict.current?.querySelector<HTMLElement>('.verdict-oreille') ?? null
-      if (geste && mot) {
-        const bas = geste.getBoundingClientRect().bottom
-        const tientEnsemble = bas - mot.getBoundingClientRect().top + 6 <= window.innerHeight
-        if (tientEnsemble || (bas > window.innerHeight && etatAffiche !== 'danger')) montrerLeResultat(mot)
-      }
-    }
+    if (etatAffiche && (repince || posee || etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) montrerLeVerdict()
     etatDAvant.current = etatAffiche
   }, [etatAffiche, debut, question])
 
@@ -455,7 +454,7 @@ export function Accordeur() {
                   </button>
                 </div>
               )}
-              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : gesteAvecProgres(affiche, avant, debut ?? undefined)}</p>
+              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : gesteAvecProgres(affiche, corde, avant, debut ?? undefined, avantDAvant)}</p>
             </>
           ) : (
             <>
@@ -539,6 +538,12 @@ export function Accordeur() {
           <button className="bouton secondaire" onClick={() => direJouet(true)}>
             C'est une guitare-jouet : ne plus l'accorder
           </button>
+          {/* Micro coupé, il n'y a plus de verdict où revenir. Rien n'est décidé : une note nette retirera la question. */}
+          {sansIssue && ecoute.etat === 'ecoute' && (
+            <button className="bouton secondaire" onClick={montrerLeVerdict}>
+              Non, continuer
+            </button>
+          )}
         </div>
       </section>
     </Page>
