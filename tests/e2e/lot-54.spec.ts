@@ -178,23 +178,22 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
       await expect(page.getByTestId('bravo')).toBeVisible()
       await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
       // Sur WebKit, la page glisse encore quand la fête paraît : on la mesure quand elle ne bouge plus.
+      // Une seconde entière : sur une machine chargée, deux mesures égales peuvent tomber avant le dernier glissement (vu une fois, 10 et 17 px, lot 61).
       let avant = NaN
+      let calmes = 0
       await expect.poll(async () => {
         const y = (await page.getByTestId('bravo').boundingBox())!.y
-        const bouge = y !== avant
+        calmes = y === avant ? calmes + 1 : 0
         avant = y
-        return bouge
-      }, { intervals: [250] }).toBe(false)
-      return { doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
+        return calmes
+      }, { intervals: [250] }).toBeGreaterThanOrEqual(4)
+      const defile = await page.evaluate(() => ({ y: scrollY, haute: document.documentElement.scrollHeight }))
+      return { defile, doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
     }
     const gardee = await fete(false)
     const refusee = await fete(true)
     // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
-    const vues = await page.evaluate(() => ({ defile: scrollY, haute: document.documentElement.scrollHeight, partition: document.querySelector('.partition')!.getBoundingClientRect().height }))
-    const encoreGardee = await fete(false)
-    const vuesGardee = await page.evaluate(() => ({ defile: scrollY, haute: document.documentElement.scrollHeight, partition: document.querySelector('.partition')!.getBoundingClientRect().height }))
-    const troisieme = await fete(true)
-    expect(Math.abs(refusee.boite.y - gardee.boite.y), JSON.stringify({ gardee, refusee, vues, encoreGardee, vuesGardee, troisieme })).toBeLessThan(10)
+    expect(Math.abs(refusee.boite.y - gardee.boite.y), JSON.stringify({ gardee, refusee })).toBeLessThan(10)
     expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
     if (taille === 100) {
       // Il retape au même endroit : la fête reste.
