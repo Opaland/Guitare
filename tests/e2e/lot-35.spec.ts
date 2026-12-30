@@ -2,15 +2,9 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
 import { fauxMicro, type NoteJouee } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+import { appuyerSurLesTouches } from './touches'
 
 test.beforeEach(choisirLesGommettes)
-
-/** Do, puis Ré, puis Mi tenu longtemps. */
-const TROIS: NoteJouee[] = [
-  { midi: 60, debut: 0.3, duree: 1 },
-  { midi: 62, debut: 1.9, duree: 1 },
-  { midi: 64, debut: 3.5, duree: 40 },
-]
 
 async function ouvrir(page: Page, notes: NoteJouee[]) {
   await fauxMicro(page, notes)
@@ -20,9 +14,11 @@ async function ouvrir(page: Page, notes: NoteJouee[]) {
 }
 
 test('contrôle : on revient d’une touche, même tenue, et tout effacer se confirme', async ({ page }) => {
-  const consigne = await ouvrir(page, TROIS)
+  const consigne = await ouvrir(page, [])
   await expect(consigne).toContainText('Appuyez sur le Do')
   await expect(consigne.getByRole('button')).toHaveCount(0)
+  // Do, puis Ré, puis Mi tenu longtemps.
+  await appuyerSurLesTouches(page, [60, 62, 64])
   await expect(consigne).toContainText('Appuyez sur le Fa', { timeout: 20_000 })
   const avant = consigne.getByRole('button', { name: 'Revenir à la touche d’avant' })
   const tout = consigne.getByRole('button', { name: 'Recommencer au Do' })
@@ -42,7 +38,7 @@ test('contrôle : on revient d’une touche, même tenue, et tout effacer se con
 })
 
 test('contrôle : en cas de doute, « Revenir » reste en place et efface le doute', async ({ page }) => {
-  // Le Do une seconde fois, quand l'écran demande le Ré.
+  // Le Do une seconde fois, quand l'écran demande le Ré. Le premier ne dure qu'une seconde : l'écran promet que cela suffit.
   const consigne = await ouvrir(page, [
     { midi: 60, debut: 0.3, duree: 1 },
     { midi: 60, debut: 1.9, duree: 40 },
@@ -58,7 +54,8 @@ test('contrôle : en cas de doute, « Revenir » reste en place et efface le dou
 })
 
 test('contrôle : un Si compté à tort se reprend depuis le résultat', async ({ page }) => {
-  const consigne = await ouvrir(page, [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi, debut: 0.3 + i * 1.6, duree: 1 })))
+  const consigne = await ouvrir(page, [])
+  await appuyerSurLesTouches(page)
   await expect(page.getByTestId('bilan')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('bilan').getByRole('button', { name: 'Revenir à la touche d’avant' }).click()
   await expect(page.getByRole('heading', { name: /Encore 1 touche/ })).toBeVisible()

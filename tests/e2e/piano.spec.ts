@@ -1,17 +1,11 @@
 import { expect, test, vraieGuitare } from './banc'
 import { COULEURS } from '../../src/core/notes'
-import { fauxMicro, type NoteJouee } from './faux-micro'
+import { fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+import { appuyerSurLesTouches, decalees } from './touches'
 
 // Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
 test.beforeEach(choisirLesGommettes)
-
-const BLANCHES = [60, 62, 64, 65, 67, 69, 71]
-
-/** Les sept touches blanches l'une après l'autre, décalées de `ecart` demi-tons. */
-function gamme(ecart = 0): NoteJouee[] {
-  return BLANCHES.map((m, i) => ({ midi: m + ecart, debut: 0.3 + i * 1.6, duree: 1 }))
-}
 
 test('quelle note je joue : le La du diapason s’affiche juste, avec sa couleur', async ({ page }) => {
   await fauxMicro(page, [{ midi: 69 }])
@@ -39,27 +33,29 @@ test('quelle note je joue : une touche 40 centièmes trop haut est dite « trop 
 })
 
 test('contrôle : sept touches justes, le clavier est déclaré juste', async ({ page }) => {
-  await fauxMicro(page, gamme())
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  await expect(page.getByTestId('consigne')).toContainText('Appuyez sur le Do')
+  await appuyerSurLesTouches(page)
   await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
 })
 
 test('contrôle : un clavier redevenu juste efface l’ancien réglage « guitare accordée sur le clavier »', async ({ page }) => {
-  await fauxMicro(page, gamme())
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.evaluate(() => localStorage.setItem('doremi.la', '447.7'))
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page)
   await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
   expect(await page.evaluate(() => localStorage.getItem('doremi.la'))).toBeNull()
 })
 
 test('contrôle : clavier 30 centièmes trop haut → on accorde la guitare dessus, et l’accordeur le sait', async ({ page }) => {
   await vraieGuitare(page)
-  await fauxMicro(page, gamme(0.3))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, decalees(0.3))
   const bilan = page.getByTestId('bilan')
   await expect(bilan).toContainText('un peu trop haut partout', { timeout: 20_000 })
   await bilan.getByRole('button', { name: 'Accorder la guitare sur ce clavier' }).click()
@@ -110,18 +106,10 @@ const JOUET = [61.0, 62.8, 64.7, 66.0, 68.2, 70.1, 71.9]
 
 test('contrôle d’un piano-jouet : on confirme les touches, puis l’application l’apprend tel qu’il est (lot 11)', async ({ page }) => {
   test.setTimeout(60_000)
-  await fauxMicro(page, JOUET.map((midi, i) => ({ midi, debut: 0.3 + i * 3, duree: 2.4 })))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
-  for (const nom of ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
-    await expect(page.getByTestId('consigne')).toContainText(`Appuyez sur le ${nom}`, { timeout: 6000 })
-    // Le Ré du jouet (62,8) et le Si (71,9) tombent tout seuls ou non selon l'arrondi : on confirme quand c'est demandé.
-    await expect(async () => {
-      if (await page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`).isVisible()) await confirmer.click({ timeout: 500 })
-      await expect(page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`)).toHaveCount(0, { timeout: 300 })
-    }).toPass({ timeout: 6000 })
-  }
+  await appuyerSurLesTouches(page, JOUET)
   const bilan = page.getByTestId('bilan')
   // Toutes arrondies au demi-ton du dessus : le bilan parle de « Transpose », et propose quand même d'apprendre.
   await expect(bilan).toContainText('Le clavier est décalé de 1 demi-ton')
@@ -148,15 +136,13 @@ test('contrôle d’un piano-jouet : on confirme les touches, puis l’applicati
 })
 
 test('contrôle : la même note sept fois ne s’apprend pas, et l’écran dit pourquoi', async ({ page }) => {
-  await fauxMicro(page, Array.from({ length: 7 }, (_, i) => ({ midi: 62, debut: 0.3 + i * 1.6, duree: 1 })))
+  test.slow()
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
-  for (const nom of ['Do', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
-    await expect(page.getByTestId('consigne')).toContainText(`Appuyez sur le ${nom}`, { timeout: 6000 })
-    await confirmer.click()
-  }
+  // Sept fois la touche Ré : elle ne compte toute seule que pour le Ré, les six autres se confirment.
+  await appuyerSurLesTouches(page, [62, 62, 62, 62, 62, 62, 62])
   await expect(page.getByTestId('refus-clavier')).toContainText('deux de ses touches sonnent presque pareil')
   // Recommencer n'y changerait rien : l'écran ne le demande pas.
   await expect(page.getByTestId('bilan').locator('p').filter({ hasText: /recommencez/i })).toHaveCount(0)
@@ -170,29 +156,23 @@ test('contrôle : la même note sept fois ne s’apprend pas, et l’écran dit 
 })
 
 test('un clavier contrôlé juste fait oublier l’ancien clavier appris', async ({ page }) => {
-  await fauxMicro(page, gamme())
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page)
   await expect(page.getByTestId('bilan')).toContainText('Votre clavier est juste', { timeout: 20_000 })
   expect(await page.evaluate(() => localStorage.getItem('doremi.clavier'))).toBeNull()
 })
 
 test('refaire le contrôle d’un piano déjà appris : l’écran propose de le remplacer, et le remplace vraiment (relecture adverse du lot 11)', async ({ page }) => {
-  await fauxMicro(page, JOUET.map((midi, i) => ({ midi, debut: 0.3 + i * 1.6, duree: 1 })))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   // Un autre clavier, appris plus tôt.
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[282,304,324,351,395,441,498]}'))
   await page.reload()
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  const confirmer = page.getByRole('button', { name: 'Oui, c\'est bien cette touche' })
-  for (const nom of ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si']) {
-    await expect(page.getByTestId('consigne')).toContainText(`Appuyez sur le ${nom}`, { timeout: 6000 })
-    await expect(async () => {
-      if (await page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`).isVisible()) await confirmer.click({ timeout: 500 })
-      await expect(page.getByTestId('consigne').getByText(`Appuyez sur le ${nom}`)).toHaveCount(0, { timeout: 300 })
-    }).toPass({ timeout: 6000 })
-  }
+  await appuyerSurLesTouches(page, JOUET)
   const bilan = page.getByTestId('bilan')
   // Rien n'est « noté » tant qu'on n'a pas appris CES mesures.
   await expect(bilan.getByTestId('clavier-appris')).toHaveCount(0)
