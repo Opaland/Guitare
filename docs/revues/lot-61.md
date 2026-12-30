@@ -24,3 +24,16 @@ vérification des tests, sous Chromium, les 18 morceaux sur 14 écrans.
 ## Reporté
 
 - Très petits écrans couchés, grands écrans, mots près de la rangée suivante : #188.
+
+## Après la fusion (0.40.1)
+
+- La CI rougissait par moments sous WebKit, dès le lot 54 : à 200 %, en
+  360 × 640, le moteur recalait la page pendant « Bravo ! » et coupait
+  jusqu'à 33 px du dernier bouton dans l'essai. Mesuré avec trois variantes :
+  le recalage coupé partout, cinq essais sur cinq sont justes ; sinon, aucun
+  sur dix. Vu sous WebKit 27 en CI, pas sur un vrai iPhone.
+- Relecture adverse de la correction, deux medium corrigés : le recalage,
+  coupé d'abord sur tout l'écran du morceau, faisait sauter le texte du parent
+  de 23 à 45 px à chaque son entendu au micro ; il n'est plus coupé que
+  pendant la fête, et le test le vérifie. La date du premier échec était
+  fausse dans cette note.

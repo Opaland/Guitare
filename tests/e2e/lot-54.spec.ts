@@ -169,6 +169,9 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
       await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
       if (refusee) await remplir(page)
       const touche = page.locator('.touche.en-avant')
+      const recalage = () => page.locator('.page').evaluate((e) => getComputedStyle(e).getPropertyValue('overflow-anchor'))
+      // Pendant le jeu, le recalage du navigateur garde en place ce que lit le parent ; il n'est coupé qu'à la fête.
+      expect(await recalage()).toBe('auto')
       let doigt = { x: 0, y: 0 }
       for (let i = 0; i < 7; i++) {
         const b = (await touche.boundingBox())!
@@ -177,8 +180,9 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
       }
       await expect(page.getByTestId('bravo')).toBeVisible()
       await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
+      expect(await recalage()).toBe('none')
       // Sur WebKit, la page glisse encore quand la fête paraît : on la mesure quand elle ne bouge plus.
-      // Une seconde entière : sur une machine chargée, deux mesures égales peuvent tomber avant le dernier glissement (vu une fois, 10 et 17 px, lot 61).
+      // Une seconde entière : deux mesures égales peuvent tomber entre deux glissements.
       let avant = NaN
       let calmes = 0
       await expect.poll(async () => {
@@ -188,10 +192,12 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
         return calmes
       }, { intervals: [250] }).toBeGreaterThanOrEqual(4)
       const defile = await page.evaluate(() => ({ y: scrollY, haute: document.documentElement.scrollHeight }))
-      return { defile, doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
+      return { defile, dernier: (await page.getByTestId('bravo').locator('.boutons > *').last().boundingBox())!, doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
     }
     const gardee = await fete(false)
     const refusee = await fete(true)
+    // Le dernier bouton de la fête est entier à l'écran : WebKit recalait la page après coup et le coupait.
+    for (const f of [gardee, refusee]) expect(f.dernier.y + f.dernier.height, JSON.stringify({ gardee, refusee })).toBeLessThanOrEqual(641)
     // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
     expect(Math.abs(refusee.boite.y - gardee.boite.y), JSON.stringify({ gardee, refusee })).toBeLessThan(10)
     expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
