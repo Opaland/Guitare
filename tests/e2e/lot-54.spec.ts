@@ -177,6 +177,14 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
       }
       await expect(page.getByTestId('bravo')).toBeVisible()
       await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
+      // Sur WebKit, la page glisse encore quand la fête paraît : on la mesure quand elle ne bouge plus.
+      let avant = NaN
+      await expect.poll(async () => {
+        const y = (await page.getByTestId('bravo').boundingBox())!.y
+        const bouge = y !== avant
+        avant = y
+        return bouge
+      }, { intervals: [250] }).toBe(false)
       return { doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
     }
     const gardee = await fete(false)
