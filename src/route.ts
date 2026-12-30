@@ -9,7 +9,7 @@ const decoder = (texte = '') => {
     return ''
   }
 }
-const lire = () => decoder(brute().split('?de=')[0])
+export const lire = () => decoder(brute().split('?de=')[0])
 const lireOrigine = () => decoder(brute().split('?de=')[1])
 /** Au-delà, on ne retient plus que l'écran lui-même : à tourner en rond, l'adresse grandirait sans fin. */
 const ADRESSE_MAX = 200

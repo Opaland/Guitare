@@ -222,7 +222,7 @@ function Echo() {
 export function Oreille({ jeu }: { jeu: 'voix' | 'echo' | 'tambour' }) {
   const origine = useOrigine()
   return (
-    <Page titre="Jeux d'oreille">
+    <Page titre="Jeux d'oreille" precision={jeu === 'voix' ? "L'ours et l'oiseau" : jeu === 'echo' ? "L'écho" : 'Le tambour'}>
       <nav className="onglets trois" aria-label="Trois jeux">
         <a className="onglet" href={lien('oreille', origine)} aria-current={jeu === 'voix' ? 'page' : undefined}>
           <span aria-hidden="true">🐻 🐦</span> L'ours et l'oiseau

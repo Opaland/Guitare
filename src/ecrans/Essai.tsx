@@ -8,6 +8,7 @@ import { CORDES, PLAGE_GUITARE } from '../core/guitare'
 import { attributionCourante, reperesCourants } from '../core/notes'
 import { bilan } from '../core/piano'
 import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
+import { useSuite } from '../focus'
 import { lien } from '../route'
 
 /** La confirmation prend la place du bouton touché : le second toucher d'un doigt pressé ne vaut pas « oui » (#107). */
@@ -24,6 +25,7 @@ const DIT_ETAT: Record<EtatMesure, string> = {
 /** Les cordes, une par une, sans rien tendre. */
 function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
   const ecoute = useEcoute(PLAGE_GUITARE)
+  const suite = useSuite()
   const [mesure] = useState(() => new MesureDeCorde())
   const [etatMesure, setEtatMesure] = useState<EtatMesure>('attente')
   /** Un son si loin de cette corde qu'on demande avant de le garder. */
@@ -87,7 +89,7 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
 
   return (
     <section ref={carte} className="carte cordes-essai" aria-labelledby="t-cordes">
-      <h2 id="t-cordes">1. Les six cordes, telles qu'elles sont</h2>
+      <h2 id="t-cordes" ref={suite}>1. Les six cordes, telles qu'elles sont</h2>
       <p>
         <strong>Ne tournez aucune mécanique.</strong> On ne cherche pas à accorder : on regarde ce que cette guitare donne aujourd'hui.
       </p>
@@ -95,7 +97,7 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
         <Micro ecoute={ecoute} inviter={etape === 0 ? 'Mesurer les cordes' : 'Continuer les cordes'}>
           {doute ? (
             <div role="alert">
-              <p>
+              <p ref={suite}>
                 <strong>
                   Était-ce bien la corde {corde.numero} ({corde.repere}) ?
                 </strong>{' '}
@@ -112,7 +114,7 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
             </div>
           ) : (
             <>
-              <p className="consigne" aria-live="polite" data-testid="corde-demandee">
+              <p ref={suite} className="consigne" aria-live="polite" data-testid="corde-demandee">
                 Pincez la corde {corde.numero} ({corde.repere})
               </p>
               <div className="une-des-phrases">
@@ -218,6 +220,7 @@ function Questions({ questions, essai, changer }: { questions: readonly Question
 
 export function Essai() {
   const [essai, setEssai] = useState(lireEssai)
+  const suite = useSuite()
   const [garde, setGarde] = useState(true)
   const [copie, setCopie] = useState<'oui' | 'non' | null>(null)
   const [vraiment, setVraiment] = useState(false)
@@ -298,7 +301,7 @@ export function Essai() {
         <Questions questions={QUESTIONS_ESSAI.filter((q) => q.enfant)} essai={essai} changer={changer} />
       </section>
       <section className="carte fiche-mesures" aria-labelledby="t-compte-rendu">
-        <h2 id="t-compte-rendu">Le compte rendu</h2>
+        <h2 id="t-compte-rendu" ref={suite}>Le compte rendu</h2>
         <pre data-testid="compte-rendu">{texte}</pre>
         <p className="discret">Rien n'est envoyé : c'est vous qui copiez ce texte. Il ne contient que ce que vous lisez ici, et aucun son.</p>
         <div className="boutons">

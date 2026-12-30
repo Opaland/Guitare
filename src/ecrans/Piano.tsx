@@ -12,6 +12,7 @@ import { bilan, justesse, lire, motAuMicro, signeDe, GESTE_TOUCHE_FAUSSE, MOT_JU
 import { apprendreClavier, ficheDeMesures, MOT_REFUS, MOT_REFUS_SANS_SUITE, PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
 import { tenir, toucheEncoreTenue, type Tenue } from '../core/relache'
 import { ecrireClavier, ecrireLa, laDecale, laValide, lireClavier, lireGuitareJouet } from '../core/reglages'
+import { useSuite } from '../focus'
 import { lien, useIci, useOrigine } from '../route'
 
 /** Temps pendant lequel une note doit tenir pour être retenue. */
@@ -24,6 +25,7 @@ function arrondi(cents: number): string {
 
 function QuelleNote({ hz }: { hz: number | null }) {
   const origine = useOrigine()
+  const suite = useSuite()
   const [derniere, setDerniere] = useState<number | null>(null)
   const profil = useMemo(lireClavier, [])
   useEffect(() => {
@@ -32,11 +34,16 @@ function QuelleNote({ hz }: { hz: number | null }) {
   const affichee = hz ?? derniere
   if (affichee === null) {
     return (
-      <section className="carte note-entendue" aria-live="polite" data-testid="note">
-        <p className="consigne">Appuyez sur une touche</p>
-        <p className="discret">Une seule à la fois, en la tenant une seconde.</p>
-        <p className="discret">{AIDE_ECOUTE.coque}</p>
-      </section>
+      // Un fragment, comme plus bas : la zone reste la même quand la note arrive. Elle garde le focus, et elle l'annonce (#158).
+      <>
+        <section className="carte note-entendue" aria-live="polite" data-testid="note" ref={suite} aria-labelledby="t-appuyez">
+          <p className="consigne" id="t-appuyez">
+            Appuyez sur une touche
+          </p>
+          <p className="discret">Une seule à la fois, en la tenant une seconde.</p>
+          <p className="discret">{AIDE_ECOUTE.coque}</p>
+        </section>
+      </>
     )
   }
   // Un clavier appris tel qu'il est n'est plus jugé « trop haut » : on dit quelle touche c'est (revue de Tonton Marc).
@@ -101,6 +108,7 @@ interface Suivie {
 
 function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | null } & Suivie) {
   const ici = useIci()
+  const suite = useSuite()
   const [doute, setDoute] = useState<number | null>(null)
   const [accordeSur, setAccordeSur] = useState<number | null>(null)
   // « Appris » veut dire : CES mesures-ci sont enregistrées — pas « un profil existe » (relecture adverse du lot 11).
@@ -241,7 +249,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
           {/* Le clavier d'abord : « la touche entourée » doit se voir avec la consigne (revue du lot 9a). */}
           <Clavier blanches={7} enAvant={new Set([60 + demandee])} etiquette="La touche à appuyer" />
           <section className="carte consigne-controle" aria-live="polite" data-testid="consigne">
-            <p className="consigne">
+            <p className="consigne" ref={suite}>
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
             </p>
             {etape > 0 && (
@@ -288,7 +296,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
 
       {resultat && (
         <section className={`carte ${resultat.diagnostic === 'juste' && resultat.auMicro ? 'reussite' : 'alerte'} bilan`} role="status" data-testid="bilan" ref={montrerLeResultat}>
-          <h2>{resultat.titre}</h2>
+          <h2 ref={suite}>{resultat.titre}</h2>
           {/* Deux touches qui sonnent pareil : recommencer n'y changerait rien, le refus plus bas dit la suite. */}
           {refus !== 'confondues' && <p>{resultat.explication}</p>}
           {/* Juste, rien de nouveau ; refusé ou appris, la phrase d'après le dit déjà. */}
@@ -308,7 +316,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               </button>
             )}
             {accordeSur !== null && (
-              <a className="bouton" href={lien('guitare', ici)}>
+              <a className="bouton" href={lien('guitare', ici)} ref={suite}>
                 C'est noté : accorder la guitare
               </a>
             )}
@@ -362,7 +370,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
           )}
           {aApprendre && appris && (
             <div data-testid="clavier-appris">
-              <p>
+              <p ref={suite}>
                 <strong>C'est noté : ce clavier est appris tel qu'il est.</strong> Dans les morceaux, « Jouer sur le vrai clavier » reconnaît
                 maintenant ses touches.
                 {/* Accordée sur ce clavier, l'application joue à sa hauteur, et la guitare aussi. */}
@@ -414,6 +422,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   const origine = useOrigine()
   const ici = useIci()
   const ecoute = useEcoute(PLAGE_CLAVIER)
+  const suite = useSuite()
   // Gardées ici, pas dans le contrôle : une notification ou un écran verrouillé coupe le micro,
   // et ne doit pas faire perdre les touches déjà faites (audit du 27/12).
   const [mesures, setMesures] = useState<Mesure[]>([])
@@ -428,7 +437,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
   }, [auBilan, arreter])
   const controle = <Controle hz={ecoute.hz} mesures={mesures} setMesures={setMesures} attendSilence={attendSilence} />
   return (
-    <Page titre="Vérifier le piano" retour="instruments">
+    <Page titre="Vérifier le piano" precision={mode === 'note' ? 'Quelle note je joue\u00a0?' : 'Contrôler le clavier'} retour="instruments">
       <nav className="onglets" aria-label="Deux façons de vérifier">
         <a className="onglet" href={lien('piano', origine)} aria-current={mode === 'note' ? 'page' : undefined}>
           Quelle note je joue&nbsp;?
@@ -446,7 +455,7 @@ export function Piano({ mode }: { mode: 'note' | 'controle' }) {
           inviter={mode === 'controle' && mesures.length > 0 ? 'Reprendre le contrôle' : 'Écouter le clavier'}
           avant={
             <section className="carte">
-              <h2>{mode === 'note' ? 'Savoir quelle note sonne' : mesures.length === 0 ? 'Sept touches, une minute' : `Encore ${reste} touche${reste > 1 ? 's' : ''} : on reprend où vous en étiez`}</h2>
+              <h2 ref={suite}>{mode === 'note' ? 'Savoir quelle note sonne' : mesures.length === 0 ? 'Sept touches, une minute' : `Encore ${reste} touche${reste > 1 ? 's' : ''} : on reprend où vous en étiez`}</h2>
               <p>
                 {mode === 'note'
                   ? 'Appuyez sur n’importe quelle touche : l’écran affiche son nom, son repère de couleur, et si elle est juste.'
