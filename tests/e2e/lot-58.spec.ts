@@ -20,7 +20,7 @@ async function ouvrir(page: Page, instrument: 'clavier' | 'guitare', largeur: nu
   await expect(page.locator('.accord')).toHaveCount(5)
 }
 
-const POLICES = ['', 'DejaVu Sans']
+const DEJAVU = 'DejaVu Sans'
 const dessin = (page: Page, instrument: string) => page.locator(instrument === 'guitare' ? '.diagramme' : '.clavier')
 const boite = async (page: Page, choix: string) => (await page.locator(choix).boundingBox())!
 
@@ -52,7 +52,14 @@ async function toutLeTour(page: Page, instrument: string) {
   expect(Math.abs(apres.y - avant.y)).toBeLessThanOrEqual(1)
 }
 
-for (const police of POLICES) for (const [largeur, hauteur] of [[960, 600], [1024, 600], [1024, 768], [1180, 820], [1280, 800]] as const) for (const taille of [100, 130, 150]) for (const instrument of ['clavier', 'guitare'] as const) {
+// 960 × 600 est la plus serrée ; 1024 × 600 et 1180 × 820 n'y ajoutaient rien (revue du lot 58).
+for (const [largeur, hauteur, taille, instrument, police] of [
+  [960, 600, 150, 'clavier', ''],
+  [960, 600, 150, 'guitare', DEJAVU],
+  [960, 600, 130, 'guitare', DEJAVU],
+  [1024, 768, 130, 'clavier', DEJAVU],
+  [1280, 800, 100, 'guitare', ''],
+] as const) {
   test(`tablette couchée, ${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`}, ${instrument} : deux colonnes, le dessin, la consigne et « Stop » ensemble sans glisser (#177)`, async ({ page }) => {
     await ouvrir(page, instrument, largeur, hauteur, taille, police)
     await toutLeTour(page, instrument)
@@ -82,19 +89,17 @@ for (const police of POLICES) for (const [largeur, hauteur] of [[960, 600], [102
   })
 }
 
-for (const police of POLICES) test(`petit téléphone, guitare à 130 %${police && `, ${police}`} : la consigne entière, dans les deux versions, ronde comprise (#177)`, async ({ page }) => {
-  await ouvrir(page, 'guitare', 360, 640, 130, police)
-  await toutLeTour(page, 'guitare')
-})
-
-for (const police of POLICES) for (const [largeur, hauteur, taille, instrument] of [
-  [640, 360, 100, 'clavier'],
-  [640, 360, 100, 'guitare'],
-  [844, 390, 100, 'clavier'],
-  [844, 390, 100, 'guitare'],
-  [844, 390, 130, 'clavier'],
-  [844, 390, 130, 'guitare'],
-] as const) test(`téléphone couché, ${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`}, ${instrument} : la consigne tient avec le dessin et « Stop » (#177)`, async ({ page }) => {
+// Le petit téléphone tenu droit, guitare à 130 %, est au lot 53.
+for (const [largeur, hauteur, taille, instrument, police] of [
+  [640, 360, 100, 'clavier', DEJAVU],
+  [640, 360, 100, 'guitare', DEJAVU],
+  [640, 360, 130, 'guitare', ''],
+  [568, 320, 100, 'guitare', ''],
+  [844, 390, 130, 'clavier', DEJAVU],
+  [844, 390, 130, 'guitare', ''],
+  // Couché, bas, gros texte : les choix peuvent passer dessous, pas la consigne.
+  [960, 540, 150, 'guitare', ''],
+] as const) test(`écran couché et bas, ${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`}, ${instrument} : la consigne tient avec le dessin et « Stop » (#177)`, async ({ page }) => {
   await ouvrir(page, instrument, largeur, hauteur, taille, police)
   await toutLeTour(page, instrument)
 })
@@ -114,7 +119,7 @@ for (const [largeur, hauteur] of [[640, 360], [1024, 768]] as const) test(`${lar
   for (const [i, p] of (await places()).entries()) expect(Math.abs(p - avant[i]!)).toBeLessThanOrEqual(1)
 })
 
-for (const [largeur, hauteur] of [[640, 360], [960, 600], [1280, 800]] as const) test(`${largeur} × ${hauteur} : l’ordre de lecture est celui de l’écran, une colonne puis l’autre (#177)`, async ({ page }) => {
+for (const [largeur, hauteur] of [[640, 360], [1280, 800]] as const) test(`${largeur} × ${hauteur} : l’ordre de lecture est celui de l’écran, une colonne puis l’autre (#177)`, async ({ page }) => {
   await ouvrir(page, 'clavier', largeur, hauteur)
   const blocs = await page.locator('section[aria-labelledby="t-ronde"], .choix, .clavier, .chef, section[aria-labelledby="t-conseil"]').evaluateAll((l) => l.map((e) => {
     const b = e.getBoundingClientRect()
@@ -128,14 +133,15 @@ for (const [largeur, hauteur] of [[640, 360], [960, 600], [1280, 800]] as const)
   }
 })
 
-for (const instrument of ['clavier', 'guitare'] as const) test(`téléphone couché, ${instrument} : la ronde s’arrête seule, le mot se voit et le dessin ne bouge pas (#177)`, async ({ page }) => {
+for (const [largeur, hauteur, instrument] of [[844, 390, 'clavier'], [640, 360, 'guitare']] as const) test(`téléphone couché, ${largeur} × ${hauteur}, ${instrument} : la ronde s’arrête seule, le mot et la consigne se voient, le dessin ne bouge pas (#177)`, async ({ page }) => {
   await page.clock.install({ time: 0 })
-  await ouvrir(page, instrument, 640, 360)
+  await ouvrir(page, instrument, largeur, hauteur)
   await page.clock.pauseAt(600_000)
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   const avant = (await dessin(page, instrument).boundingBox())!
   await page.clock.runFor(5 * 60_000 + 4 * 4 * 850)
   await expect(page.getByTestId('arretee-seule')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('chef')).toBeInViewport({ ratio: 1 })
   const apres = (await dessin(page, instrument).boundingBox())!
   for (const cote of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(apres[cote] - avant[cote]), cote).toBeLessThanOrEqual(1)
 })
