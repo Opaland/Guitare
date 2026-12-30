@@ -300,7 +300,7 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
         titre="Repartir de zéro"
         resume={`${efface ? 'Étoiles et séances effacées.' : 'Pour un petit frère ou une petite sœur.'}${estInstallee() && surAppareilApple() ? " Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici." : ''}`}
       >
-        <p role="status">{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Efface les étoiles et les séances cochées.'}</p>
+        <p role="status">{efface ? 'Les étoiles et les séances cochées sont effacées.' : "Efface les étoiles des morceaux et des jeux d'oreille, et les séances cochées."}</p>
         <div className="boutons">
           <button
             className="bouton secondaire"

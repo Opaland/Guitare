@@ -70,6 +70,7 @@ suivant ; le reste est noté ici.
 | 57 | Un son manquant ne prive que de lui, il se redemande seul, et plusieurs notes ensemble ne saturent plus (#176) ; revue : `docs/revues/lot-57.md` | livré |
 | 58 | Les accords en deux colonnes sur tablette couchée, même en gros texte ; à la guitare, la consigne à côté du dessin sur téléphone couché (#177) ; revue : `docs/revues/lot-58.md` | livré |
 | 59 | En gros texte, l’essai, le contrôle, « Rien n’avance ? » et l’accordeur gardent à l’écran ce qu’il faut faire, sur petits et grands téléphones (#173) ; revue : `docs/revues/lot-59.md` | livré |
+| 60 | Les étoiles des jeux d’oreille se gardent d’une visite à l’autre ; dix petites en font une grande ; une oreille répond à la tape venue trop tôt (#178) ; revue : `docs/revues/lot-60.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -136,8 +137,7 @@ Dettes notées au fil des lots :
   les parcours lisent la réponse dans la ligne « Pour le parent ». Les notes
   graves de l'ours (à partir de 110 Hz) ne sont pas essayées sur la petite
   enceinte d'un vrai téléphone (#43). Les animaux sont des émojis : leur dessin
-  change d'un appareil à l'autre. Les étoiles des jeux ne sont pas gardées
-  d'une visite à l'autre.
+  change d'un appareil à l'autre.
   À 320 px,
   les touches du jeu libre font 44 px.
 - Lot 11 bis : « note réelle de chaque corde » n'est pas fait — apprendre une
@@ -180,8 +180,8 @@ Dettes notées au fil des lots :
 - Lot 46 : La dérive de 6 centièmes, qui fixe le seuil d'apprentissage, vient d'un seul exemple.
 - Lot 45 : La règle d'effort des morceaux (#145) est un calcul, pas l'avis d'un
   professeur de musique.
-- Lot 45 : L'écho : une tape pendant le modèle ne produit rien ; à observer avec un
-  enfant.
+- Lot 60, jeux d'oreille : l'oreille qui répond à une tape pendant le modèle et la
+  grande étoile sont à observer avec un enfant (#187).
 - Lot 45 : L'air connu de la séance du jour peut se répéter une fois au passage à la
   nouvelle version, l'ordre des morceaux ayant changé.
 - Lot 44 : les libellés de Chrome sur Android, ouverts depuis l'icône de la barre d'adresse, sont à confirmer sur la tablette.

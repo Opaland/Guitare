@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { couperLeSon, jouerTambour } from '../audio/synthe'
 import { Annonce, useAnnonce } from '../composants/Annonce'
+import { RienGarde } from '../composants/RienGarde'
 import { apresReponse, DEBUT, NIVEAUX } from '../core/oreille'
 import { FIN, memeRythme, plusSimple, REBOND, rythmeDuNiveau, TEMPS, type Rythme } from '../core/rythme'
-import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
+import { AQuiLeTour, Etoiles, EtoilesPourLeParent, fanfare, Lecture, useEtoiles, useMinuteurs, useRappel } from './jeux'
 
 /** Il s'est arrêté en route : on lui rejoue le rythme, sans compter d'erreur. */
 const PATIENCE = 3000
@@ -35,8 +36,10 @@ export function Tambour() {
   // Le rythme se lit dans « Pour le parent » ; ici, seulement à qui le tour, et le résultat (#157).
   const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT)
+  const { nombre: etoiles, gagner } = useEtoiles('tambour')
   const [rythme, setRythme] = useState<Rythme | null>(null)
   const [aLui, setALui] = useState(false)
+  const { rappel, rappeler } = useRappel(aLui)
   const [gagne, setGagne] = useState(false)
   /** Le coup que l'écran est en train de jouer. */
   const [joue, setJoue] = useState<number | null>(null)
@@ -103,6 +106,7 @@ export function Tambour() {
     if (memeRythme(r, instants.current)) {
       const suite = apresReponse(partie, erreurs.current === 0)
       setPartie(suite)
+      if (suite.etoiles > partie.etoiles) gagner()
       setALui(false)
       setGagne(true)
       dire('Oui ! Le suivant arrive.')
@@ -132,7 +136,12 @@ export function Tambour() {
     if (depuis < REBOND) return
     if (rythme === null) return jouerTambour()
     // Pendant que l'écran joue, le tambour se tait : son coup se mélangerait au modèle.
-    if (!aLui || (instants.current.length === 0 && depuis < MAIN_POSEE)) return
+    if (!aLui) {
+      // Réussi, il n'y a rien à écouter : le suivant se prépare.
+      if (!gagne) rappeler()
+      return
+    }
+    if (instants.current.length === 0 && depuis < MAIN_POSEE) return
     jouerTambour()
     instants.current.push(maintenant)
     const n = instants.current.length
@@ -150,9 +159,7 @@ export function Tambour() {
       <div className="jeu-oreille" data-testid="tambour">
         <div className="tour" data-tour={rythme === null ? 'avant' : aLui ? 'enfant' : 'ecran'}>
           <Lecture premier={rythme === null} oreille={aLui} inactif={gagne || entreDeux} onClick={() => (rythme === null ? suivant(partie.niveau) : montrer(rythme))} />
-          <span className={`a-toi${aLui ? ' oui' : ''}`} aria-hidden="true">
-            👇
-          </span>
+          <AQuiLeTour aLui={aLui} rappel={rappel} />
         </div>
         <div className="cote-tambour">
           <div className="coups" aria-hidden="true">
@@ -175,8 +182,9 @@ export function Tambour() {
             </svg>
           </button>
         </div>
-        <Etoiles nombre={partie.etoiles} />
+        <Etoiles nombre={etoiles} />
       </div>
+      <RienGarde courte />
       <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse" className={gagne ? 'avis juste' : avis ? 'avis presque' : undefined}>
@@ -188,9 +196,10 @@ export function Tambour() {
         </p>
         <p className="discret">
           Un rond allongé est un coup suivi d'une longue attente ; deux petits ronds vont vite. Il peut taper plus lentement que l'écran : ce qui compte, c'est
-          le nombre de coups, et d'attendre quand c'est long. Le tambour ne sonne pas pendant que l'écran joue : on écoute, puis on tape. Une erreur ne retire rien
+          le nombre de coups, et d'attendre quand c'est long. Le tambour ne sonne pas pendant que l'écran joue : on écoute, puis on tape ; s'il tape trop tôt, une oreille le lui rappelle. Une erreur ne retire rien
           {partie.niveau > 0 ? ` (niveau ${partie.niveau + 1} sur ${NIVEAUX.length})` : ''}. Sans téléphone, le jeu marche aussi : tapez dans vos mains, votre enfant répond.
         </p>
+        <EtoilesPourLeParent nombre={etoiles} />
       </section>
       <Annonce message={message} />
     </>

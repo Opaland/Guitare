@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ajouterEtoile, lireEtoiles } from '../../src/core/progres'
+import { ajouterEtoile, ajouterEtoileDuJeu, lireEtoiles, lireEtoilesDuJeu } from '../../src/core/progres'
 import { ecrireClavier, ecrireGuitareJouet, ecrireLa, lireClavier, lireCouleurs, lireGuitareJouet, lireLa } from '../../src/core/reglages'
 import { effacerSeances, finirPourAujourdhui, lireDerniere, lireSeancesFaites } from '../../src/core/seances'
 import { ecritureRefusee, etatDeLAppareil, STOCKAGE, suivreLeStockage, unAutreOngletAEcrit } from '../../src/core/stockage'
@@ -25,7 +25,7 @@ function faux(pleine = false) {
 }
 
 afterEach(() => {
-  for (const c of ['doremi.la', 'doremi.clavier', 'doremi.guitare', 'doremi.etoiles', 'doremi.seances', 'doremi.seance-du-jour']) {
+  for (const c of ['doremi.la', 'doremi.clavier', 'doremi.guitare', 'doremi.etoiles', 'doremi.etoiles-jeux', 'doremi.seances', 'doremi.seance-du-jour']) {
     try { STOCKAGE.removeItem(c) } catch { /* stockage interdit dans ce test */ }
   }
   delete (globalThis as { localStorage?: unknown }).localStorage
@@ -159,6 +159,24 @@ describe('le stockage de l’appareil', () => {
     }
     expect(etatDeLAppareil()).toBe('presque-plein')
     expect(s.m.get('doremi.etoiles')).toBe('{"coucou":1}')
+  })
+
+  it('l’étoile d’un jeu refusée se sait, se compte le temps de la page, et s’écrit quand la place revient ; l’autre onglet a raison (#178)', () => {
+    const s = faux(true)
+    poser({ value: s })
+    ajouterEtoileDuJeu('tambour')
+    expect(ajouterEtoileDuJeu('tambour')).toBe(2)
+    expect(etatDeLAppareil()).toBe('refuse')
+    s.pleine = false
+    expect(etatDeLAppareil()).toBe('garde')
+    expect(s.m.get('doremi.etoiles-jeux')).toBe('{"tambour":2}')
+    s.pleine = true
+    ajouterEtoileDuJeu('tambour')
+    s.pleine = false
+    s.m.set('doremi.etoiles-jeux', '{"tambour":7,"voix":1}')
+    expect(lireEtoilesDuJeu('tambour')).toBe(7)
+    expect(ajouterEtoileDuJeu('tambour')).toBe(8)
+    expect(s.m.get('doremi.etoiles-jeux')).toBe('{"tambour":8,"voix":1}')
   })
 
   describe('deux onglets : ce qui attend n’écrase pas ce que l’autre a fait depuis (#153)', () => {
