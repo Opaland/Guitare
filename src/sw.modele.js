@@ -1,5 +1,5 @@
 /* Service worker de Do Ré Mi Couleurs — généré au build (vite.config.ts). */
-/* global self, caches, crypto, fetch, setTimeout, AbortController, AbortSignal, Request, Response, URL */
+/* global self, caches, crypto, fetch, setTimeout, AbortController, AbortSignal, Request, Response, TextDecoder, URL */
 const CACHE = 'doremi-__VERSION__'
 /** L'application : gardée d'abord, tout ou rien. */
 const FICHIERS = '__FICHIERS__'
@@ -7,16 +7,30 @@ const FICHIERS = '__FICHIERS__'
 const EMPREINTES = '__EMPREINTES__'
 /** Les sons et leur empreinte : un son manqué se rattrape, la note simple sonne en attendant (#124). */
 const SONS = '__SONS__'
+/** Sans eux, l'application ne s'ouvre pas ; leur nom change avec leur contenu. */
+const CODE = FICHIERS.filter((f) => /\.(js|css)$/.test(f))
 
 // Toujours le cache de cette version : pendant une mise à jour, l'ancien est encore là.
 const lire = (demande) => caches.open(CACHE).then((c) => c.match(demande, { ignoreSearch: true, ignoreVary: true }))
 
-/** Garde un son, ou un fichier de l'application, s'il est entier et de cette version : ni erreur, ni morceau, ni page de connexion au wifi. */
+/**
+ * Entier et de cette version : ni erreur, ni morceau, ni page de connexion au wifi.
+ * Un hébergeur peut retoucher la page (un script de mesure) : elle ne serait jamais acceptée. Il suffit donc
+ * qu'elle nomme le code de cette version, que son empreinte distingue de tout autre (#174).
+ */
+async function conforme(fichier, reponse) {
+  if (!reponse || reponse.status !== 200) return false
+  const octets = await reponse.clone().arrayBuffer()
+  const empreinte = [...new Uint8Array(await crypto.subtle.digest('SHA-256', octets))].map((o) => o.toString(16).padStart(2, '0')).join('')
+  if (empreinte === (SONS[fichier] ?? EMPREINTES[fichier])) return true
+  if (fichier !== './' && fichier !== 'index.html') return false
+  const page = new TextDecoder().decode(octets)
+  return CODE.every((f) => page.includes(f))
+}
+
+/** Garde un son, ou un fichier de l'application, s'il est de cette version. */
 async function garder(fichier, reponse) {
-  if (!reponse || reponse.status !== 200) return
-  const octets = await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer())
-  const empreinte = [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join('')
-  if (empreinte === (SONS[fichier] ?? EMPREINTES[fichier])) await (await caches.open(CACHE)).put(fichier, reponse)
+  if (await conforme(fichier, reponse)) await (await caches.open(CACHE)).put(fichier, reponse)
 }
 
 /** Un son qui pend retiendrait la version suivante : le navigateur attend qu'on ait fini pour lui passer la main. */
@@ -61,15 +75,44 @@ async function reparer() {
   for (const page of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) page.postMessage(entiere ? 'reparee' : 'a-reparer')
 }
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches
-      .open(CACHE)
+/**
+ * Tout ou rien, et d'une seule version : lus pendant une publication, les fichiers de deux versions se mêleraient (#174).
+ * Un échec laisse l'ancienne version servir ; la page réessaiera à son rythme (src/miseAJour.ts).
+ */
+async function garderTout() {
+  const recus = await Promise.all(
+    FICHIERS.map(async (f) => {
       // Sans le cache HTTP : GitHub Pages garde index.html 10 minutes, et l'ancien
       // demanderait des fichiers qui n'existent plus (page blanche après une mise à jour).
-      .then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+      const reponse = await fetch(new Request(f, { cache: 'reload' }))
+      if (!(await conforme(f, reponse))) throw new Error(`${f} : pas le fichier de cette version`)
+      return [f, reponse]
+    }),
   )
+  const deja = (await caches.keys()).includes(CACHE)
+  const cache = await caches.open(CACHE)
+  try {
+    for (const [f, reponse] of recus) await cache.put(f, reponse)
+  } catch (erreur) {
+    // Téléphone plein : la moitié gardée ne servirait à rien. Un cache déjà là sert peut-être : on n'y touche pas.
+    if (!deja) await caches.delete(CACHE)
+    throw erreur
+  }
+}
+
+/**
+ * Code effacé (#174) : la page gardée nomme des fichiers que le serveur n'a peut-être plus. Celle du serveur nomme
+ * les siens. Rien si le code est là, sans réseau, ou si le serveur ne rend pas une page.
+ */
+async function pageDuServeur(request) {
+  if ((await Promise.all(CODE.map(lire))).every(Boolean)) return undefined
+  const reponse = await fetch(new Request(request.url, { cache: 'no-cache' })).catch(() => undefined)
+  // Une réponse redirigée serait refusée par le navigateur.
+  return reponse?.ok && !reponse.redirected ? reponse : undefined
+}
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(garderTout().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (e) => {
@@ -111,9 +154,10 @@ self.addEventListener('fetch', (e) => {
   const son = Object.keys(SONS).find((s) => new URL(s, self.location).pathname === adresse.pathname)
   e.respondWith(
     lire(request).then(
-      (enCache) =>
+      async (enCache) =>
+        (enCache && request.mode === 'navigate' && (await pageDuServeur(request))) ||
         enCache ||
-        (son ? demander(son) : fetch(request)).catch(() => (request.mode === 'navigate' ? lire('./') : Response.error())),
+        (son ? demander(son) : fetch(request)).catch(async () => (request.mode === 'navigate' && ((await lire('./')) ?? (await lire('index.html')))) || Response.error()),
     ),
   )
 })
