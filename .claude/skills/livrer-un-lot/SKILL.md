@@ -16,5 +16,6 @@ description: Ordre des opérations pour livrer un lot de Do Ré Mi Couleurs, de 
 5. Compétence `revue-lot`.
 6. PR avec le gabarit `.github/pull_request_template.md`, seulement si le
    propriétaire ou la routine le demande.
-7. Fusion quand porte et webkit sont verts, puis attendre le déploiement et
-   la page publiée. Compétence `verifier-pwa`.
+7. Fusion quand porte et webkit sont verts (rouges, l'échec se lit dans leurs
+   parts : `parcours (n)`, `parcours-webkit (n)`), puis attendre le déploiement
+   et la page publiée. Compétence `verifier-pwa`.

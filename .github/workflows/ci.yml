@@ -1,7 +1,7 @@
 name: CI et déploiement
 
 # Une seule chaîne, reprise de Mousse de Poche : lint → tsc → tests → build →
-# e2e → déploiement → sonde. Le déploiement ne part que de `main`, et
+# e2e (en parts) → porte → déploiement → sonde. Le déploiement ne part que de `main`, et
 # seulement si la porte est verte.
 
 on:
@@ -21,10 +21,12 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  porte:
+  # Tout ce qui est rapide, et la build : c'est elle que Pages publie.
+  verifications:
     runs-on: ubuntu-latest
-    # 34 minutes mesurées au lot 47.
-    timeout-minutes: 60
+    timeout-minutes: 15
+    outputs:
+      empreinte: ${{ steps.build.outputs.empreinte }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,32 +45,94 @@ jobs:
         run: npm run typecheck
       - name: Tests unitaires (notes, détecteur de hauteur, morceaux, journal)
         run: npm test
-      - name: Build
-        run: npm run build
-      - name: Installer Chromium pour Playwright
-        run: npx playwright install --with-deps chromium
-      - name: Tests e2e (téléphone et ordinateur, micro simulé)
-        run: npm run e2e
-      - name: Rapport Playwright en cas d'échec
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
+      # Chaque part refait la build et compare son empreinte : la même commande, plus bas.
+      - name: Build, et son empreinte
+        id: build
+        run: |
+          npm run build
+          empreinte=$(cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
+          echo "empreinte=$empreinte" >> "$GITHUB_OUTPUT"
       - name: Publier dist/ pour Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
+  # Les parcours, partagés entre plusieurs machines : 32 minutes sur une seule au
+  # lot 48. Ajouter un numéro à la liste suffit : le total suit (strategy.job-total).
+  parcours:
+    needs: verifications
+    strategy:
+      # Une part rouge n'empêche pas de voir ce que disent les autres.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    # Environ 11 minutes attendues pour la part la plus longue.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Installer Chromium pour Playwright
+        run: npx playwright install --with-deps chromium
+      # Chaque part reconstruit dist/ avant de le servir (playwright.config.ts) : jamais une build périmée.
+      - name: Tests e2e (téléphone et ordinateur, micro simulé)
+        run: npm run e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
+      - name: La build jouée est celle qui sera publiée
+        env:
+          PUBLIEE: ${{ needs.verifications.outputs.empreinte }}
+        run: |
+          jouee=$(cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
+          if [ "$jouee" != "$PUBLIEE" ]; then
+            echo "::error::La build jouée ($jouee) n'est pas celle à publier ($PUBLIEE)"; exit 1
+          fi
+      - name: Rapport Playwright en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.part }}
+          path: playwright-report/
+          retention-days: 7
+
+  # Le contrôle exigé pour fusionner et déployer : vert si tout a réussi, rouge
+  # si une part échoue, est annulée ou sautée.
+  porte:
+    needs: [verifications, parcours]
+    # Toujours : un contrôle sauté compterait comme réussi, et la fusion passerait.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Les vérifications et toutes les parts ont réussi
+        env:
+          RESULTATS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Résultats (verifications, parcours) : $RESULTATS"
+          [ -n "$RESULTATS" ]
+          for resultat in $RESULTATS; do
+            if [ "$resultat" != success ]; then
+              echo "::error::Une part n'a pas réussi : $RESULTATS"; exit 1
+            fi
+          done
+
   # Safari d'iPhone (WebKit). Vert depuis le lot 6 (issue 9) : son échec
   # rend le run rouge, et la consigne de fusion l'exige vert. Il ne retient
   # pas le déploiement, qui suit la porte.
-  webkit:
+  parcours-webkit:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    # 27 minutes mesurées au lot 47.
-    timeout-minutes: 45
+    # Environ 9 minutes attendues pour la part la plus longue.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,19 +142,37 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
       - run: npx playwright install --with-deps webkit
       - name: Tests e2e sur WebKit (iPhone)
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
         env:
           NAVIGATEUR: webkit
       - name: Rapport Playwright en cas d'échec
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-webkit
+          name: playwright-report-webkit-${{ matrix.part }}
           path: playwright-report/
           retention-days: 7
+
+  webkit:
+    needs: [parcours-webkit]
+    # Toujours : un contrôle sauté compterait comme réussi, et la fusion passerait.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les parts sur WebKit ont réussi
+        env:
+          RESULTATS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Résultats (parcours-webkit) : $RESULTATS"
+          [ -n "$RESULTATS" ]
+          for resultat in $RESULTATS; do
+            if [ "$resultat" != success ]; then
+              echo "::error::Une part n'a pas réussi : $RESULTATS"; exit 1
+            fi
+          done
 
   deploiement:
     needs: porte
