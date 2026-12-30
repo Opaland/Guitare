@@ -3,11 +3,13 @@ import { couperLeSon, jouerNote } from '../audio/synthe'
 import { Annonce, useAnnonce } from '../composants/Annonce'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
+import { RienGarde } from '../composants/RienGarde'
 import { direCouleur, nom } from '../core/notes'
 import { apresEcho, apresErreur, apresReponse, DEBUT, DEBUT_ECHO, ERREURS_POUR_RACCOURCIR, NIVEAUX, question, raccourcir, suiteEcho, toucherEcho, type Question, type Voix } from '../core/oreille'
+import type { JeuDOreille } from '../core/progres'
 import { lireLa } from '../core/reglages'
 import { lien, useOrigine } from '../route'
-import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
+import { AQuiLeTour, Etoiles, EtoilesPourLeParent, fanfare, Lecture, useEtoiles, useMinuteurs, useRappel } from './jeux'
 import { Tambour } from './Tambour'
 
 const ANIMAL: Record<Voix, { dessin: string; nom: string; voix: string }> = {
@@ -19,6 +21,7 @@ function GraveOuAigu() {
   // « La bonne réponse » se lit dans « Pour le parent », mais ne s'annonce jamais avant le toucher de l'enfant (#157).
   const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT)
+  const { nombre: etoiles, gagner } = useEtoiles('voix')
   const [q, setQ] = useState<Question | null>(null)
   /** L'enfant s'est trompé sur cette question : on lui montre, il se corrige, sans étoile. */
   const [montre, setMontre] = useState(false)
@@ -62,6 +65,7 @@ function GraveOuAigu() {
     }
     const suite = montre ? partie : apresReponse(partie, true)
     setPartie(suite)
+    if (suite.etoiles > partie.etoiles) gagner()
     setBravo(voix)
     dire(`Oui : c’était ${ANIMAL[voix].nom}.`)
     fanfare()
@@ -84,8 +88,10 @@ function GraveOuAigu() {
             </button>
           ))}
         </div>
-        <Etoiles nombre={partie.etoiles} />
+        <Etoiles nombre={etoiles} />
       </div>
+      {/* Sous le jeu : le refus se dit au parent sans rien déplacer sous le doigt de l'enfant (#178). */}
+      <RienGarde courte />
       <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse">
@@ -103,6 +109,7 @@ function GraveOuAigu() {
           {partie.niveau > 0 ? ` (niveau ${partie.niveau + 1} sur ${NIVEAUX.length})` : ''}. Montez le volume du téléphone : sa petite enceinte
           rend mal les sons graves.
         </p>
+        <EtoilesPourLeParent nombre={etoiles} />
       </section>
       <Annonce message={message} />
     </>
@@ -118,7 +125,8 @@ function Echo() {
   /** La touche que l'écran est en train de montrer ; null quand c'est à l'enfant. */
   const [montree, setMontree] = useState<number | null>(null)
   const [aLui, setALui] = useState(false)
-  const [etoiles, setEtoiles] = useState(0)
+  const { nombre: etoiles, gagner } = useEtoiles('echo')
+  const { rappel, rappeler } = useRappel()
   /** Les erreurs depuis que cette suite a été tirée, raccourcie ou non. */
   const erreurs = useRef(0)
   /** La suite est réussie : l'écran prépare la manche suivante, réécouter l'annulerait. */
@@ -158,7 +166,11 @@ function Echo() {
   /** L'écran joue, ou prépare la suite : les touches se taisent, une note de plus brouillerait le modèle (#142). */
   const enAttente = suite !== null && !aLui
   const toucher = (midi: number) => {
-    if (enAttente) return
+    if (enAttente) {
+      // Réussie, il n'y a rien à écouter : la suite se prépare.
+      if (!gagne) rappeler()
+      return
+    }
     jouerNote(midi, 0.7, 'clavier', 0, lireLa())
     if (suite === null) return
     const resultat = toucherEcho(suite, position, midi)
@@ -174,7 +186,7 @@ function Echo() {
     }
     const suivante = apresEcho(partie, suite.length, erreurs.current)
     setPartie(suivante)
-    setEtoiles((n) => n + 1)
+    gagner()
     setALui(false)
     setGagne(true)
     dire('Oui ! La suite arrive.')
@@ -188,15 +200,14 @@ function Echo() {
       <div className="jeu-oreille" data-testid="echo">
         <div className="tour" data-tour={suite === null ? 'avant' : aLui ? 'enfant' : 'ecran'}>
           <Lecture premier={suite === null} oreille={aLui} inactif={gagne} onClick={() => (suite === null ? lancer(partie.longueur) : montrer(suite))} />
-          <span className={`a-toi${aLui ? ' oui' : ''}`} aria-hidden="true">
-            👇
-          </span>
+          <AQuiLeTour aLui={aLui} rappel={rappel} />
         </div>
         <div className="clavier-large">
           <Clavier blanches={5} enAttente={enAttente} etiquette="Le clavier à l'écran" enAvant={montree === null ? undefined : new Set([montree])} onJouer={toucher} />
         </div>
         <Etoiles nombre={etoiles} />
       </div>
+      <RienGarde courte />
       <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse">
@@ -210,16 +221,17 @@ function Echo() {
         </p>
         <p className="discret">
           L'écran joue et allume une touche, puis deux, puis trois, jusqu'à quatre ; quand le doigt apparaît, c'est à lui. Tant que
-          l'écran joue, les touches sont pâles et muettes : on écoute. S'il se trompe, l'écran rejoue simplement la suite, puis une plus courte, qui ne rallonge qu'après trois
+          l'écran joue, les touches sont pâles et muettes : on écoute, et s'il touche quand même, une oreille le lui rappelle. S'il se trompe, l'écran rejoue simplement la suite, puis une plus courte, qui ne rallonge qu'après trois
           réussites du premier coup. Le bouton fait réécouter autant qu'il veut.
         </p>
+        <EtoilesPourLeParent nombre={etoiles} />
       </section>
       <Annonce message={message} />
     </>
   )
 }
 
-export function Oreille({ jeu }: { jeu: 'voix' | 'echo' | 'tambour' }) {
+export function Oreille({ jeu }: { jeu: JeuDOreille }) {
   const origine = useOrigine()
   return (
     <Page titre="Jeux d'oreille" precision={jeu === 'voix' ? "L'ours et l'oiseau" : jeu === 'echo' ? "L'écho" : 'Le tambour'}>

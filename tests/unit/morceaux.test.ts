@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CORDES } from '../../src/core/guitare'
 import { effort, MORCEAUX, morceau, notesDe, phrase, ranger, suivant } from '../../src/core/morceaux'
 import { estTouchNoire, nom } from '../../src/core/notes'
-import { ajouterEtoile, effacerEtoiles, lireEtoiles } from '../../src/core/progres'
+import { ajouterEtoile, ajouterEtoileDuJeu, effacerEtoiles, lireEtoiles, lireEtoilesDuJeu } from '../../src/core/progres'
 
 const noms = (id: string) => notesDe(morceau(id)!).map((n) => nom(n.midi)).join(' ')
 const temps = (id: string) => morceau(id)!.lignes.map((l) => l.reduce((a, n) => a + n.temps, 0))
@@ -166,5 +166,28 @@ describe('étoiles', () => {
     expect(lireEtoiles(s)).toEqual({ ok: 3 })
     s.setItem('doremi.etoiles', 'pas du json')
     expect(lireEtoiles(s)).toEqual({})
+  })
+  it('celles des jeux d’oreille : un compte par jeu, à part de celles des morceaux, effacées avec elles (#178)', () => {
+    const s = faux()
+    ajouterEtoile('coucou', s)
+    expect(lireEtoilesDuJeu('echo', s)).toBe(0)
+    expect(ajouterEtoileDuJeu('echo', s)).toBe(1)
+    expect(ajouterEtoileDuJeu('echo', s)).toBe(2)
+    expect(ajouterEtoileDuJeu('voix', s)).toBe(1)
+    expect((['voix', 'echo', 'tambour'] as const).map((j) => lireEtoilesDuJeu(j, s))).toEqual([1, 2, 0])
+    // Le compte des morceaux, que la séance du jour lit, ne bouge pas.
+    expect(s.getItem('doremi.etoiles')).toBe('{"coucou":1}')
+    effacerEtoiles(s)
+    expect((['voix', 'echo', 'tambour'] as const).map((j) => lireEtoilesDuJeu(j, s))).toEqual([0, 0, 0])
+    expect(lireEtoiles(s)).toEqual({})
+  })
+  it('jeux d’oreille : une donnée illisible vaut zéro, et l’étoile suivante la répare (#178)', () => {
+    for (const abimee of ['pas du json', 'null', '[3]', '"12"', '{"echo":"beaucoup"}', '{"echo":-4}', '{"echo":1.5}']) {
+      const s = faux()
+      s.setItem('doremi.etoiles-jeux', abimee)
+      expect(lireEtoilesDuJeu('echo', s), abimee).toBe(0)
+      expect(ajouterEtoileDuJeu('echo', s), abimee).toBe(1)
+      expect(lireEtoilesDuJeu('echo', s), abimee).toBe(1)
+    }
   })
 })
