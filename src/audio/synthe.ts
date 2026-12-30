@@ -1,7 +1,7 @@
 import { Sampler, Scheduler } from 'smplr'
 import { aReprendre, contexteFige } from '../core/ecoute'
 import { frequence, LA_REFERENCE } from '../core/notes'
-import { DOSSIERS, ENREGISTREMENTS } from '../core/sons'
+import { courbeDuLimiteur, DOSSIERS, ENREGISTREMENTS, ENTREE_MAXIMALE, jouable, midiDeLEnregistrement } from '../core/sons'
 
 /** Les notes de l'application : de vrais instruments enregistrés, joués par smplr. */
 let contexte: AudioContext | undefined
@@ -21,31 +21,35 @@ let vu: { quand: number; temps: number } | undefined
 export type Timbre = 'corde' | 'clavier'
 const TIMBRES: Timbre[] = ['corde', 'clavier']
 
-type Banque = Record<Timbre, Record<string, AudioBuffer>>
-let banque: Promise<Banque> | undefined
+/** Les enregistrements décodés, par nom ; une fois là, on ne les redemande ni ne les redécode. */
+const decodes: Record<Timbre, Record<string, AudioBuffer>> = { corde: {}, clavier: {} }
+const nombre = (t: Timbre) => Object.keys(decodes[t]).length
+const manquants = () => TIMBRES.flatMap((t) => ENREGISTREMENTS[t].filter((nom) => !decodes[t][nom]).map((nom) => ({ t, nom })))
 
-/** Lit et décode les sons sans attendre un toucher (le décodage n'ouvre pas l'enceinte). */
-export function chargerLesSons(): Promise<Banque> {
-  banque ??= (async () => {
-    const decodeur = new OfflineAudioContext(1, 1, 44100)
-    const lire = (t: Timbre) =>
-      Promise.all(
-        ENREGISTREMENTS[t].map(async (nom) => {
-          const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
-          if (!reponse.ok) throw new Error(`son ${nom} : ${reponse.status}`)
-          // smplr lit les noms de notes : « Ds3 » s'y écrit « D#3 ».
-          return [nom.replace('s', '#'), await reponse.arrayBuffer()] as const
-        }),
-      )
-    const decoder = async (lus: Awaited<ReturnType<typeof lire>>) =>
-      Object.fromEntries(await Promise.all(lus.map(async ([nom, octets]) => [nom, await decodeur.decodeAudioData(octets)] as const))) as Record<string, AudioBuffer>
-    // Tous lus avant d'en décoder un seul : s'il en manque un hors ligne, chaque note réessaie, et ce doit être léger (#124).
-    const [corde, clavier] = await Promise.all([lire('corde'), lire('clavier')])
-    return { corde: await decoder(corde), clavier: await decoder(clavier) }
-  })()
-  // Réseau coupé au premier passage : on réessaiera à la note suivante.
-  banque.catch(() => (banque = undefined))
-  return banque
+/** Un son manquant se redemande au plus toutes les trente secondes, à l'occasion d'une note : hors ligne, chaque note réessaierait (#124). */
+const AVANT_DE_REDEMANDER = 30_000
+/** Un son qui n'en finit pas d'arriver ne retient pas les autres plus longtemps, en millisecondes. */
+const PATIENCE = 3000
+let lecture: Promise<void> | undefined
+let derniereLecture: number | undefined
+
+/** Lit et décode les sons qui manquent, sans attendre un toucher (le décodage n'ouvre pas l'enceinte). Un son raté ne prive que de lui (#176). */
+export function chargerLesSons(): Promise<void> {
+  if (lecture) return lecture
+  const liste = manquants()
+  if (!liste.length || (derniereLecture !== undefined && performance.now() - derniereLecture < AVANT_DE_REDEMANDER)) return Promise.resolve()
+  const decodeur = new OfflineAudioContext(1, 1, 44100)
+  lecture = Promise.allSettled(
+    liste.map(async ({ t, nom }) => {
+      const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
+      if (!reponse.ok) throw new Error(`son ${nom} : ${reponse.status}`)
+      decodes[t][nom] = await decodeur.decodeAudioData(await reponse.arrayBuffer())
+    }),
+  ).then(() => {
+    derniereLecture = performance.now()
+    lecture = undefined
+  })
+  return lecture
 }
 
 /**
@@ -77,45 +81,74 @@ function ctx(): AudioContext {
 function sortie(c: AudioContext): GainNode {
   if (!bus) {
     bus = c.createGain()
-    bus.connect(c.destination)
+    // Plusieurs notes ensemble ne saturent pas l'enceinte (#176). La courbe ne lit qu'entre −1 et 1 : on y entre en réduction.
+    const reduction = c.createGain()
+    reduction.gain.value = 1 / ENTREE_MAXIMALE
+    const limiteur = c.createWaveShaper()
+    limiteur.curve = courbeDuLimiteur()
+    bus.connect(reduction).connect(limiteur).connect(c.destination)
   }
   return bus
 }
 
-const prets: Partial<Record<Timbre, Sampler>> = {}
+/** Un instrument branché, et les notes dont il a l'enregistrement. */
+interface Branche { instrument: Sampler; notes: number[] }
+const prets: Partial<Record<Timbre, Branche>> = {}
+/** Remplacés par un plus complet, mais leurs dernières notes sonnent peut-être encore : une coupure les fait taire aussi. */
+const remplaces = new Set<Sampler>()
 let enPreparation: Promise<void> | undefined
+
+/** Branche ce qui est décodé et ne l'est pas encore. */
+async function brancher(): Promise<void> {
+  const aFaire = TIMBRES.filter((t) => nombre(t) > (prets[t]?.notes.length ?? 0))
+  if (!aFaire.length) return
+  // Sans le reprendre : c'est la première note qui le fait.
+  // Créé ici, il repart aussitôt en pause : un écran sans son ne laisse pas le contexte tourner (règle 5).
+  let c = contexte
+  if (!c) {
+    c = contexte = new AudioContext()
+    auRepos = true
+    void c.suspend().catch(() => undefined)
+  }
+  await Promise.all(
+    aFaire.map(async (t) => {
+      const noms = Object.keys(decodes[t])
+      const instrument = Sampler(c, {
+        // smplr prend l'enregistrement le plus proche et le transpose ; il lit les noms de notes : « Ds3 » s'y écrit « D#3 ».
+        buffers: Object.fromEntries(noms.map((nom) => [nom.replace('s', '#'), decodes[t][nom]!])),
+        destination: sortie(c),
+        // Tout est confié à l'horloge audio dès l'appel : rien n'attend un minuteur.
+        scheduler: Scheduler(c, { lookaheadMs: 600_000 }),
+      })
+      await instrument.ready
+      // Abandonné entre-temps : il ne sonnerait plus.
+      if (contexte !== c) return
+      const ancien = prets[t]
+      if (ancien) remplaces.add(ancien.instrument)
+      prets[t] = { instrument, notes: noms.map(midiDeLEnregistrement) }
+    }),
+  )
+  // Pour les parcours : à partir d'ici, ce sont les enregistrements qui sonnent, tous ou ceux qu'on a.
+  if (contexte === c) document.documentElement.dataset.sons = manquants().length ? 'en-partie' : 'prets'
+}
 
 /** Branche les instruments sur l'enceinte ; au premier toucher, pour que la première note parte tout de suite. */
 export function preparer(): Promise<void> {
-  enPreparation ??= chargerLesSons().then(async (sons) => {
-    // Sans le reprendre : c'est la première note qui le fait.
-    // Créé ici, il repart aussitôt en pause : un écran sans son ne laisse pas le contexte tourner (règle 5).
-    let c = contexte
-    if (!c) {
-      c = contexte = new AudioContext()
-      auRepos = true
-      void c.suspend().catch(() => undefined)
+  if (enPreparation) return enPreparation
+  const essai = (async () => {
+    const lus = chargerLesSons()
+    let tousLus = false
+    // Tant qu'un son se fait attendre, ceux qui arrivent se branchent à mesure.
+    while (!tousLus) {
+      let minuteur: ReturnType<typeof setTimeout> | undefined
+      tousLus = await Promise.race([lus.then(() => true), new Promise<boolean>((ok) => { minuteur = setTimeout(() => ok(false), PATIENCE) })])
+      clearTimeout(minuteur)
+      await brancher()
     }
-    await Promise.all(
-      TIMBRES.map(async (t) => {
-        const instrument = Sampler(c, {
-          buffers: sons[t],
-          destination: sortie(c),
-          // Tout est confié à l'horloge audio dès l'appel : rien n'attend un minuteur.
-          scheduler: Scheduler(c, { lookaheadMs: 600_000 }),
-        })
-        await instrument.ready
-        // Abandonné entre-temps : il ne sonnerait plus.
-        if (contexte === c) prets[t] = instrument
-      }),
-    )
-    // Pour les parcours : à partir d'ici, ce sont les enregistrements qui sonnent.
-    if (contexte === c) document.documentElement.dataset.sons = 'prets'
-  })
-  const essai = enPreparation
-  essai.catch(() => {
+  })().finally(() => {
     if (enPreparation === essai) enPreparation = undefined
   })
+  enPreparation = essai
   return essai
 }
 
@@ -128,17 +161,17 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
   const debut = c.currentTime + dans + 0.02
   sortie(c).gain.value = 1
   annoncer('doremi:note', { hz: frequence(midi, la), timbre, dans, secondes })
-  const instrument = prets[timbre]
-  if (instrument) {
+  const pret = prets[timbre]
+  if (pret && jouable(midi, pret.notes, timbre)) {
     const voix = Symbol()
     enCours.add(voix)
-    instrument.start({ note: midi, time: debut, duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
+    pret.instrument.start({ note: midi, time: debut, duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
   } else {
-    // Enregistrements pas encore là (premier passage, réseau) : la note part quand même, et à l'heure.
+    // Enregistrement pas encore là, ni assez proche (premier passage, réseau) : la note part quand même, et à l'heure.
     // L'attendre la ferait sonner en retard, en bloc avec les suivantes, micro peut-être ouvert.
     noteDeSecours(frequence(midi, la), debut, secondes, force / 100)
-    void preparer().catch(() => undefined)
   }
+  if (TIMBRES.some((t) => (prets[t]?.notes.length ?? 0) < ENREGISTREMENTS[t].length)) void preparer().catch(() => undefined)
   return debut + secondes
 }
 
@@ -194,7 +227,9 @@ export function jouerAccord(midis: number[], secondes = 1.6, timbre: Timbre = 'c
 /** Coupe tout ce qui sonne et tout ce qui était programmé (« Stop », ou on quitte l'écran). */
 export function couperLeSon(): void {
   if (bus) bus.gain.value = 0
-  for (const t of TIMBRES) prets[t]?.stop()
+  for (const t of TIMBRES) prets[t]?.instrument.stop()
+  for (const ancien of remplaces) ancien.dispose()
+  remplaces.clear()
   for (const o of coups) {
     o.disconnect()
     try {

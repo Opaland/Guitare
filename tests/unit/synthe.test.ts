@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NIVEAUX } from '../../src/core/oreille'
 
 /** Un contexte audio dont on choisit l'état, et qui note qu'on l'a repris. */
 function fauxContexte(etat: string) {
@@ -12,6 +13,7 @@ function fauxContexte(etat: string) {
     destination = {}
     resume = reprises
     createGain = noeud
+    createWaveShaper = noeud
     createOscillator = noeud
   }
   vi.stubGlobal('AudioContext', Contexte)
@@ -19,41 +21,159 @@ function fauxContexte(etat: string) {
   return reprises
 }
 
-describe('un son manque, hors ligne (#124)', () => {
+describe('un son manque, hors ligne (#124, #176)', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.resetModules()
+    vi.restoreAllMocks()
+    vi.doUnmock('smplr')
   })
 
-  it('les notes simples prennent le relais, sans décoder à chaque note des sons qui ne serviront pas', async () => {
-    fauxContexte('running')
-    const decoder = vi.fn(async () => ({}))
-    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = decoder })
-    const demander = vi.fn(async (url: string) => {
-      if (url.endsWith('/A3.mp3')) throw new TypeError('hors ligne')
-      return new Response('son')
+  /** Un réseau dont on choisit les pannes, et des instruments qui notent ce qu'ils jouent, avec quels enregistrements. */
+  async function banc(rate: (url: string) => boolean, illisible: (url: string) => boolean = () => false) {
+    let heure = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => heure)
+    fauxContexte('suspended')
+    const etat = { rate, illisible }
+    const demandes: string[] = []
+    const decoder = vi.fn(async (octets: ArrayBuffer) => {
+      const url = new TextDecoder().decode(octets)
+      if (etat.illisible(url)) throw new Error('illisible')
+      return { url }
     })
-    vi.stubGlobal('fetch', demander)
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = decoder })
+    vi.stubGlobal('fetch', async (url: string) => {
+      demandes.push(url)
+      if (etat.rate(url)) throw new TypeError('hors ligne')
+      return new Response(url)
+    })
+    vi.stubGlobal('document', { documentElement: { dataset: {} } })
     const simples = vi.fn()
-    const Contexte = AudioContext
+    const Contexte = AudioContext as unknown as new () => { createOscillator: () => object }
     vi.stubGlobal('AudioContext', class extends Contexte {
-      createOscillator = () => {
-        simples()
-        return { frequency: { setValueAtTime: () => undefined }, connect: (n: unknown) => n, start: () => undefined, stop: () => undefined } as unknown as OscillatorNode
+      suspend = async () => undefined
+      constructor() {
+        super()
+        const creer = this.createOscillator
+        this.createOscillator = () => (simples(), creer())
       }
     })
-    const { jouerNote, preparer } = await import('../../src/audio/synthe')
-    jouerNote(60)
-    await expect(preparer()).rejects.toThrow('hors ligne')
-    const parEssai = demander.mock.calls.length
-    expect(parEssai).toBeGreaterThan(0)
-    // Un échec ne condamne pas les vrais instruments : la note suivante redemande tout, une fois.
-    jouerNote(62)
-    await expect(preparer()).rejects.toThrow('hors ligne')
-    expect(demander).toHaveBeenCalledTimes(2 * parEssai)
-    await new Promise((r) => setTimeout(r, 20))
-    expect(simples).toHaveBeenCalledTimes(2)
-    expect(decoder).not.toHaveBeenCalled()
+    const instruments: { sons: string[]; joues: number[]; arretes: number }[] = []
+    vi.doMock('smplr', () => ({
+      Scheduler: () => ({}),
+      Sampler: (_: unknown, { buffers }: { buffers: object }) => {
+        const moi = { sons: Object.keys(buffers), joues: [] as number[], arretes: 0 }
+        instruments.push(moi)
+        return { ready: Promise.resolve(), start: ({ note }: { note: number }) => void moi.joues.push(note), stop: () => void moi.arretes++, dispose: () => void moi.arretes++ }
+      },
+    }))
+    const synthe = await import('../../src/audio/synthe')
+    return { ...synthe, etat, demandes, decoder, simples, instruments, attendre: (ms: number) => void (heure += ms) }
+  }
+
+  for (const panne of ['introuvable', 'illisible'] as const) {
+    it(`${panne} : les autres notes gardent leur enregistrement, sans rien redemander à chaque note`, async () => {
+      const la3 = (url: string) => url.endsWith('/piano/A3.mp3')
+      const b = await (panne === 'introuvable' ? banc(la3) : banc(() => false, la3))
+      await b.preparer()
+      expect(b.demandes).toHaveLength(35)
+      for (const midi of [57, 60, 64]) b.jouerNote(midi)
+      b.jouerNote(57, 1, 'corde')
+      await b.preparer()
+      expect(b.simples).not.toHaveBeenCalled()
+      expect(b.instruments.flatMap((i) => i.joues)).toHaveLength(4)
+      expect(b.demandes).toHaveLength(35)
+    })
+  }
+
+  it('le son manquant revient : lui seul est redemandé et décodé, et une coupure fait taire aussi l’instrument remplacé', async () => {
+    const b = await banc((url) => url.endsWith('/piano/A3.mp3'))
+    await b.preparer()
+    expect(b.decoder).toHaveBeenCalledTimes(34)
+    b.jouerNote(57)
+    b.etat.rate = () => false
+    b.attendre(29_000)
+    b.jouerNote(57)
+    await b.preparer()
+    expect(b.demandes).toHaveLength(35)
+    b.attendre(2000)
+    b.jouerNote(57)
+    await b.preparer()
+    expect(b.demandes.slice(35)).toEqual(['./sons/piano/A3.mp3'])
+    expect(b.decoder).toHaveBeenCalledTimes(35)
+    // La guitare était entière : elle n'est pas rebranchée.
+    expect(b.instruments).toHaveLength(3)
+    b.jouerNote(57)
+    expect(b.instruments[2]!.joues).toEqual([57])
+    b.couperLeSon()
+    expect(b.instruments.map((i) => i.arretes)).toEqual([1, 1, 1])
+    b.attendre(60_000)
+    b.jouerNote(57)
+    await b.preparer()
+    expect(b.demandes).toHaveLength(36)
+  })
+
+  it('tout manque : des notes simples, un essai toutes les trente secondes, puis les vrais instruments', async () => {
+    const b = await banc(() => true)
+    b.jouerNote(60)
+    await b.preparer()
+    b.jouerNote(62)
+    await b.preparer()
+    expect(b.simples).toHaveBeenCalledTimes(2)
+    expect(b.demandes).toHaveLength(35)
+    expect(b.decoder).not.toHaveBeenCalled()
+    b.etat.rate = () => false
+    b.attendre(31_000)
+    b.jouerNote(64)
+    await b.preparer()
+    b.jouerNote(65)
+    expect(b.simples).toHaveBeenCalledTimes(3)
+    expect(b.demandes).toHaveLength(70)
+  })
+
+  it('un son qui n’en finit pas d’arriver ne retient pas les autres', async () => {
+    vi.useFakeTimers()
+    try {
+      const b = await banc(() => false)
+      const demander = fetch
+      vi.stubGlobal('fetch', (url: string) => (url.endsWith('/piano/A3.mp3') ? new Promise(() => undefined) : demander(url)))
+      b.jouerNote(60)
+      await vi.advanceTimersByTimeAsync(3100)
+      b.jouerNote(60)
+      expect(b.simples).toHaveBeenCalledTimes(1)
+      expect(b.instruments.flatMap((i) => i.joues)).toEqual([60])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ni ceux qui arrivent après lui : ils se branchent à mesure', async () => {
+    vi.useFakeTimers()
+    try {
+      const b = await banc(() => false)
+      const demander = fetch
+      const plusTard = (url: string) => new Promise((ok) => setTimeout(() => ok(demander(url)), 5000))
+      vi.stubGlobal('fetch', (url: string) => (url.endsWith('/guitare/E5.mp3') ? new Promise(() => undefined) : url.includes('/piano/') ? plusTard(url) : demander(url)))
+      b.jouerNote(60)
+      await vi.advanceTimersByTimeAsync(3100)
+      b.jouerNote(60)
+      expect(b.simples).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(3000)
+      b.jouerNote(60)
+      expect(b.simples).toHaveBeenCalledTimes(2)
+      expect(b.instruments.flatMap((i) => i.joues)).toEqual([60])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('rien ne manque : les deux animaux du jeu d’oreille sont joués par la même guitare, à tous les niveaux', async () => {
+    const b = await banc(() => false)
+    await b.preparer()
+    const notes = NIVEAUX.flatMap((n) => [...n.graves, ...n.aigus])
+    for (const midi of notes) b.jouerNote(midi, 1, 'corde')
+    expect(b.simples).not.toHaveBeenCalled()
+    expect(b.instruments.flatMap((i) => i.joues)).toEqual(notes)
   })
 })
 
