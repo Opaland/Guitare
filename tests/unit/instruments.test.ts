@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apprendreClavier, MOT_REFUS, ECART_MIN, ecartCirculaire, ficheDeMesures, profilValide, reconnaitreTouche, TOLERANCE_TOUCHE } from '../../src/core/instruments'
+import { apprendreClavier, MOT_REFUS, ECART_MIN, ecartCirculaire, ficheDeMesures, PART_DU_CHEMIN, profilValide, reconnaitreTouche, TOLERANCE_TOUCHE } from '../../src/core/instruments'
 import { frequence, rang } from '../../src/core/notes'
 import { TOUCHES_BLANCHES } from '../../src/core/piano'
 import { ecrireClavier, lireClavier } from '../../src/core/reglages'
@@ -61,6 +61,21 @@ describe('apprendre un clavier tel qu’il est (lot 11)', () => {
     expect(reconnaitreTouche(serre, frequence(64.45))).toBe(FA)
     // Loin de toute voisine serrée, la tolérance ordinaire : 40 centièmes.
     expect(reconnaitreTouche(serre, frequence(67.35))).toBe(SOL)
+  })
+
+  it('entre deux touches serrées, la limite est à 45 % du chemin, ni plus ni moins', () => {
+    expect(PART_DU_CHEMIN).toBe(0.45)
+    // Mi et Fa à 60 centièmes : la limite est à 27, bien en dessous des 40 ordinaires.
+    const serre = profil([60, 62, 64, 64.6, 67, 69, 71])
+    expect(reconnaitreTouche(serre, frequence(64.269))).toBe(MI)
+    expect(reconnaitreTouche(serre, frequence(64.271))).toBeNull()
+    expect(reconnaitreTouche(serre, frequence(64.329))).toBeNull()
+    expect(reconnaitreTouche(serre, frequence(64.331))).toBe(FA)
+  })
+
+  it('d’une touche à la suivante, jusqu’à une quarte (500 centièmes), et pas au-delà', () => {
+    expect(apprendreClavier(mesures([60, 64.99, 66, 67, 68, 69, 70]))).toHaveProperty('profil')
+    expect(apprendreClavier(mesures([60, 65.01, 66, 67, 68, 69, 70]))).toEqual({ refus: 'desordre' })
   })
 
   it('les jouets inégaux mais montants s’apprennent (relecture adverse du lot 11)', () => {
