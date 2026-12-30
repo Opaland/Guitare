@@ -58,13 +58,36 @@ trois.
 
 ## Reste à dessiner avant de construire
 
-- L'état « Stop ! », le refus du micro, « Rien n'avance ? ».
-- « Jouer sur le vrai clavier / la vraie guitare » sur un morceau.
-- Sur les cordes : le rang (« la 2e en partant de la grosse »), l'épaisseur,
-  le signe, la coche des cordes faites, « C'est la corde N que je pince ».
-- « Il vous faut » (matériel) et « C'est fait pour aujourd'hui ».
-- Le rôle de la carte « Guitare » de A quand la guitare est un jouet.
-- Les sept signes des gommettes (seul le mode piano est montré).
+Revu le 30/12/2026 sur la version 0.40.1, écran par écran. Maquettes :
+`docs/design/maquettes/ecrans-manquants.html` (sans réseau ; « aujourd'hui »
+à côté de « proposé », grand ou petit téléphone, piano ou gommettes).
+
+Déjà réglé dans l'application, rien à dessiner :
+
+- L'état « Stop ! ».
+- Sur les cordes : le rang, l'épaisseur, le signe, la coche, « C'est la corde N
+  que je pince ».
+- « C'est fait pour aujourd'hui ».
+- Les sept signes des gommettes : sur la partition, les touches et les cordes.
+
+Dessiné, à valider par Cédric avant de construire :
+
+| Sujet | Proposition |
+| --- | --- |
+| Jouer sur le vrai instrument | « Vrai clavier » / « Vraie guitare » à côté d'« Écouter », jusqu'à la première note ; pas de bouton pour une guitare-jouet |
+| Micro refusé, sur un morceau | une carte repliée, le morceau reste jouable ; les gestes se déplient. L'accordeur ne change pas |
+| « Rien n'avance ? » | partout l'aide à deux boutons du clavier appris, à la place de « J'écoute… » |
+| « Il vous faut » | le matériel en dessins, dans la séance et sur la carte de l'accueil |
+| Guitare-jouet | une carte par instrument, qui dit quoi en faire ; la page commence par le jeu, la mise en garde reste visible |
+
+À savoir en construisant :
+
+- En texte à 200 %, « Vrai clavier » passe sous « Écouter » : une rangée de
+  plus.
+- Avec la vraie guitare, les dessins du matériel prennent un peu plus de
+  hauteur que la phrase, sur la séance 3.
+- Mesuré sur Chromium seulement, à 390 × 844 et 360 × 640 : cibles d'au moins
+  48 px, rien ne déborde, même à 200 %. Pas de revue des personas.
 
 ## Choix
 
