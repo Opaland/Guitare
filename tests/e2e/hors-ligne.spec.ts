@@ -174,7 +174,9 @@ test('un fichier de l’application manque dans le téléphone : elle n’est pl
     const cache = await caches.open((await caches.keys())[0]!)
     await cache.delete((await cache.keys()).find((r) => r.url.endsWith('.webmanifest'))!)
   })
-  await page.reload()
+  // Sans réseau : sinon elle se répare aussitôt (lot 54), et le mot passe avant qu'on le lise.
+  await eteindre()
+  await rouvrir(page, '#/parents')
   await expect(phrase).toContainText('Pas encore prête sans réseau')
 })
 
