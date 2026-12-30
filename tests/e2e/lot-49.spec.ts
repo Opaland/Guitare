@@ -2,51 +2,27 @@ import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+import { ecouterLesAnnonces } from './lecteur'
 
 /** Inès se sert d'un lecteur d'écran : ces parcours écoutent ce que l'écran lui dit, sans lecteur réel. */
 
 test.beforeEach(choisirLesGommettes)
-
-/**
- * Note ce qu'un lecteur d'écran aurait à dire : le texte neuf de chaque zone annoncée. Comme lui, une
- * zone réécrite à l'identique ne dit rien, et ce qui est caché ou `aria-live="off"` se tait.
- */
-async function ecouterLesAnnonces(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { dites: string[] }
-    w.dites = []
-    const lus = new WeakMap<Element, string>()
-    const lire = (e: Element) => {
-      const copie = e.cloneNode(true) as Element
-      copie.querySelectorAll('[aria-hidden="true"], [aria-live="off"]').forEach((x) => x.remove())
-      return (copie.textContent ?? '').replace(/\s+/g, ' ').trim()
-    }
-    const relire = () => {
-      for (const zone of document.querySelectorAll('[aria-live="polite"], [aria-live="assertive"], [role="status"], [role="alert"]')) {
-        const texte = lire(zone)
-        if (texte && texte !== lus.get(zone)) w.dites.push(texte)
-        lus.set(zone, texte)
-      }
-    }
-    new MutationObserver(relire).observe(document, { subtree: true, childList: true, characterData: true, attributes: true })
-  })
-  const dites = () => page.evaluate(() => (window as unknown as { dites: string[] }).dites)
-  return { dites, oublier: () => page.evaluate(() => void ((window as unknown as { dites: string[] }).dites = [])) }
-}
 
 const touche = (page: Page, nom: string) => page.getByRole('group', { name: 'Le clavier à l\'écran' }).getByRole('button', { name: new RegExp(`^${nom},`) })
 const COUCOU = ['Sol', 'Mi', 'Sol', 'Mi', 'Sol', 'Sol', 'Mi']
 const aJouer = (notes: string[]) => notes.map((n) => `À jouer : ${n}`)
 
 test('morceau à l’écran : la note à jouer se dit à l’ouverture puis à chaque avance, même deux fois la même (#156)', async ({ page }) => {
-  const { dites } = await ecouterLesAnnonces(page)
+  const { dites, titres } = await ecouterLesAnnonces(page)
   await page.goto('./#/morceaux/coucou')
   for (const [i, nom] of COUCOU.entries()) {
     await expect.poll(dites).toEqual(aJouer(COUCOU.slice(0, i + 1)))
     await touche(page, nom).click()
   }
-  await expect.poll(async () => (await dites()).length).toBe(COUCOU.length + 1)
-  expect((await dites()).at(-1)).toContain('Bravo !')
+  // Le focus va à « Bravo ! » (#158), qui se lit : la voix de l'écran ne le redit pas.
+  await expect.poll(titres).toEqual(['Bravo !'])
+  await page.waitForTimeout(700)
+  expect(await dites()).toEqual(aJouer(COUCOU))
   // « Encore ! » : la première note se redit.
   await page.getByRole('button', { name: 'Encore !' }).click()
   await expect.poll(async () => (await dites()).at(-1)).toBe('À jouer : Sol')
@@ -136,7 +112,7 @@ test('la touche à jouer le dit elle-même, et passe à la suivante (#156)', asy
 })
 
 test('au micro : une annonce par bonne note, une pour la fausse, et jamais « j’entends » (#156)', async ({ page }) => {
-  const { dites } = await ecouterLesAnnonces(page)
+  const { dites, titres } = await ecouterLesAnnonces(page)
   // Sol, Mi, puis un Fa à la place du Sol, puis la suite.
   const jouees = [67, 64, 65, 67, 64, 67, 67, 64]
   await fauxMicro(page, jouees.map((midi, i) => ({ midi, debut: 1 + i * 1.2, duree: 0.7 })))
@@ -151,9 +127,16 @@ test('au micro : une annonce par bonne note, une pour la fausse, et jamais « j�
   // La ligne « j'entends… » se voit toujours.
   await expect(page.getByTestId('entendu')).toContainText('j’entends Sol')
   await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 20_000 })
-  const tout = await dites()
-  expect(tout.slice(0, -1)).toEqual(['À jouer : Sol', 'J’écoute. À jouer : Sol', 'À jouer : Mi', 'À jouer : Sol', 'Pas celle-là. À jouer : Sol', ...aJouer(['Mi', 'Sol', 'Sol', 'Mi'])])
-  expect(tout.at(-1)).toContain('Bravo !')
+  // L'instrument n'est pas appris : une bonne touche d'un jouet faux s'entend « à côté ». La voix ne dit donc pas « Pas celle-là ».
+  await expect.poll(dites).toEqual([
+    'À jouer : Sol', 'J’écoute. À jouer : Sol', 'À jouer : Mi', 'À jouer : Sol', 'J’entends une autre note. À jouer : Sol', ...aJouer(['Mi', 'Sol', 'Sol', 'Mi']), 'Bravo !',
+  ])
+  // Personne n'a touché l'écran : le focus reste au bouton du micro, et rien ne se dit deux fois quand on arrête l'écoute.
+  await expect(page.getByRole('button', { name: 'Revenir à l\'instrument à l\'écran' })).toBeFocused()
+  expect(await titres()).toEqual([])
+  await page.getByRole('button', { name: 'Revenir à l\'instrument à l\'écran' }).click()
+  await expect(page.getByRole('button', { name: 'Jouer sur le vrai clavier' })).toBeVisible()
+  expect((await dites()).filter((d) => d.includes('Bravo'))).toHaveLength(1)
 })
 
 test('à la vraie guitare : la corde à pincer se dit, et son dessin aussi (#156)', async ({ page }) => {
@@ -176,6 +159,50 @@ test('clavier appris : quand rien n’avance, l’aide se dit, sans « j’enten
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
   await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
   await expect.poll(async () => (await dites()).slice(-2)).toEqual(['J’écoute. À jouer : Sol', 'Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.'])
+})
+
+test('au micro, le focus sur « Écouter » qui disparaît : « Bravo ! » se lit par le focus, pas deux fois (#158)', async ({ page }) => {
+  const { dites, titres } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [67, 64, 67, 64, 67, 67, 64].map((midi, i) => ({ midi, debut: 1 + i * 1.2, duree: 0.7 })))
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await page.getByRole('button', { name: 'Écouter', exact: true }).focus()
+  await expect.poll(titres, { timeout: 20_000 }).toEqual(['Bravo !'])
+  await page.waitForTimeout(700)
+  expect((await dites()).filter((d) => d.includes('Bravo'))).toEqual([])
+})
+
+test('clavier appris : la touche à côté est reconnue, « Pas celle-là » se dit au micro', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
+  const { dites } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [{ midi: 65.98, debut: 1 }])
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect.poll(async () => (await dites()).at(-1), { timeout: 6000 }).toBe('Pas celle-là. À jouer : Sol')
+})
+
+for (const [morceau, bouton, phrase] of [
+  ['coucou', 'Jouer sur le vrai clavier', 'Rien n’avance ? Contrôlez le clavier : décalé ou jouet, l’application peut l’apprendre.'],
+  ['grosse-voix-petite-voix', 'Jouer sur la vraie guitare', 'Rien n’avance ? Vérifiez la guitare, ou dites que c’est un jouet.'],
+] as const) test(`${morceau}, instrument non appris : quand rien n’avance, l’aide se dit, une fois`, async ({ page }) => {
+  await vraieGuitare(page)
+  const { dites } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [])
+  await page.goto(`./#/morceaux/${morceau}`)
+  await page.getByRole('button', { name: bouton }).click()
+  await expect(page.locator('.aide-bloque')).toBeVisible({ timeout: 12_000 })
+  await expect.poll(async () => (await dites()).filter((d) => d.startsWith('Rien'))).toEqual([phrase])
+  // Le paragraphe naît avec son texte : ce n'est pas lui qui parle.
+  await expect(page.locator('.aide-bloque[role], .aide-bloque[aria-live]')).toHaveCount(0)
+})
+
+test('Frère Jacques, « ding, daing, dong » : le Sol grave se dit autrement que l’aigu', async ({ page }) => {
+  const { dites } = await ecouterLesAnnonces(page)
+  await page.goto('./#/morceaux/frere-jacques/ligne/7')
+  await expect.poll(dites).toEqual(['À jouer : Do'])
+  await touche(page, 'Do').click()
+  await touche(page, 'Sol').click()
+  await expect.poll(dites).toEqual(aJouer(['Do', 'Sol grave', 'Do']))
 })
 
 // —— Les jeux d'oreille (#157) ——

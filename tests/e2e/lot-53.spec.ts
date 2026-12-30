@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+import { ecouterLesAnnonces } from './lecteur'
 
 /** Lot 53 : accords, ronde et petits écrans. */
 
@@ -255,3 +256,36 @@ for (const police of POLICES) for (const [largeur, hauteur] of [[640, 360], [844
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   })
 }
+
+test('la ronde dit la note à jouer en deux mots, et l’étoile sans avaler la note suivante (Inès, Claire)', async ({ page }) => {
+  const { dites } = await ecouterLesAnnonces(page)
+  await page.clock.install({ time: 0 })
+  await page.goto('./#/accords')
+  await expect(page.locator('.accord')).toHaveCount(5)
+  await page.clock.pauseAt(600_000)
+  const toucher = (nom: string) => page.getByRole('group', { name: 'Les touches de l\'accord' }).getByRole('button', { name: new RegExp(`^${nom},`) }).click()
+  const UN_ACCORD = 4 * 850
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await expect.poll(dites).toEqual(['À jouer : Do'])
+  await toucher('Do')
+  for (const nom of ['Sol', 'La']) {
+    await page.clock.runFor(UN_ACCORD)
+    await expect.poll(async () => (await dites()).at(-1)).toBe(`À jouer : ${nom}`)
+    await toucher(nom)
+  }
+  // Le texte visible ne change pas.
+  await expect(page.getByTestId('chef')).toContainText('L\'enfant appuie sur la touche La')
+  await page.clock.runFor(UN_ACCORD)
+  await expect.poll(async () => (await dites()).at(-1)).toBe('À jouer : Fa')
+  // L'étoile juste avant que l'accord change : les deux se disent, chacune dans sa zone.
+  await page.clock.runFor(UN_ACCORD - 100)
+  await toucher('Fa')
+  await expect.poll(async () => (await dites()).at(-1)).toBe('Étoile !')
+  await page.clock.runFor(150)
+  await expect.poll(dites).toEqual(['À jouer : Do', 'À jouer : Sol', 'À jouer : La', 'À jouer : Fa', 'Étoile !', 'À jouer : Do'])
+  await expect(page.locator('[aria-live="polite"]', { hasText: 'Étoile !' })).toHaveCount(1)
+  // Arrêtée, la consigne entière s'annonce de nouveau quand on choisit un accord.
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: /^Fa majeur/ }).click()
+  await expect.poll(async () => (await dites()).at(-1)).toContain('L\'enfant appuie sur la touche Fa')
+})

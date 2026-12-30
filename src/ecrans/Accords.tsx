@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerAccord, jouerNote, reposer } from '../audio/synthe'
+import { Annonce, useAnnonce } from '../composants/Annonce'
 import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
@@ -54,6 +55,9 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const finDeLEtoile = useRef<number | undefined>(undefined)
   const derniereAction = useRef(0)
   const [arreteeSeule, setArreteeSeule] = useState(false)
+  // Deux voix : l'étoile et l'accord suivant peuvent arriver ensemble, aucune n'efface l'autre.
+  const { message, dire } = useAnnonce()
+  const { message: messageDeLEtoile, dire: direEtoile } = useAnnonce()
   const decale = useMemo(() => clavierDecale(lireClavier(), la), [la])
   const instrumentALEcran = useRef<HTMLDivElement>(null)
   const accordsALEcran = useRef<HTMLDivElement>(null)
@@ -169,6 +173,13 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     finDeLEtoile.current = window.setTimeout(() => setGagnee(null), DUREE_DE_L_ETOILE)
   }
 
+  // Pendant la ronde, l'accord change toutes les trois secondes : deux mots, pas la consigne entière par-dessus la musique.
+  useEffect(() => {
+    if (!ronde) return dire('')
+    dire(`À jouer : ${instrument === 'clavier' && qui === 'enfant' ? nom(a.fondamentale) : a.nomComplet}`)
+  }, [ronde, a, instrument, qui, dire])
+  useEffect(() => direEtoile(ronde && partie.etoiles > 0 ? 'Étoile !' : ''), [ronde, partie.etoiles, direEtoile])
+
   const jouees = notesJouees(a, instrument, qui)
   const doigte = qui === 'enfant' ? a.guitare.facile : a.guitare.complet
 
@@ -218,7 +229,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
       </div>
     )
   const consigne = (
-    <section key="chef" ref={consigneALEcran} className="carte chef" aria-live="polite" data-testid="chef">
+    <section key="chef" ref={consigneALEcran} className="carte chef" aria-live={ronde ? 'off' : 'polite'} data-testid="chef">
       <Pastille midi={a.fondamentale} taille={96} />
       <div>
         <p className="consigne">{a.nomComplet}</p>
@@ -333,6 +344,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
           </p>
         </details>
       </section>
+      <Annonce message={message} />
+      <Annonce message={messageDeLEtoile} />
     </Page>
   )
 }
