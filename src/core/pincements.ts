@@ -56,7 +56,7 @@ export class Pincements {
 }
 
 /** Autant de temps sans doute (ms) pour qu'un verdict soit établi : plus que l'attaque et la lecture stable. */
-const ETABLI = 400
+export const ETABLI = 400
 /** Une corde qui s'éteint ne remonte pas : au-delà, quelque chose d'autre s'est mis à sonner. */
 const REMONTE = 1.2
 /** … et de plus que ce qui passe pour du silence : la fin d'une corde bat avec un ronflement, sans que rien ne s'ajoute. */

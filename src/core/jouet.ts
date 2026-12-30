@@ -1,4 +1,5 @@
 import { CORDE_GRAVE_DEPUIS, MARGE_OCTAVE, type Verdict } from './guitare'
+import { ETABLI, SILENCE } from './pincements'
 
 /** Au-delà de cet écart (centièmes), une corde est « très loin » de sa note : plus qu'une guitare oubliée quelques mois. */
 export const TRES_LOIN = 250
@@ -32,4 +33,43 @@ export function sembleUnJouet(loin: Loin): boolean {
   const entendues = [...loin.values()]
   const comptees = entendues.filter((e) => e === null || entendues.filter((x) => x === e).length > 1)
   return comptees.length >= CORDES_LOIN
+}
+
+/** Une voisine qui résonne une fois ou deux, c'est courant ; trois pincements de suite sans une note nette, on pose la question. */
+export const DOUTES_DE_SUITE = 3
+
+/**
+ * Un jouet peut donner « Deux sons ? » à chaque pincement : aucune corde n'est alors « très loin », et la question
+ * ne viendrait jamais (Tonton Marc). On compte les pincements douteux de suite, sur n'importe quelle corde ; un
+ * seul pincement net remet à zéro. Un son compte s'il tient, et une seule fois tant qu'il n'y a pas eu de silence.
+ */
+export class Doutes {
+  private suite = 0
+  private son: 'doute' | 'net' | null = null
+  private depuis = 0
+  private silenceDepuis: number | null = null
+  /** Ce que ce pincement a déjà donné. */
+  private rendu: 'doute' | 'net' | null = null
+
+  get repetes(): boolean {
+    return this.suite >= DOUTES_DE_SUITE
+  }
+
+  /** Une trame : ce que l'écran affiche du son en cours (null : silence), et l'heure en ms. */
+  entendre(son: 'doute' | 'net' | null, maintenant: number): void {
+    if (son === null) {
+      this.silenceDepuis ??= maintenant
+      return
+    }
+    if (this.silenceDepuis !== null && maintenant - this.silenceDepuis >= SILENCE) this.son = this.rendu = null
+    this.silenceDepuis = null
+    if (son !== this.son) {
+      this.son = son
+      this.depuis = maintenant
+    }
+    if (maintenant - this.depuis < ETABLI || this.rendu === 'net') return
+    if (son === 'net') this.suite = 0
+    else if (this.rendu === null) this.suite++
+    this.rendu = son
+  }
 }

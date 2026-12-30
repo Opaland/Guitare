@@ -559,7 +559,8 @@ test('très bas : le progrès se dit, la condition reste, et la corde juste n’
   const cochee = page.getByRole('button', { name: /^Corde 5,.*accordée$/ })
   await expect(cochee).toBeVisible({ timeout: 8000 })
   const geste = page.getByTestId('verdict').locator('.verdict-geste')
-  await expect(geste).toHaveText(/^Posez la main sur les autres cordes/, { timeout: 8000 })
+  // De juste à dix demi-tons plus bas : la corde a lâché, ou c'en est une autre. On ne fait pas tendre là-dessus (lot 52).
+  await expect(geste).toHaveText(/^La note a beaucoup changé.*Ne tournez rien/, { timeout: 8000 })
   await expect(geste).toHaveText(/^Ça monte\. Posez la main sur les autres cordes.*Si c'est bien elle, seule/, { timeout: 8000 })
   await expect(page.locator('.cadran.fige')).toBeVisible()
   // La phrase s'est allongée : sa fin, qui dit d'arrêter, est à l'écran.
@@ -623,7 +624,7 @@ test('note, silence, bruit : un mot près du verdict dit à chaque fois ce que l
   const oreille = page.getByTestId('oreille')
   const titre = page.locator('.verdict-titre')
   await expect(oreille).toHaveText('J’écoute')
-  for (const mot of ['J’entends une note', 'Dernière mesure : repincez', 'Un son, mais pas de note : repincez', 'Dernière mesure : repincez']) {
+  for (const mot of ['J’entends une note', 'Dernière mesure : repincez', 'Un son sans note : repincez', 'Dernière mesure : repincez']) {
     await expect(oreille).toHaveText(mot, { timeout: 8000 })
     await expect(oreille).toBeInViewport({ ratio: 1 })
     await expect(titre).toHaveText('Trop grave')

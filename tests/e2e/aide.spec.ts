@@ -1,4 +1,4 @@
-import { expect, test, vraieGuitare } from './banc'
+import { deplier, expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
@@ -19,6 +19,7 @@ test.describe('sur iPhone', () => {
     await page.goto('./#/guitare')
     await expect(page.getByText(/redemande le micro à chaque ouverture : c’est normal/)).toBeVisible()
     await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await deplier(page, 'perdu')
     await expect(page.getByText(/bouton silencieux sur le côté/)).toBeVisible()
     await expect(page.getByText(/coque ou un autocollant/)).toBeVisible()
     // Sur un morceau joué au vrai instrument, mêmes deux conseils, chez le parent.
@@ -39,6 +40,7 @@ test.describe('sur Android', () => {
     await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()
     await expect(page.getByText(/iPhone/)).toHaveCount(0)
     await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await deplier(page, 'perdu')
     await expect(page.getByText(/coque ou un autocollant/)).toBeVisible()
     await expect(page.getByText(/bouton silencieux/)).toHaveCount(0)
     await page.goto('./#/piano')

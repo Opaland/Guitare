@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORDES, jugerCorde } from '../../src/core/guitare'
-import { noterCorde, sembleUnJouet, type Loin } from '../../src/core/jouet'
+import { Doutes, noterCorde, sembleUnJouet, type Loin } from '../../src/core/jouet'
 import { frequence } from '../../src/core/notes'
 
 const corde = (n: number) => CORDES.find((c) => c.numero === n)!
@@ -48,5 +48,56 @@ describe('une guitare-jouet, ou une vraie guitare ? (lot 11 bis)', () => {
   it('une corde ramenée près de sa note ne compte plus', () => {
     const trois: [number, number][] = [[6, 55.35], [5, 55.35], [4, 55.35]]
     expect(sembleUnJouet(entendre([...trois, [6, 40.2]]))).toBe(false)
+  })
+})
+
+describe('« Deux sons ? » à chaque pincement (lot 52, Tonton Marc)', () => {
+  /** Des pincements d'une seconde, séparés d'une demi-seconde de silence, une trame toutes les 50 ms. */
+  const pincer = (sons: readonly ('doute' | 'net')[], { duree = 1000, silence = 500 } = {}) => {
+    const doutes = new Doutes()
+    let t = 0
+    const suite: boolean[] = []
+    for (const son of sons) {
+      for (let i = 0; i < duree; i += 50, t += 50) doutes.entendre(son, t)
+      suite.push(doutes.repetes)
+      for (let i = 0; i < silence; i += 50, t += 50) doutes.entendre(null, t)
+    }
+    return suite
+  }
+
+  it('trois pincements douteux de suite : la question ; un ou deux, une voisine qui résonne, non', () => {
+    expect(pincer(['doute', 'doute', 'doute'])).toEqual([false, false, true])
+  })
+
+  it('un pincement net entre deux doutes : on repart de zéro', () => {
+    expect(pincer(['doute', 'doute', 'net', 'doute', 'doute'])).not.toContain(true)
+    expect(pincer(['doute', 'doute', 'doute', 'net'])).toEqual([false, false, true, false])
+  })
+
+  it('un seul long son douteux, ou coupé une trame ou deux, ne compte qu’une fois', () => {
+    expect(pincer(['doute'], { duree: 10_000 })).toEqual([false])
+    expect(pincer(['doute', 'doute', 'doute', 'doute'], { silence: 200 })).not.toContain(true)
+  })
+
+  it('un doute bref, le choc du doigt, ne compte pas', () => {
+    expect(pincer(['doute', 'doute', 'doute', 'doute'], { duree: 300 })).not.toContain(true)
+  })
+
+  it('une note nette, puis une voisine qui résonne dans le même son : ce n’est pas un pincement douteux', () => {
+    const doutes = new Doutes()
+    let t = 0
+    for (let p = 0; p < 4; p++) {
+      for (const son of ['net', 'doute', null] as const) for (let i = 0; i < 600; i += 50, t += 50) doutes.entendre(son, t)
+      expect(doutes.repetes).toBe(false)
+    }
+  })
+
+  it('une note nette trop brève, à l’attaque, n’efface pas les doutes', () => {
+    const doutes = new Doutes()
+    let t = 0
+    for (let p = 0; p < 3; p++) {
+      for (const [son, duree] of [['net', 100], ['doute', 600], [null, 500]] as const) for (let i = 0; i < duree; i += 50, t += 50) doutes.entendre(son, t)
+    }
+    expect(doutes.repetes).toBe(true)
   })
 })

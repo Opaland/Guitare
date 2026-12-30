@@ -207,17 +207,23 @@ export const SEUIL_PROGRES = 15
  * des quatre demi-tons qui séparent les deux cordes les plus proches.
  */
 export const SAUT_IMPOSSIBLE = 150
+/** Vrai dans les deux cas : le parent a beaucoup tourné, ou c'est une autre corde qui a sonné. La mesure suivante tranche. */
+const APRES_UN_SAUT =
+  'La note a beaucoup changé : la corde a beaucoup bougé, ou une autre a sonné. Ne tournez rien : posez la main sur les autres cordes et repincez.'
 
 /**
  * Le geste, avec ce qui a changé depuis le pincement d'avant (`avant`, en centièmes) : loin de la note, l'aiguille
  * est au bord et les demi-tons sont arrondis, un vrai progrès n'y paraît pas (#132). Rien ne change à « Stop ! »
- * ni quand deux cordes sonnent ; si c'est peut-être une autre corde, le progrès se dit et la condition reste. `debut` : l'écart au début de ce pincement-ci ; la
+ * ni quand deux cordes sonnent ; si c'est peut-être une autre corde, le progrès se dit et la condition reste. Après un
+ * saut trop grand pour y croire, on ne fait pas tendre sur cette seule mesure. `debut` : l'écart au début de ce pincement-ci ; la
  * comparaison ne change plus tant qu'il sonne, sinon la phrase clignoterait autour du seuil.
  */
 export function gesteAvecProgres(verdict: Verdict, avant: number | null, debut = verdict.cents): string {
   const { etat, cents, geste } = verdict
   if (avant === null || etat === 'juste' || etat === 'danger' || etat === 'melange') return geste
   const change = debut - avant
+  // Sous la note seulement : au-dessus, « détendez » ne casse rien. Une autre corde reconnue a déjà sa phrase (lot 52).
+  if (cents < 0 && !verdict.entendue && Math.abs(change) > SAUT_IMPOSSIBLE) return APRES_UN_SAUT
   // La note a été dépassée : le geste a changé de sens, il se suffit.
   if (Math.abs(change) < SEUIL_PROGRES || Math.abs(change) > SAUT_IMPOSSIBLE || cents * avant < 0) return geste
   const sens = change > 0 ? 'Ça monte' : 'Ça descend'
