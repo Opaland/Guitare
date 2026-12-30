@@ -213,6 +213,114 @@ test('ronde : sans un geste pendant cinq minutes, elle s’arrête, le dit, et r
   await expect.poll(audio).toContain('running')
 })
 
+test('ronde : personne depuis cinq minutes, elle finit pourtant son tour, jusqu’au bout du dernier accord', async ({ page }) => {
+  const { lancer } = await rondeAuPas(page)
+  const stop = page.getByRole('button', { name: 'Stop' })
+  await lancer()
+  // Le vingt-troisième tour commence avant les cinq minutes et finit après 312,8 s.
+  await page.clock.runFor(23 * 4 * UN_ACCORD - 100)
+  await expect(stop).toBeVisible()
+  await expect(page.getByTestId('chef')).toContainText('Fa majeur')
+  await page.clock.runFor(200)
+  await expect(stop).toHaveCount(0)
+})
+
+for (const [qui, geste] of [
+  // Ce qu'envoie un lecteur d'écran : un clic, sans doigt ni touche.
+  ['au lecteur d’écran', (page: Page) => page.locator('.clavier button').first().evaluate((b: HTMLElement) => b.click())],
+  ['au clavier de l’ordinateur', (page: Page) => page.keyboard.press('Tab')],
+] as const) {
+  test(`ronde : un geste ${qui} la prolonge aussi (règle 5)`, async ({ page }) => {
+    const { lancer } = await rondeAuPas(page)
+    await lancer()
+    await page.clock.runFor(4 * 60_000)
+    await geste(page)
+    await page.clock.runFor(4.5 * 60_000)
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await page.clock.runFor(60_000)
+    await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0)
+  })
+}
+
+for (const police of POLICES) for (const [largeur, hauteur, taille] of [[360, 640, 100], [360, 640, 200], [412, 915, 100], [640, 360, 100], [568, 320, 100], [1280, 800, 100]] as const) {
+  test(`ronde arrêtée seule, ${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`} : le mot arrive, le clavier ne bouge pas sous le doigt`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    const { lancer } = await rondeAuPas(page)
+    await page.addStyleTag({ content: `html { font-size: ${taille}% !important } ${police && `body { font-family: '${police}' !important }`}` })
+    await lancer()
+    const clavier = () => page.locator('.clavier').evaluate((c) => [c.getBoundingClientRect().top, c.getBoundingClientRect().left, c.getBoundingClientRect().height].map(Math.round))
+    const avant = await clavier()
+    await page.clock.runFor(5 * 60_000 + 4 * UN_ACCORD)
+    const mot = page.getByTestId('arretee-seule')
+    await expect(mot).toBeVisible()
+    // Au pixel d'arrondi près.
+    for (const [i, cote] of (await clavier()).entries()) expect(Math.abs(cote - avant[i]!)).toBeLessThanOrEqual(1)
+    // En très gros texte, il commence sous le clavier et finit plus bas.
+    if (taille === 100) await expect(mot).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('ronde : gagnée tard, l’étoile finit avant l’accord suivant ; trop tard, elle se tait', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { fins: number[] }
+    w.fins = []
+    window.addEventListener('doremi:note', (e) => { const { dans, secondes } = (e as CustomEvent<{ dans: number; secondes: number }>).detail; w.fins.push(dans + secondes) })
+  })
+  const { toucher, lancer } = await rondeAuPas(page)
+  const fins = () => page.evaluate(() => (window as unknown as { fins: number[] }).fins.splice(0))
+  for (const [reste, notes] of [[1000, 3], [700, 3], [300, 0]] as const) {
+    await lancer()
+    for (const nom of ['Do', 'Sol', 'La']) {
+      await toucher(nom)
+      await page.clock.runFor(UN_ACCORD)
+    }
+    await page.clock.runFor(UN_ACCORD - reste)
+    await fins()
+    await toucher('Fa')
+    await expect(page.locator('.etoile-gagnee')).toBeVisible()
+    const [, ...etoile] = await fins()
+    expect(etoile, `${reste} ms`).toHaveLength(notes)
+    // Le temps de s'éteindre compris.
+    for (const fin of etoile) expect(fin + 0.15).toBeLessThan(reste / 1000)
+    await page.getByRole('button', { name: 'Stop' }).click()
+  }
+})
+
+test('repères gommettes : l’étoile gagnée porte des rayons, le signe du Fa n’en a pas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doremi.reperes', 'gommettes'))
+  const { toucher, lancer, etoile } = await rondeAuPas(page)
+  await lancer()
+  for (const nom of ['Do', 'Sol', 'La']) {
+    await toucher(nom)
+    await page.clock.runFor(UN_ACCORD)
+  }
+  await toucher('Fa')
+  await expect(etoile.locator('.rayons line')).toHaveCount(5)
+  // Dans la place de l'étoile : ils ne couvrent ni les noires voisines, ni un rond.
+  const [e, r] = [await etoile.evaluate((x) => (x as HTMLElement).offsetWidth), await etoile.locator('.rayons').evaluate((x) => x.clientWidth)]
+  expect(r).toBe(e)
+})
+
+for (const [largeur, hauteur] of [[568, 320], [640, 360]] as const) {
+  test(`contrôle couché, ${largeur} × ${hauteur} : le bord qui bat laisse du blanc au milieu de la touche`, async ({ page }) => {
+    await fauxMicro(page, [])
+    await ouvrir(page, 'piano/controle', largeur, hauteur)
+    await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    const touche = page.locator('.clavier .touche.en-avant')
+    await expect(touche).toBeVisible()
+    // Au plus fort du battement, une demi-seconde après son début.
+    const { bord, largeurDuBlanc } = await touche.evaluate((t) => {
+      const a = t.getAnimations()[0]!
+      a.pause()
+      a.currentTime = 500
+      const px = [...getComputedStyle(t).boxShadow.matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]))
+      return { bord: Math.max(...px), largeurDuBlanc: t.clientWidth }
+    })
+    expect(bord).toBeGreaterThan(3)
+    expect(2 * bord).toBeLessThanOrEqual(largeurDuBlanc * 0.7)
+  })
+}
+
 for (const police of POLICES) for (const [largeur, hauteur, taille] of [[360, 640, 130], [640, 360, 100]] as const) {
   test(`essai en famille, ${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`} : la corde à pincer et l’alerte de la corde mesurée se voient ensemble (règle 4)`, async ({ page }) => {
     await fauxMicro(page, [{ midi: 43, debut: 0.5, duree: 1.7 }])

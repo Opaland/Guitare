@@ -20,6 +20,8 @@ type Qui = 'enfant' | 'parent'
 const DUREE_DU_SIGNE = 900
 /** L'étoile gagnée se regarde plus longtemps : deux temps environ. */
 const DUREE_DE_L_ETOILE = 1800
+/** Le son de l'étoile, en secondes : quand part chacune de ses notes, combien elle dure, et le temps qu'elle met à s'éteindre. */
+const SON_DE_L_ETOILE = { departs: [0.15, 0.24, 0.33], duree: 0.4, extinction: 0.17 }
 /** Au-delà, un nombre : la rangée tient à côté des battements sur un petit téléphone. */
 const ETOILES_MONTREES = 5
 const TOUR = [...RONDE, 'mim'] as const
@@ -85,9 +87,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     const agir = () => { derniereAction.current = performance.now() }
     window.addEventListener('pointerdown', agir)
     window.addEventListener('keydown', agir)
+    // Un lecteur d'écran n'envoie que des clics.
+    window.addEventListener('click', agir)
     return () => {
       window.removeEventListener('pointerdown', agir)
       window.removeEventListener('keydown', agir)
+      window.removeEventListener('click', agir)
     }
   }, [ronde])
   // À l'ouverture, une fois : si la consigne sort par le bas, les choix lui laissent la place. Jamais ensuite, un choix
@@ -163,7 +168,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     finDuSigne.current = window.setTimeout(() => setFetee(null), DUREE_DU_SIGNE)
     if (suite.partie.etoiles === partie.etoiles) return
     // Les notes de l'accord qui sonne, une octave plus haut et plus doux : l'étoile s'entend sans rien brouiller.
-    accord(m.id).clavier.forEach((n, i) => jouerNote(n + 12, 0.4, 'clavier', 0.15 + i * 0.09, la, 60))
+    // Gagnée tard, elle se presse pour finir avant l'accord suivant ; trop tard, elle se tait.
+    const { departs, duree, extinction } = SON_DE_L_ETOILE
+    const reste = 4 * TEMPS - (performance.now() - m.depart) / 1000
+    const allure = Math.min(1, (reste - extinction) / (departs.at(-1)! + duree))
+    if (allure >= 0.5) accord(m.id).clavier.forEach((n, i) => jouerNote(n + 12, duree * allure, 'clavier', departs[i]! * allure, la, 60))
     setGagnee({ midi, fois: suite.partie.etoiles })
     window.clearTimeout(finDeLEtoile.current)
     finDeLEtoile.current = window.setTimeout(() => setGagnee(null), DUREE_DE_L_ETOILE)
@@ -209,6 +218,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         {gagnee && (
           <span key={gagnee.fois} className="etoile-gagnee" style={{ left: `${((TOUCHES_BLANCHES.findIndex((m) => m === gagnee.midi) + 0.5) / 7) * 100}%` }} aria-hidden="true">
             <Etoile taille={72} />
+            {/* Des rayons entre ses branches : l'étoile seule est aussi le signe du Fa (Noé). */}
+            <svg className="rayons" viewBox="-12 -12.3 24 24" aria-hidden="true">
+              {[36, 108, 180, 252, 324].map((angle) => (
+                <line key={angle} y1={-7.6} y2={-11} transform={`rotate(${angle})`} />
+              ))}
+            </svg>
           </span>
         )}
       </div>
@@ -237,6 +252,13 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         </p>
       </div>
     </section>
+  )
+
+  // Sous le dessin (à côté, couché), jamais au-dessus : les touches restent sous le doigt.
+  const arret = arreteeSeule && (
+    <p key="arret" className="carte arretee-seule" role="status" data-testid="arretee-seule">
+      Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
+    </p>
   )
 
   return (
@@ -270,6 +292,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
             </svg>
             {ronde ? 'Stop' : 'Faire tourner la ronde'}
           </button>
+          {/* Arrêtée seule, son rang garde sa place : le clavier ne bouge pas pendant qu'un enfant revient. */}
+          {arreteeSeule && <div className="rang-de-la-ronde" />}
           {ronde && (
             <div className="rang-de-la-ronde" data-testid="rang-de-la-ronde">
               <p className="battements" aria-hidden="true">
@@ -290,16 +314,11 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
             </div>
           )}
         </div>
-        {arreteeSeule && (
-          <p role="status" data-testid="arretee-seule">
-            Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
-          </p>
-        )}
       </section>
 
       {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
           Si la place manque, le dessin et la consigne passent devant : la touche à jouer et le geste restent avec l'accord (#91). */}
-      {dessinDevant ? [dessin, consigne, choix] : [choix, dessin, consigne]}
+      {dessinDevant ? [dessin, arret, consigne, choix] : [choix, dessin, arret, consigne]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">
