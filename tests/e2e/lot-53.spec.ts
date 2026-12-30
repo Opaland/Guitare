@@ -51,25 +51,25 @@ for (const police of POLICES) for (const [largeur, hauteur] of [[568, 320], [640
   })
 }
 
-// La consigne entière, avec l'accord et le premier geste. Au-delà (guitare à 130 % sur 360 × 640), elle ne tient pas toute.
-for (const police of POLICES) for (const [largeur, hauteur, taille, instrument, part] of [
-  [360, 640, 100, 'guitare', 1],
-  [390, 844, 130, 'guitare', 1],
-  [360, 568, 100, 'guitare', 1],
-  [360, 640, 130, 'guitare', 0.85],
-  [360, 640, 130, 'clavier', 1],
-  [390, 844, 130, 'clavier', 1],
-  [360, 568, 100, 'clavier', 1],
-  [320, 568, 100, 'clavier', 1],
+// La consigne entière, avec l'accord et le premier geste ; guitare à 130 % sur 360 × 640 comprise depuis le lot 58.
+for (const police of POLICES) for (const [largeur, hauteur, taille, instrument] of [
+  [360, 640, 100, 'guitare'],
+  [390, 844, 130, 'guitare'],
+  [360, 568, 100, 'guitare'],
+  [360, 640, 130, 'guitare'],
+  [360, 640, 130, 'clavier'],
+  [390, 844, 130, 'clavier'],
+  [360, 568, 100, 'clavier'],
+  [320, 568, 100, 'clavier'],
 ] as const) {
-  test(`${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`}, ${instrument} : l’accord, le dessin et ${part === 1 ? 'toute la consigne' : 'presque toute la consigne'} sans glisser, ronde comprise`, async ({ page }) => {
+  test(`${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`}, ${instrument} : l’accord, le dessin et toute la consigne sans glisser, ronde comprise`, async ({ page }) => {
     await vraieGuitare(page)
     await page.addInitScript(() => localStorage.setItem('doremi.reperes', 'piano'))
     await ouvrir(page, instrument === 'guitare' ? 'accords/do/guitare' : 'accords', largeur, hauteur, taille, police)
     const ensemble = async (quand: string) => {
       await expect(page.locator('.accord.choisi'), quand).toBeInViewport({ ratio: 1 })
       await expect(page.locator(instrument === 'guitare' ? '.diagramme' : '.clavier'), quand).toBeInViewport({ ratio: 1 })
-      await expect(page.getByTestId('chef'), quand).toBeInViewport({ ratio: part })
+      await expect(page.getByTestId('chef'), quand).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(() => window.scrollY), quand).toBe(0)
     }
     for (const accord of await page.locator('.accord').all()) {
@@ -95,7 +95,7 @@ test('à 360 × 640, les choix restent avant le dessin quand tout tient ; change
 
 test('texte à 200 % : le dessin et la consigne passent devant les choix dès l’ouverture, et la ronde n’y change rien', async ({ page }) => {
   await ouvrir(page, 'accords', 360, 640, 200)
-  const ordre = () => page.locator('.page > .choix, .page > .clavier-large, .page > .chef').evaluateAll((l) => l.map((e) => e.className.split(' ').pop()))
+  const ordre = () => page.locator('.page .choix, .page .clavier-large, .page .chef').evaluateAll((l) => l.map((e) => e.className.split(' ').pop()))
   expect(await ordre()).toEqual(['clavier-large', 'chef', 'choix'])
   const lancer = page.getByRole('button', { name: 'Faire tourner la ronde' })
   await lancer.click()
