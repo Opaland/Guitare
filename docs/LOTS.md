@@ -67,6 +67,7 @@ suivant ; le reste est noté ici.
 | 54 | Étoile refusée dite sur « Bravo ! », fichier effacé réparé, navigateur qui ne garde rien, synthé qui abandonne un contexte figé ; revue : `docs/revues/lot-49-a-54.md` | livré |
 | 55 | Restes des lots 50, 52 et 53 : focus sur la séance ouverte (#168), étoiles dites avec « Bravo ! » (#169), jeux d’oreille distingués (#170), « Pincez la corde » à l’écran dès l’écoute (#171), signes du contrôle à 568 × 320 (#172) ; revue : `docs/revues/lot-55.md` | livré |
 | 56 | Code de l’application effacé et pas de réseau : un message au lieu d’un écran blanc, même si le réseau reste muet ; une version ne s’installe que complète (#174) ; revue : `docs/revues/lot-56.md` | livré |
+| 57 | Un son manquant ne prive que de lui, il se redemande seul, et plusieurs notes ensemble ne saturent plus (#176) ; revue : `docs/revues/lot-57.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -135,7 +136,7 @@ Dettes notées au fil des lots :
   enceinte d'un vrai téléphone (#43). Les animaux sont des émojis : leur dessin
   change d'un appareil à l'autre. Les étoiles des jeux ne sont pas gardées
   d'une visite à l'autre.
-  Plusieurs notes ensemble peuvent saturer (calculé, pas écouté) ; à 320 px,
+  À 320 px,
   les touches du jeu libre font 44 px.
 - Lot 11 bis : « note réelle de chaque corde » n'est pas fait — apprendre une
   guitare corde par corde attend les mesures de la vraie (#45). Les seuils de
@@ -169,7 +170,7 @@ Dettes notées au fil des lots :
 - Lot 53, accords : guitare à 130 % sur 360 × 640, il manque environ 20 px de la consigne ; téléphone couché, elle commence encore bas.
 - Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
-- Lot 54 : un seul son manquant hors ligne et toutes les notes passent en note simple (existait au lot 42) ; deux onglets : si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
+- Lot 54 : deux onglets, si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
 - Lot 54 : le refus de garder l'application n'est vérifié que sur Chromium, et le son figé jamais sur un vrai iPhone (#43).
 - Lot 48 : Le repère de hauteur vaut par ligne : il repart de zéro à chaque ligne (revue du lot 48, Noé).
 - Lot 48 : Entre deux notes voisines, le rond ne monte que de 2 px : en gris, l'écart se voit peu (revue du lot 48).

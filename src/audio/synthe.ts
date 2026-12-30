@@ -137,12 +137,14 @@ export function preparer(): Promise<void> {
   if (enPreparation) return enPreparation
   const essai = (async () => {
     const lus = chargerLesSons()
-    let minuteur: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([lus, new Promise((ok) => { minuteur = setTimeout(ok, PATIENCE) })])
-    clearTimeout(minuteur)
-    await brancher()
-    await lus
-    await brancher()
+    let tousLus = false
+    // Tant qu'un son se fait attendre, ceux qui arrivent se branchent à mesure.
+    while (!tousLus) {
+      let minuteur: ReturnType<typeof setTimeout> | undefined
+      tousLus = await Promise.race([lus.then(() => true), new Promise<boolean>((ok) => { minuteur = setTimeout(() => ok(false), PATIENCE) })])
+      clearTimeout(minuteur)
+      await brancher()
+    }
   })().finally(() => {
     if (enPreparation === essai) enPreparation = undefined
   })
@@ -160,7 +162,7 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
   sortie(c).gain.value = 1
   annoncer('doremi:note', { hz: frequence(midi, la), timbre, dans, secondes })
   const pret = prets[timbre]
-  if (pret && jouable(midi, pret.notes)) {
+  if (pret && jouable(midi, pret.notes, timbre)) {
     const voix = Symbol()
     enCours.add(voix)
     pret.instrument.start({ note: midi, time: debut, duration: secondes, detune: 1200 * Math.log2(la / LA_REFERENCE), velocity: force, ampRelease: 0.15, onEnded: () => enCours.delete(voix) })
