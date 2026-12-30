@@ -69,6 +69,7 @@ suivant ; le reste est noté ici.
 | 56 | Code de l’application effacé et pas de réseau : un message au lieu d’un écran blanc, même si le réseau reste muet ; une version ne s’installe que complète (#174) ; revue : `docs/revues/lot-56.md` | livré |
 | 57 | Un son manquant ne prive que de lui, il se redemande seul, et plusieurs notes ensemble ne saturent plus (#176) ; revue : `docs/revues/lot-57.md` | livré |
 | 58 | Les accords en deux colonnes sur tablette couchée, même en gros texte ; à la guitare, la consigne à côté du dessin sur téléphone couché (#177) ; revue : `docs/revues/lot-58.md` | livré |
+| 59 | En gros texte, l’essai, le contrôle, « Rien n’avance ? » et l’accordeur gardent à l’écran ce qu’il faut faire, sur petits et grands téléphones (#173) ; revue : `docs/revues/lot-59.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -162,13 +163,12 @@ Dettes notées au fil des lots :
 ## Reporté
 
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
-- Restes à l’écran : #173 ; hors ligne (lot 56) : #180.
+- Hors ligne (lot 56) : #180.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.
 - Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.
 - Lot 52, accordeur : trois pincements douteux et 400 ms sont choisis, pas mesurés ; une vraie guitare dans un fort ronflement peut voir la question du jouet (#43).
-- Lot 52, accordeur : à 200 %, et dès 150 % à 320 × 568, la ligne du micro est au-dessus de l'écran et la fin du geste (« arrêtez ») demande de faire défiler (Mamie Odile, Gaspard).
+- Lot 59, gros texte : certains textes ne grandissent presque plus pour tenir à l'écran, à arbitrer avec Mamie Odile (#186).
 - Lot 58, accords : très petits téléphones couchés et fenêtres étroites (#184).
-- Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
 - Lot 54 : deux onglets, si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
 - Lot 54 : le refus de garder l'application n'est vérifié que sur Chromium, et le son figé jamais sur un vrai iPhone (#43).

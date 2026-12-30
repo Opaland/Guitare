@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.38.5] — 2026-12-30 — Le gros texte ne cache plus le geste à faire
+
+- Texte agrandi, accordeur : « arrêtez » reste à l’écran avec tout le geste.
+- Texte agrandi, contrôle du piano et essai : la touche ou la corde demandée se voit.
+- « Rien n’avance ? » arrive sans cacher la note, et dit ce que le micro entend.
+
 ## [0.38.4] — 2026-12-30 — Les accords tiennent sur la tablette couchée
 
 - Tablette couchée : l’accord, le dessin et « Stop » se voient ensemble, sans glisser.
