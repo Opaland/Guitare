@@ -94,9 +94,9 @@ describe('un contexte audio figé est abandonné, comme au micro (lot 54)', () =
     vi.spyOn(performance, 'now').mockImplementation(() => heure)
     fauxContexte('running')
     const Base = AudioContext as unknown as new () => { currentTime: number }
-    const crees: { avance: boolean; coups: number; fermer: ReturnType<typeof vi.fn>; suspendre: ReturnType<typeof vi.fn> }[] = []
+    const crees: { etat: string; avance: boolean; coups: number; fermer: ReturnType<typeof vi.fn>; suspendre: ReturnType<typeof vi.fn> }[] = []
     vi.stubGlobal('AudioContext', class extends Base {
-      moi = { avance: false, coups: 0, fermer: vi.fn(async () => undefined), suspendre: vi.fn(async () => undefined) }
+      moi = { etat: 'running', avance: false, coups: 0, fermer: vi.fn(async () => undefined), suspendre: vi.fn(async () => undefined) }
       close = this.moi.fermer
       suspend = this.moi.suspendre
       constructor() {
@@ -106,6 +106,7 @@ describe('un contexte audio figé est abandonné, comme au micro (lot 54)', () =
         const creer = (this as unknown as { createOscillator: () => object }).createOscillator
         Object.assign(this, { createOscillator: () => (moi.coups++, creer()) })
         const depart = heure
+        Object.defineProperty(this, 'state', { get: () => moi.etat })
         Object.defineProperty(this, 'currentTime', { get: () => (moi.avance ? (heure - depart) / 1000 : 0) })
       }
     })
@@ -150,6 +151,63 @@ describe('un contexte audio figé est abandonné, comme au micro (lot 54)', () =
     expect(crees[0]!.fermer).toHaveBeenCalledTimes(1)
     jouerTambour()
     expect(crees).toHaveLength(2)
+  })
+
+  // Un appel en bandeau, Siri : l'enfant continue de toucher, l'appareil rend le son plus tard.
+  for (const etat of ['interrupted', 'suspended']) {
+    it(`« ${etat} » dix secondes puis repris : le même contexte, jamais un neuf qui resterait muet`, async () => {
+      const { jouerTambour, crees, attendre } = await banc()
+      jouerTambour()
+      crees[0]!.etat = etat
+      for (let i = 0; i < 5; i++) {
+        attendre(2000)
+        jouerTambour()
+      }
+      crees[0]!.etat = 'running'
+      jouerTambour()
+      crees[0]!.avance = true
+      attendre(1000)
+      jouerTambour()
+      expect(crees).toHaveLength(1)
+      expect(crees[0]!.fermer).not.toHaveBeenCalled()
+    })
+  }
+
+  it('interrompu sans être retouché, puis on quitte l’écran : gardé', async () => {
+    const { jouerTambour, reposer, crees, attendre } = await banc()
+    jouerTambour()
+    crees[0]!.etat = 'interrupted'
+    attendre(10_000)
+    reposer()
+    expect(crees[0]!.fermer).not.toHaveBeenCalled()
+  })
+
+  it('les vrais instruments suivent : la note d’après l’abandon ne part jamais sur ceux du contexte fermé', async () => {
+    // Une fabrique par contexte, pour savoir sur lequel chaque enregistrement est joué.
+    const joues: unknown[] = []
+    vi.doMock('smplr', () => ({
+      Scheduler: () => ({}),
+      Sampler: (c: unknown) => ({ ready: Promise.resolve(), start: () => void joues.push(c), stop: () => undefined }),
+    }))
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = async () => ({}) })
+    vi.stubGlobal('fetch', async () => new Response('son'))
+    vi.stubGlobal('document', { documentElement: { dataset: {} } })
+    const { jouerNote, preparer, crees, attendre } = await banc()
+    jouerNote(60)
+    await preparer()
+    jouerNote(60)
+    expect(joues).toHaveLength(1)
+    attendre(5000)
+    jouerNote(60)
+    // Pas encore rebranchés : une note simple, sur le contexte neuf.
+    expect(crees).toHaveLength(2)
+    expect(joues).toHaveLength(1)
+    expect(crees[1]!.coups).toBe(1)
+    await preparer()
+    jouerNote(60)
+    expect(joues).toHaveLength(2)
+    expect(joues[1]).not.toBe(joues[0])
+    vi.doUnmock('smplr')
   })
 
   it('en pause parce qu’on a quitté l’écran : son horloge arrêtée n’est pas une panne (règle 5)', async () => {
