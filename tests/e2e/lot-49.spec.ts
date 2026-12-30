@@ -178,3 +178,91 @@ test('clavier appris : quand rien n’avance, l’aide se dit, sans « j’enten
   await expect.poll(async () => (await dites()).slice(-2)).toEqual(['J’écoute. À jouer : Sol', 'Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.'])
 })
 
+// —— Les jeux d'oreille (#157) ——
+
+const reponse = (page: Page) => page.getByTestId('reponse')
+const commencer = (page: Page) => page.getByRole('button', { name: 'Commencer : écouter' }).click()
+
+test('l’ours et l’oiseau : aucune annonce ne nomme l’animal avant le toucher ; le résultat, si (#157)', async ({ page }) => {
+  const { dites, oublier } = await ecouterLesAnnonces(page)
+  await page.goto('./#/oreille')
+  await commencer(page)
+  for (let i = 0; i < 2; i++) {
+    // Lisible à la demande, dans « Pour le parent ».
+    await expect(reponse(page)).toContainText('La bonne réponse', { timeout: 4000 })
+    await page.waitForTimeout(700)
+    expect(await dites()).toEqual([])
+    const ours = (await reponse(page).innerText()).includes('l’ours')
+    const [bon, faux] = ours ? ['l’ours', 'l’oiseau'] : ['l’oiseau', 'l’ours']
+    const animal = (nom: string) => page.getByRole('button', { name: new RegExp(`^${nom}`) })
+    if (i === 0) {
+      await animal(faux!).click()
+      await animal(faux!).click()
+      await expect.poll(dites).toEqual([`C’était ${bon} : votre enfant le touche et on continue.`])
+      await oublier()
+    }
+    await animal(bon!).click()
+    await expect.poll(dites).toEqual([`Oui : c’était ${bon}.`])
+    await oublier()
+  }
+})
+
+test('l’écho : ni « Écoutez : Sol » ni la suite ne s’annoncent ; à qui le tour et le résultat, si (#157)', async ({ page }) => {
+  const { dites } = await ecouterLesAnnonces(page)
+  await page.goto('./#/oreille/echo')
+  await commencer(page)
+  await expect(reponse(page)).toContainText('Écoutez : ')
+  await expect(page.locator('.jeu-oreille .en-avant')).toHaveCount(1)
+  // La touche que l'écran montre ne se signale pas non plus.
+  await expect(page.locator('.jeu-oreille .clavier [aria-current]')).toHaveCount(0)
+  expect(await dites()).toEqual([])
+  await expect(reponse(page)).toContainText('À lui de rejouer', { timeout: 4000 })
+  await expect.poll(dites).toEqual(['À lui.'])
+  await touche(page, 'Ré').click()
+  await expect.poll(dites).toEqual(['À lui.', 'Pas tout à fait : on réécoute.'])
+  await expect.poll(dites, { timeout: 6000 }).toEqual(['À lui.', 'Pas tout à fait : on réécoute.', 'À lui.'])
+  const note = /(Do|Mi|Sol) \(/.exec(await reponse(page).innerText())![1]!
+  await touche(page, note).click()
+  await expect.poll(async () => (await dites()).at(-1)).toBe('Oui ! La suite arrive.')
+  await expect(reponse(page)).toContainText('À lui de rejouer', { timeout: 8000 })
+  for (const dite of await dites()) expect(dite).not.toMatch(/Do|Mi|Sol/)
+})
+
+test('le tambour : le rythme ne se dit pas ; à qui le tour et le résultat, si (#157)', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0 })
+  const { dites } = await ecouterLesAnnonces(page)
+  await page.goto('./#/oreille/tambour')
+  await commencer(page)
+  await expect(reponse(page)).toContainText('2 coups')
+  expect(await dites()).toEqual([])
+  await expect.poll(dites, { timeout: 6000 }).toEqual(['À lui.'])
+  const taper = (attentes: number[]) =>
+    page.getByRole('button', { name: 'Le tambour' }).evaluate(async (e, ms) => {
+      for (const m of ms) {
+        await new Promise((s) => setTimeout(s, m))
+        e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      }
+    }, attentes)
+  // Un coup de trop, puis un seul coup, puis le bon rythme.
+  await taper([0, 300, 300])
+  await expect.poll(async () => (await dites()).slice(1), { timeout: 8000 }).toEqual(['Pas tout à fait : on réécoute.', 'À lui.'])
+  await taper([0])
+  await expect.poll(async () => (await dites()).slice(3), { timeout: 10_000 }).toEqual(['Il s’est arrêté en route : on réécoute.', 'À lui.'])
+  await taper([0, 500])
+  await expect.poll(async () => (await dites()).slice(5)).toEqual(['Oui ! Le suivant arrive.'])
+})
+
+for (const route of ['morceaux/coucou', 'oreille', 'oreille/echo', 'oreille/tambour']) {
+  test(`${route} : la voix de l’écran ne se voit pas et n’allonge pas la page`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.goto(`./#/${route}`)
+    const zone = page.getByTestId('annonce')
+    await expect(zone.locator('[aria-live="polite"]')).toHaveCount(2)
+    const mesures = () => page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth])
+    const avec = await mesures()
+    const boite = (await zone.boundingBox())!
+    expect([boite.width, boite.height]).toEqual([1, 1])
+    await zone.evaluate((e) => ((e as HTMLElement).style.display = 'none'))
+    expect(await mesures()).toEqual(avec)
+  })
+}
