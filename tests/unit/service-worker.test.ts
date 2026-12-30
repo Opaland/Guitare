@@ -40,6 +40,8 @@ type Reponse = () => Response | Promise<Response>
 /** Le vrai travailleur (src/sw.modele.js), avec un faux réseau et de faux caches qu'on peut lui faire partager. */
 function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string>, place = Infinity, AbortSignal = globalThis.AbortSignal as object } = {}) {
   const demandes: { url: string; cache: string }[] = []
+  /** Ce que le travailleur dit aux pages ouvertes. */
+  const dits: string[] = []
   const ecouteurs: Record<string, (e: object) => void> = {}
   class Demande {
     url: string
@@ -75,12 +77,13 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
   const self = {
     addEventListener: (nom: string, f: (typeof ecouteurs)[string]) => void (ecouteurs[nom] = f),
     skipWaiting: vi.fn(async () => undefined),
-    clients: { claim: vi.fn(async () => undefined) },
+    clients: { claim: vi.fn(async () => undefined), matchAll: async () => [{ postMessage: (m: string) => void dits.push(m) }] },
     location: new URL('sw.js', ORIGINE),
   }
   const source = readFileSync('src/sw.modele.js', 'utf8')
     .replace('__VERSION__', version)
     .replace("'__FICHIERS__'", "['./', 'assets/a.js']")
+    .replace("'__EMPREINTES__'", JSON.stringify({ './': empreinte('page'), 'assets/a.js': empreinte('code') }))
     .replace("'__SONS__'", JSON.stringify(Object.fromEntries(Object.entries(sons).map(([f, t]) => [f, empreinte(t)]))))
   new Function('self', 'caches', 'fetch', 'Request', 'AbortSignal', source)(self, caches, fetch, Demande, AbortSignal)
   const lancer = async (nom: string, e: object = {}) => {
@@ -92,6 +95,7 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
     self,
     armoire,
     demandes,
+    dits,
     cache: () => armoire.get(`doremi-${version}`)!,
     installer: () => lancer('install'),
     activer: () => lancer('activate'),
@@ -153,6 +157,65 @@ describe('le service worker', () => {
     expect(await t.prete()).toEqual([[false]])
     // La question ne coûte rien au réseau.
     expect(t.demandes).toHaveLength(2)
+  })
+
+  describe('un fichier de l’application effacé par le téléphone (lot 54)', () => {
+    const APRES = { ...TOUT } as Record<string, Reponse>
+    async function abimee(reseau: Record<string, Reponse> = { ...APRES }) {
+      const t = travailleur(reseau)
+      await t.installer()
+      await t.rattraper()
+      expect(t.dits).toEqual([])
+      await t.cache().delete('assets/a.js')
+      t.demandes.length = 0
+      return { t, reseau }
+    }
+
+    it('se répare au passage suivant, une seule fois, et le dit à la page', async () => {
+      const { t } = await abimee()
+      await t.rattraper()
+      expect(await t.cache().lire('assets/a.js')).toBe('code')
+      expect(await t.prete()).toEqual([[true]])
+      expect(t.dits).toEqual(['reparee'])
+      await t.rattraper()
+      expect(t.demandes).toEqual([{ url: 'assets/a.js', cache: 'no-cache' }])
+      expect(t.dits).toEqual(['reparee'])
+    })
+
+    it.each([
+      ['le fichier d’une autre version', 'code suivant', 200],
+      ['une page de connexion au wifi', '<html>', 200],
+      ['une erreur', 'code', 503],
+      ['un morceau', 'code', 206],
+    ])('le serveur rend %s : jamais gardé, une demande par passage, et rien ne promet une réparation', async (_, texte, status) => {
+      const { t, reseau } = await abimee()
+      reseau['assets/a.js'] = dit(texte, status)
+      await t.rattraper()
+      expect(await t.cache().lire('assets/a.js')).toBeUndefined()
+      expect(await t.prete()).toEqual([[false]])
+      expect(t.demandes).toHaveLength(1)
+      expect(t.dits).toEqual([])
+    })
+
+    it('sans réseau, il dit qu’il reste à réparer ; le réseau revenu, il répare', async () => {
+      const { t, reseau } = await abimee()
+      delete reseau['assets/a.js']
+      await t.rattraper()
+      expect(t.dits).toEqual(['a-reparer'])
+      reseau['assets/a.js'] = dit('code')
+      await t.rattraper()
+      expect(t.dits).toEqual(['a-reparer', 'reparee'])
+    })
+
+    it('téléphone plein : rien ne casse, et il n’est pas redemandé sans fin', async () => {
+      const { t } = await abimee()
+      t.cache().put = async () => {
+        throw new DOMException('plein', 'QuotaExceededError')
+      }
+      await t.rattraper()
+      expect(t.demandes).toHaveLength(1)
+      expect(t.dits).toEqual([])
+    })
   })
 
   it('les sons se rattrapent ensuite, et ceux qu’on a ne se redemandent pas (#124)', async () => {

@@ -17,7 +17,7 @@ import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
-import { veille } from '../miseAJour'
+import { veille, type SansReseau as EtatSansReseau } from '../miseAJour'
 import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
@@ -325,10 +325,11 @@ const direVersion = (v: (typeof JOURNAL)[number]) => (
 
 /** Rien tant qu'on ne sait pas : la phrase ne change pas sous les yeux. */
 function SansReseau() {
-  const [prete, setPrete] = useState<boolean | null>(null)
+  const [prete, setPrete] = useState<EtatSansReseau | null>(null)
   useEffect(() => veille.suivreSansReseau(setPrete), [])
   if (!veille.possible) return <>{insecable('Dans ce navigateur, il faut du réseau pour ouvrir l’application. ')}</>
   if (prete === null) return null
+  if (prete === 'refuse') return <>{insecable('Ce navigateur ne garde pas l’application : il faut du réseau pour l’ouvrir. Pour qu’il la garde, autorisez les cookies et données de site dans ses réglages. ')}</>
   return <>{insecable(prete ? 'Application prête sans réseau. ' : 'Pas encore prête sans réseau : gardez-la ouverte un moment, connectée. ')}</>
 }
 

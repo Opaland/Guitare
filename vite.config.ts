@@ -9,7 +9,8 @@ import { defineConfig } from 'vitest/config'
  * Service worker écrit à la main (pas de dépendance) : après le build, la
  * liste des fichiers de dist/ est gravée dans sw.js avec une empreinte, pour
  * que l'application marche sans réseau une fois ouverte une première fois.
- * Les sons sont à part, chacun avec la sienne : un son manqué se rattrape (#124).
+ * Les sons sont à part : un son manqué se rattrape (#124). Chaque fichier a aussi son empreinte :
+ * ce qui se rattrape après l'installation est de cette version-là, ou n'est pas gardé (lot 54).
  */
 function serviceWorker(): Plugin {
   return {
@@ -30,13 +31,16 @@ function serviceWorker(): Plugin {
       const empreinte = createHash('sha256')
       for (const f of fichiers) empreinte.update(f).update(readFileSync(join(dist, f)))
       const estUnSon = (f: string) => f.startsWith('sons/') && f.endsWith('.mp3')
-      const sons = Object.fromEntries(fichiers.filter(estUnSon).map((f) => [f, createHash('sha256').update(readFileSync(join(dist, f))).digest('hex')]))
+      const empreinteDe = (f: string) => createHash('sha256').update(readFileSync(join(dist, f))).digest('hex')
+      const sons = Object.fromEntries(fichiers.filter(estUnSon).map((f) => [f, empreinteDe(f)]))
+      const appli = fichiers.filter((f) => !estUnSon(f))
       const modele = readFileSync(join(process.cwd(), 'src/sw.modele.js'), 'utf8')
       writeFileSync(
         join(dist, 'sw.js'),
         modele
           .replace('__VERSION__', empreinte.digest('hex').slice(0, 16))
-          .replace("'__FICHIERS__'", JSON.stringify(['./', ...fichiers.filter((f) => !estUnSon(f))]))
+          .replace("'__FICHIERS__'", JSON.stringify(['./', ...appli]))
+          .replace("'__EMPREINTES__'", JSON.stringify(Object.fromEntries([['./', empreinteDe('index.html')], ...appli.map((f) => [f, empreinteDe(f)])])))
           .replace("'__SONS__'", JSON.stringify(sons)),
       )
     },

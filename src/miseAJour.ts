@@ -44,13 +44,19 @@ function demanderSiPrete(travailleur: Travailleur): Promise<boolean> {
 
 interface Conteneur {
   readonly controller: unknown
-  addEventListener(type: 'controllerchange', ecouteur: () => void): void
+  addEventListener(type: 'controllerchange' | 'message', ecouteur: (e: { data?: unknown }) => void): void
   /** La portée une fois servie : c'est à ce travailleur-là qu'on demande les sons. */
   readonly ready?: Promise<{ active: Travailleur | null }>
   register(adresse: string): Promise<Inscription>
 }
 
-export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now) {
+/** Prête sans réseau, pas encore, ou jamais : ce navigateur refuse de garder l'application (lot 54). */
+export type SansReseau = boolean | 'refuse'
+
+/** La réserve de fichiers du navigateur. Cookies bloqués, elle ne s'ouvre pas ; derrière une page de connexion au wifi, si. */
+const ouvrirLaReserve = async (): Promise<unknown> => globalThis.caches?.keys()
+
+export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now, reserve: () => Promise<unknown> = ouvrirLaReserve) {
   let prete = false
   let dejaServie = !!conteneur?.controller
   let inscription: Inscription | undefined
@@ -61,10 +67,14 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
   let enCours = false
   let plusTard: ReturnType<typeof setTimeout> | undefined
   let demandee = 0
+  /** Le navigateur ne garde rien (cookies bloqués) : attendre n'y changera rien. */
+  let refusee = false
+  /** Un fichier manque et le réseau aussi : à son retour, on n'attend pas dix minutes (lot 54). */
+  let aReparer = false
   const abonnes = new Set<() => void>()
   const curieux = new Set<() => void>()
 
-  // Les sons manqués à l'installation (#124) : le travailleur ne redemande que ceux qu'il n'a pas.
+  // Les sons manqués à l'installation (#124), et ce que le téléphone a effacé (lot 54) : le travailleur ne redemande que ce qu'il n'a pas.
   // Une seule attente à la fois : après plusieurs essais d'installation, ils ne se demandent qu'une fois.
   let sonsAttendus = false
   const rattraperLesSons = () => {
@@ -83,7 +93,7 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
     clearTimeout(plusTard)
     plusTard = setTimeout(() => {
       plusTard = undefined
-      void reprendre()
+      void chercher()
     }, delai)
   }
 
@@ -93,6 +103,12 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
     enCours = true
     try {
       inscription = await conteneur?.register(adresse)
+      refusee = false
+    } catch (erreur) {
+      // L'erreur est la même qu'avec une page de connexion au wifi : c'est la réserve qui les distingue.
+      refusee = await reserve().then(() => false, () => true)
+      if (refusee) curieux.forEach((f) => f())
+      throw erreur
     } finally {
       enCours = false
       // Inscrite ne veut pas dire installée : tant que rien ne l'est, un nouvel essai est prévu (#148).
@@ -123,6 +139,33 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
     await inscrire(ou).catch(() => undefined)
   }
 
+  const chercher = async () => {
+    if (!horsLigneActif()) return reprendre()
+    if (!inscription) return
+    const reste = demandee + (aReparer ? ECART_REPRISE : ECART_MINIMAL) - maintenant()
+    if (reste > 0) {
+      // Trop tôt pour réparer : ce retour du réseau n'est pas perdu.
+      if (aReparer) regarderDans(reste)
+      return
+    }
+    const avant = demandee
+    const reparation = aReparer
+    // Le travailleur le redira s'il manque encore quelque chose.
+    aReparer = false
+    demandee = maintenant()
+    // Sans réseau, l'écart n'est pas consommé : « online » redemandera.
+    await inscription.update().then(rattraperLesSons, () => {
+      if (reparation) rattraperLesSons()
+      else demandee = avant
+    })
+  }
+
+  conteneur?.addEventListener('message', ({ data }) => {
+    if (data === 'a-reparer') aReparer = true
+    if (data !== 'reparee') return
+    aReparer = false
+    curieux.forEach((f) => f())
+  })
   // Branché tout de suite : une prise de main qui précède l'écoute serait perdue.
   conteneur?.addEventListener('controllerchange', () => {
     curieux.forEach((f) => f())
@@ -148,33 +191,26 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
       return () => void abonnes.delete(prevenir)
     },
     /** Dit si l'application s'ouvrirait sans réseau, puis de nouveau si cela change (#148). */
-    suivreSansReseau(dire: (prete: boolean) => void) {
+    suivreSansReseau(dire: (prete: SansReseau) => void) {
       // Seule la dernière question compte : l'ancien travailleur se tait, et son délai finit après la réponse du neuf.
       let derniere = 0
       const demander = () => {
         const moi = ++derniere
+        if (!horsLigneActif()) dire(refusee && 'refuse')
         // `ready` attend qu'une version soit installée, même après plusieurs essais.
         void conteneur?.ready
           ?.then(({ active }) => !!active && demanderSiPrete(active))
           .catch(() => false)
           .then((prete) => {
-            if (curieux.has(demander) && moi === derniere) dire(prete)
+            if (curieux.has(demander) && moi === derniere) dire(prete || (refusee && 'refuse'))
           })
       }
       curieux.add(demander)
-      if (!horsLigneActif()) dire(false)
       demander()
       return () => void curieux.delete(demander)
     },
     inscrire,
-    async chercher() {
-      if (!horsLigneActif()) return reprendre()
-      if (!inscription || maintenant() - demandee < ECART_MINIMAL) return
-      const avant = demandee
-      demandee = maintenant()
-      // Sans réseau, l'écart n'est pas consommé : « online » redemandera.
-      await inscription.update().then(rattraperLesSons, () => void (demandee = avant))
-    },
+    chercher,
   }
 }
 
