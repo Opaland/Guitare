@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { couperLeSon, jouerNote } from '../audio/synthe'
+import { Annonce, useAnnonce } from '../composants/Annonce'
 import { Clavier } from '../composants/Clavier'
 import { Page } from '../composants/Page'
 import { direCouleur, nom } from '../core/notes'
@@ -15,6 +16,8 @@ const ANIMAL: Record<Voix, { dessin: string; nom: string; voix: string }> = {
 }
 
 function GraveOuAigu() {
+  // « La bonne réponse » se lit dans « Pour le parent », mais ne s'annonce jamais avant le toucher de l'enfant (#157).
+  const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT)
   const [q, setQ] = useState<Question | null>(null)
   /** L'enfant s'est trompé sur cette question : on lui montre, il se corrige, sans étoile. */
@@ -40,6 +43,7 @@ function GraveOuAigu() {
     setQ(nouvelle)
     setMontre(false)
     setBravo(null)
+    dire('')
     chanter(nouvelle.midi)
   }
 
@@ -50,6 +54,8 @@ function GraveOuAigu() {
     vider()
     if (voix !== q.reponse) {
       setMontre(true)
+      // Une fois par question : retoucher le même animal fait seulement réentendre la note.
+      if (!montre) dire(`C’était ${ANIMAL[q.reponse].nom} : votre enfant le touche et on continue.`)
       setPartie((p) => apresReponse(p, false))
       dans(350, () => chanter(q.midi))
       return
@@ -57,6 +63,7 @@ function GraveOuAigu() {
     const suite = montre ? partie : apresReponse(partie, true)
     setPartie(suite)
     setBravo(voix)
+    dire(`Oui : c’était ${ANIMAL[voix].nom}.`)
     fanfare()
     dans(1500, () => poser(suite.niveau))
   }
@@ -79,7 +86,7 @@ function GraveOuAigu() {
         </div>
         <Etoiles nombre={partie.etoiles} />
       </div>
-      <section className="carte pour-le-parent" aria-live="polite">
+      <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse">
           {q === null
@@ -97,11 +104,14 @@ function GraveOuAigu() {
           rend mal les sons graves.
         </p>
       </section>
+      <Annonce message={message} />
     </>
   )
 }
 
 function Echo() {
+  // La suite à rejouer se lit dans « Pour le parent » ; ici, seulement à qui le tour, et le résultat (#157).
+  const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT_ECHO)
   const [suite, setSuite] = useState<number[] | null>(null)
   const [position, setPosition] = useState(0)
@@ -133,7 +143,10 @@ function Echo() {
       })
       dans(apres + i * 800 + 600, () => setMontree(null))
     })
-    dans(apres + notes.length * 800, () => setALui(true))
+    dans(apres + notes.length * 800, () => {
+      setALui(true)
+      dire('À lui.')
+    })
   }
   const lancer = (longueur: number) => {
     const nouvelle = suiteEcho(longueur, Math.random)
@@ -156,6 +169,7 @@ function Echo() {
       const aRejouer = erreurs.current % ERREURS_POUR_RACCOURCIR === 0 ? raccourcir(suite) : suite
       setPartie(apresErreur(partie, aRejouer.length, erreurs.current))
       setSuite(aRejouer)
+      dire(`Pas tout à fait : on réécoute${aRejouer.length < suite.length ? ', en plus court' : ''}.`)
       return montrer(aRejouer, 900)
     }
     const suivante = apresEcho(partie, suite.length, erreurs.current)
@@ -163,11 +177,12 @@ function Echo() {
     setEtoiles((n) => n + 1)
     setALui(false)
     setGagne(true)
+    dire('Oui ! La suite arrive.')
     dans(500, fanfare)
     dans(1600, () => lancer(suivante.longueur))
   }
 
-  const dire = (notes: number[]) => notes.map((m) => `${nom(m)} (${direCouleur(m)})`).join(', ')
+  const enClair = (notes: number[]) => notes.map((m) => `${nom(m)} (${direCouleur(m)})`).join(', ')
   return (
     <>
       <div className="jeu-oreille" data-testid="echo">
@@ -182,16 +197,16 @@ function Echo() {
         </div>
         <Etoiles nombre={etoiles} />
       </div>
-      <section className="carte pour-le-parent" aria-live="polite">
+      <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse">
           {suite === null
             ? 'Touchez le gros bouton : l’écran joue une note, votre enfant la rejoue.'
             : aLui
-              ? `À lui de rejouer : ${dire(suite)}${position > 0 ? ` — déjà ${position} sur ${suite.length}` : ''}.`
+              ? `À lui de rejouer : ${enClair(suite)}${position > 0 ? ` — déjà ${position} sur ${suite.length}` : ''}.`
               : gagne
                 ? 'Oui ! La suite arrive.'
-                : `Écoutez : ${dire(suite)}.`}
+                : `Écoutez : ${enClair(suite)}.`}
         </p>
         <p className="discret">
           L'écran joue et allume une touche, puis deux, puis trois, jusqu'à quatre ; quand le doigt apparaît, c'est à lui. Tant que
@@ -199,6 +214,7 @@ function Echo() {
           réussites du premier coup. Le bouton fait réécouter autant qu'il veut.
         </p>
       </section>
+      <Annonce message={message} />
     </>
   )
 }

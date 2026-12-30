@@ -42,17 +42,19 @@ export function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: Reado
             <span className="fil-trait" style={{ height: 1.5 + c.numero * 0.9 }} />
           </>
         )
+        const dite = `Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`
         const classe = `fil${enAvant === c.midi ? ' en-avant' : ''}`
-        // Au micro, le manche ne se touche plus : il montre seulement où pincer sur la vraie guitare.
+        // Au micro, le manche ne se touche plus : il montre seulement où pincer sur la vraie guitare,
+        // et le dit au lecteur d'écran (#156).
         if (!onJouer) {
           return (
-            <span key={c.numero} className={classe} aria-hidden="true">
+            <span key={c.numero} className={classe} {...(enAvant === c.midi ? { role: 'img', 'aria-label': dite, 'aria-current': true } : { 'aria-hidden': true })}>
               {dessin}
             </span>
           )
         }
         return (
-          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
+          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={dite} aria-current={enAvant === c.midi || undefined} onPointerDown={() => {
             setRappel(0)
             onJouer(c.midi)
           }} onClick={(e) => {

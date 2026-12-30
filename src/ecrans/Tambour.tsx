@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { couperLeSon, jouerTambour } from '../audio/synthe'
+import { Annonce, useAnnonce } from '../composants/Annonce'
 import { apresReponse, DEBUT, NIVEAUX } from '../core/oreille'
 import { FIN, memeRythme, plusSimple, REBOND, rythmeDuNiveau, TEMPS, type Rythme } from '../core/rythme'
 import { Etoiles, fanfare, Lecture, useMinuteurs } from './jeux'
@@ -18,12 +19,21 @@ const AVIS: Record<Avis, string> = {
   simple: 'C’était difficile : en voici un plus simple. Tapez-le avec lui.',
 }
 
+/** Le même avis pour le lecteur d'écran, plus court : le tambour rejoue aussitôt (#157). */
+const AVIS_DIT: Record<Avis, string> = {
+  rate: 'Pas tout à fait : on réécoute.',
+  arrete: 'Il s’est arrêté en route : on réécoute.',
+  simple: 'En voici un plus simple.',
+}
+
 const MOT = (temps: number) => (temps >= 2 ? 'long' : temps < 1 ? 'court' : 'moyen')
 
 /** Le rythme en mots, pour le parent : « pan… pan pan ». */
 const enMots = (r: Rythme) => r.map((t) => (t >= 2 ? 'paaan' : t < 1 ? 'pa' : 'pan')).join(' ')
 
 export function Tambour() {
+  // Le rythme se lit dans « Pour le parent » ; ici, seulement à qui le tour, et le résultat (#157).
+  const { message, dire } = useAnnonce()
   const [partie, setPartie] = useState(DEBUT)
   const [rythme, setRythme] = useState<Rythme | null>(null)
   const [aLui, setALui] = useState(false)
@@ -67,7 +77,10 @@ export function Tambour() {
       dans(quand + 180, () => setJoue(null))
       quand += temps * TEMPS
     })
-    dans(quand, () => setALui(true))
+    dans(quand, () => {
+      setALui(true)
+      dire('À lui.')
+    })
   }
   const lancer = (nouveau: Rythme) => {
     dernier.current = nouveau
@@ -80,6 +93,11 @@ export function Tambour() {
     lancer(rythmeDuNiveau(niveau, Math.random, dernier.current))
   }
 
+  const avertir = (a: Avis) => {
+    setAvis(a)
+    dire(AVIS_DIT[a])
+  }
+
   /** Il a fini de taper : c'est le même rythme, ou non. */
   const juger = (r: Rythme) => {
     if (memeRythme(r, instants.current)) {
@@ -87,6 +105,7 @@ export function Tambour() {
       setPartie(suite)
       setALui(false)
       setGagne(true)
+      dire('Oui ! Le suivant arrive.')
       setAvis(null)
       fanfare()
       dans(1500, () => suivant(suite.niveau))
@@ -94,7 +113,7 @@ export function Tambour() {
     }
     erreurs.current++
     if (erreurs.current < 2) {
-      setAvis('rate')
+      avertir('rate')
       return montrer(r, 700)
     }
     // Il cale : un rythme plus simple, pour finir sur une réussite.
@@ -102,7 +121,7 @@ export function Tambour() {
     setPartie({ ...partie, niveau: autre.niveau, serie: 0 })
     setALui(false)
     setEntreDeux(true)
-    setAvis('simple')
+    avertir('simple')
     dans(700, () => lancer(autre.rythme))
   }
 
@@ -121,7 +140,7 @@ export function Tambour() {
     vider()
     if (n >= rythme.length) return dans(FIN, () => juger(rythme))
     dans(PATIENCE, () => {
-      setAvis('arrete')
+      avertir('arrete')
       montrer(rythme)
     })
   }
@@ -158,7 +177,7 @@ export function Tambour() {
         </div>
         <Etoiles nombre={partie.etoiles} />
       </div>
-      <section className="carte pour-le-parent" aria-live="polite">
+      <section className="carte pour-le-parent">
         <h2>Pour le parent</h2>
         <p data-testid="reponse" className={gagne ? 'avis juste' : avis ? 'avis presque' : undefined}>
           {rythme === null
@@ -173,6 +192,7 @@ export function Tambour() {
           {partie.niveau > 0 ? ` (niveau ${partie.niveau + 1} sur ${NIVEAUX.length})` : ''}. Sans téléphone, le jeu marche aussi : tapez dans vos mains, votre enfant répond.
         </p>
       </section>
+      <Annonce message={message} />
     </>
   )
 }

@@ -2,6 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
+import { Annonce, useAnnonce } from '../composants/Annonce'
 import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { Cordes } from '../composants/Cordes'
@@ -10,6 +11,7 @@ import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { RienGarde } from '../composants/RienGarde'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
+import { direAJouer, direFausse, Rafale } from '../core/annonces'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
@@ -59,6 +61,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
   const [bloque, setBloque] = useState(false)
   const auMicro = ecoute.etat === 'ecoute'
+  const { message, dire } = useAnnonce()
+  /** Les fausses notes à annoncer, comptées : une rafale n'en fait qu'une. */
+  const [fautes, setFautes] = useState(0)
+  const rafale = useRef(new Rafale())
+  const signalerUneFausse = useCallback(() => {
+    if (rafale.current.nouvelle(performance.now())) setFautes((n) => n + 1)
+  }, [])
 
   const arreterLecture = useCallback(() => {
     minuteurs.current.forEach((m) => window.clearTimeout(m))
@@ -75,6 +84,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   useEcranAllume(lecture !== null)
 
   const avancer = useCallback(() => {
+    rafale.current.oublier()
     const p = suivi.current.position
     setPosition(p)
     if (p >= notes.length) {
@@ -91,7 +101,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     // Oreilles bouchées par la fête : ce n'est pas un silence, la dernière note sonne peut-être encore.
     if (!auMicro || lecture !== null || ecoute.sourd) return
     if (suivi.current.entendre(ecoute.hz, ecoute.volume)) avancer()
-  }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer])
+    else if (suivi.current.fausse) signalerUneFausse()
+  }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer, signalerUneFausse])
 
   // Le bouton « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
   // micro écoute, on remonte pour que l'enfant voie la note à jouer (revue globale, P2).
@@ -118,11 +129,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       // Le dernier toucher ne déclenche rien d'autre : la fête arrive sous le doigt (#102).
       if (suivi.current.fini) avalerLeClicDeCeToucher()
       avancer()
-    }
+    } else if (attendue) signalerUneFausse()
   }
 
   const recommencer = () => {
     arreterLecture()
+    rafale.current.oublier()
     suivi.current.recommencer()
     setPosition(0)
     setEtoiles(null)
@@ -165,8 +177,22 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     e.scrollIntoView({ block: 'nearest' })
     glissee.current.apres = window.scrollY
   }, [])
+  // Pour qui ne voit pas l'écran (#156) : la note à jouer, une seule fois, à l'ouverture et à chaque avance.
+  // Rien pendant « Écouter » ; à la fin, « Bravo ! » parle seul.
+  const aJouer = attendue?.midi ?? null
+  const dites = useRef({ fautes: 0, auMicro: false })
+  useEffect(() => {
+    if (aJouer === null) return dire('')
+    const fausse = fautes !== dites.current.fautes
+    const commence = auMicro && !dites.current.auMicro
+    dites.current = { fautes, auMicro }
+    dire(fausse ? direFausse(aJouer, morceau.instrument) : `${commence ? 'J’écoute. ' : ''}${direAJouer(aJouer, morceau.instrument)}`)
+  }, [position, aJouer, auMicro, fautes, morceau.instrument, dire])
   const aideApprise = clavierAppris !== null && auMicro && bloque
   const aide = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (aideApprise) dire('Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.')
+  }, [aideApprise, dire])
   // Deux rangées de touches, très gros texte : l'aide peut naître sous l'écran. La page glisse juste assez, sans
   // pousser dehors la note à jouer, et revient à sa place ensuite, sauf si le parent l'a déplacée (#137).
   useLayoutEffect(() => {
@@ -318,14 +344,16 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               deuxRangees={monteHaut}
               rangs={[6, 2]}
               enAvant={attendue ? new Set([attendue.midi]) : undefined}
+              aJouer
               onJouer={auMicro ? undefined : toucher}
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
             />
           ) : (
             <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} onAilleurs={() => { if (lecture !== null) arreterLecture() }} />
           )}
+          {/* Pas annoncé : « j'entends… » change à chaque son, et couvrirait la note à jouer (#156). */}
           {auMicro && (
-            <section className={`carte oreille${clavierAppris ? ' apprise' : ''}`} aria-live="polite">
+            <section className={`carte oreille${clavierAppris ? ' apprise' : ''}`}>
               <div className={`propos${aideApprise ? ' cede' : ''}`} aria-hidden={aideApprise || undefined}>
                 <span className="onde" aria-hidden="true" />
                 <p className="invite">
@@ -447,6 +475,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
         {surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>
+      <Annonce message={message} />
     </Page>
   )
 }
