@@ -125,6 +125,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bouton.grand { min-height: 76px; font-size: 1.3rem; padding: 14px 32px; }
 .alerte { border-color: var(--attention); background: var(--attention-fond); }
 .alerte-courte { padding-block: 10px; }
+/* Micro refusé sur un morceau : le bouton est le résumé du repli, la partie reste au-dessus (lot 63). */
+.refus { gap: 8px; padding: 14px 18px; }
+.refus summary { list-style: none; width: fit-content; min-height: 52px; font-size: 1.05rem; cursor: pointer; }
+.refus summary::-webkit-details-marker { display: none; }
+.refus .dedans { display: grid; gap: 12px; margin-top: 16px; }
 
 /* —— Accordeur —— */
 .carte-cordes { padding: 12px 8px; }

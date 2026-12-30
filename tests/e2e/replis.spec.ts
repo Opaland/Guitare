@@ -86,8 +86,10 @@ test('micro refusé dans le navigateur : des gestes numérotés, sur l’accorde
     await page.getByRole('button', { name: bouton }).click()
     const alerte = page.getByRole('alert')
     await expect(alerte, route).toContainText('Le micro est refusé')
-    await expect(alerte, route).toContainText('il faut autoriser le micro')
-    await expect(alerte.locator('ol li'), route).toHaveCount(3)
+    // Sur un morceau, les gestes se déplient : la partie continue sans eux (lot 63).
+    if (route === 'guitare') await expect(alerte, route).toContainText('il faut autoriser le micro')
+    else await alerte.locator('summary').click()
+    await expect(alerte.getByRole('listitem'), route).toHaveCount(3)
     await expect(alerte, route).toContainText('cadenas')
     // Si le téléphone lui-même refuse le micro au navigateur, c'est ailleurs : dit après, à part.
     await expect(alerte, route).toContainText('Toujours refusé ? Ouvrez les Réglages de l’appareil')
