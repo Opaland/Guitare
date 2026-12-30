@@ -200,7 +200,8 @@ test('ronde : sans un geste pendant cinq minutes, elle s’arrête, le dit, et r
   await expect(stop).toHaveCount(0)
   await expect(mot).toBeInViewport({ ratio: 1 })
   await expect(mot).toContainText('Personne n’a touché l’écran depuis 5 minutes : la ronde s’est arrêtée.')
-  await expect.poll(async () => (await audio()).every((e) => e === 'suspended')).toBe(true)
+  // Horloge simulée : le synthé peut croire son contexte figé et le fermer (lot 54). En pause ou fermé, il est rendu.
+  await expect.poll(async () => (await audio()).filter((e) => e !== 'suspended' && e !== 'closed')).toEqual([])
   await sons()
   await page.clock.runFor(60_000)
   expect(await sons()).toEqual([])
