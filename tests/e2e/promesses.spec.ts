@@ -108,7 +108,10 @@ test('pendant l’écoute, rien n’est envoyé ni enregistré', async ({ page }
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForLoadState('networkidle')
   const requetes: string[] = []
-  page.context().on('request', (r) => requetes.push(`${r.method()} ${r.url()}`))
+  // Les sons de l'application finissent parfois d'arriver après le calme du réseau : un GET sans rien dedans n'envoie rien.
+  page.context().on('request', (r) => {
+    if (r.method() !== 'GET' || !/\/sons\/[\w/-]+\.mp3$/.test(r.url())) requetes.push(`${r.method()} ${r.url()}`)
+  })
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await expect(page.getByTestId('verdict')).toContainText('Stop')
   await page.waitForTimeout(1500)
