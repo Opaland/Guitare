@@ -4,7 +4,7 @@ import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
 import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
 import { lireEtoiles } from '../core/progres'
-import { estOurs, monteesDeLaLigne } from '../core/partition'
+import { estOurs, monteesDe } from '../core/partition'
 import { lien, useIci, useOrigine } from '../route'
 
 export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine?: boolean }) {
@@ -24,14 +24,14 @@ export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine
 function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) {
   // Cinq : à quatre, deux chansons ont le même début.
   const apercu = notesDe(m).slice(0, 5)
-  const montees = monteesDeLaLigne(apercu)
-  const plusHaut = Math.max(...montees)
+  const montees = monteesDe(apercu)
+  const plusHaut = Math.max(...montees.values())
   return (
     <a className="carte-morceau" href={lien(`morceaux/${m.id}`, de)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
       <span className="apercu" aria-hidden="true">
         {apercu.map((n, i) => (
-          // Même repère que sur la partition : les aigus plus haut (#147). Une seule rangée : sur une carte étroite, tous rapetissent ensemble.
-          <span key={i} style={{ flexBasis: estOurs(n.midi) ? 38 : 30, marginBlock: `${plusHaut - montees[i]!}px ${montees[i]}px` }}>
+          // Même repère que sur la partition : les aigus plus haut, d'un pas qui se voit en gris (#147, #179). Une seule rangée : sur une carte étroite, tous rapetissent ensemble.
+          <span key={i} style={{ flexBasis: estOurs(n.midi) ? 38 : 30, marginBlock: `${plusHaut - montees.get(n.midi)!}px ${montees.get(n.midi)}px` }}>
             <Pastille midi={n.midi} taille={estOurs(n.midi) ? 38 : 30} muette />
           </span>
         ))}
