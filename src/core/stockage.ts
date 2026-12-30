@@ -47,6 +47,18 @@ function enAttente(cle: string): string | undefined {
   return undefined
 }
 
+/**
+ * Un autre onglet vient d'écrire ou d'effacer. Un appareil vide, rempli puis remis à zéro à côté est de nouveau vide :
+ * le comparer ne dit rien, il faut l'avoir entendu (lot 54). Une nouvelle d'avant le refus ne part pas de ce qu'on avait vu.
+ */
+export function unAutreOngletAEcrit({ key, oldValue, newValue }: Pick<StorageEvent, 'key' | 'oldValue' | 'newValue'>): void {
+  if (key === null || memoire.get(key)?.vu !== oldValue || newValue === oldValue) return
+  memoire.delete(key)
+  prevenir()
+}
+// Absent là où il n'y a pas de page (tests unitaires).
+globalThis.addEventListener?.('storage', unAutreOngletAEcrit)
+
 /** L'appareil accepte de nouveau (place libérée) : ce qu'il avait refusé s'écrit enfin. */
 function reessayer() {
   for (const cle of [...memoire.keys()]) {

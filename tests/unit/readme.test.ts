@@ -10,6 +10,12 @@ describe('ce que le README compte', () => {
     expect(readme).toContain(`${EN_LETTRES[MORCEAUX.length]} morceaux`)
   })
 
+  it('les endroits où une nouvelle version s’annonce, et ceux où un refus de garder se dit (lot 54)', () => {
+    // Tenus par tests/e2e/nouveaute.spec.ts, stockage.spec.ts et lot-54.spec.ts.
+    expect(readme).toContain('à l\'accueil, dans « Instruments » et au coin des parents')
+    expect(readme).toContain('l\'écran « Bravo ! », la liste des morceaux')
+  })
+
   it('le nombre de chansons avec paroles annoncé est le vrai', () => {
     expect(readme).toContain(`Pour ${EN_LETTRES[MORCEAUX.filter((m) => m.paroles).length]} chansons`)
   })

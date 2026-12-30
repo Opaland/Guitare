@@ -7,6 +7,7 @@ import { Clavier } from '../composants/Clavier'
 import { Cordes } from '../composants/Cordes'
 import { Ronde } from '../composants/Ronde'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
+import { RienGarde } from '../composants/RienGarde'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
@@ -19,6 +20,7 @@ import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, placerLaLigne, tailleDesMots } from '../core/partition'
+import { ecritureRefusee } from '../core/stockage'
 import { insecable } from '../core/typographie'
 import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
@@ -381,6 +383,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </p>
           )}
         </>
+      )}
+
+      {/* La fête d'abord, entière ; le refus se dit dessous, au parent, et la page glisse juste assez (lot 54). */}
+      {fini && ecritureRefusee() && (
+        <div ref={montrerLeResultat}>
+          <RienGarde courte />
+        </div>
       )}
 
       {/* Hors des deux états : refusé après « Bravo ! », la fête reste, et l'alerte ne rejaillit pas à la fin du morceau. */}
