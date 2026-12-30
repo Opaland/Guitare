@@ -85,7 +85,10 @@ test('la fiche de mesures ne part pas sur le réseau : on la lit, on la copie, c
   await page.goto('./#/piano/controle')
   await page.evaluate(() => navigator.serviceWorker?.ready)
   await page.waitForLoadState('networkidle')
-  page.context().on('request', (r) => sorties.push(`${r.method()} ${r.url()}`))
+  // Les sons de l'application finissent parfois d'arriver après le calme du réseau : un GET sans rien dedans n'envoie rien.
+  page.context().on('request', (r) => {
+    if (r.method() !== 'GET' || !/\/sons\/[\w/-]+\.mp3$/.test(r.url())) sorties.push(`${r.method()} ${r.url()}`)
+  })
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await appuyerSurLesTouches(page, decalees(0.3))
   const bilan = page.getByTestId('bilan')
