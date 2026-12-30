@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NIVEAUX } from '../../src/core/oreille'
 
 /** Un contexte audio dont on choisit l'état, et qui note qu'on l'a repris. */
 function fauxContexte(etat: string) {
@@ -144,6 +145,35 @@ describe('un son manque, hors ligne (#124, #176)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('ni ceux qui arrivent après lui : ils se branchent à mesure', async () => {
+    vi.useFakeTimers()
+    try {
+      const b = await banc(() => false)
+      const demander = fetch
+      const plusTard = (url: string) => new Promise((ok) => setTimeout(() => ok(demander(url)), 5000))
+      vi.stubGlobal('fetch', (url: string) => (url.endsWith('/guitare/E5.mp3') ? new Promise(() => undefined) : url.includes('/piano/') ? plusTard(url) : demander(url)))
+      b.jouerNote(60)
+      await vi.advanceTimersByTimeAsync(3100)
+      b.jouerNote(60)
+      expect(b.simples).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(3000)
+      b.jouerNote(60)
+      expect(b.simples).toHaveBeenCalledTimes(2)
+      expect(b.instruments.flatMap((i) => i.joues)).toEqual([60])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('rien ne manque : les deux animaux du jeu d’oreille sont joués par la même guitare, à tous les niveaux', async () => {
+    const b = await banc(() => false)
+    await b.preparer()
+    const notes = NIVEAUX.flatMap((n) => [...n.graves, ...n.aigus])
+    for (const midi of notes) b.jouerNote(midi, 1, 'corde')
+    expect(b.simples).not.toHaveBeenCalled()
+    expect(b.instruments.flatMap((i) => i.joues)).toEqual(notes)
   })
 })
 
