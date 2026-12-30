@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
-import { fauxMicro, microRefuse } from './faux-micro'
+import { fauxMicro, jouer, microRefuse } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
 import { choisirLesGommettes } from './gommettes'
 
@@ -812,24 +812,24 @@ test('une ligne seule, finie à l’écran, repart aussi au micro', async ({ pag
 for (const [quand, attente] of [['tout de suite', 0], ['après la fête', 2500]] as const) {
   test(`« Encore ! » ${quand}, la dernière note sonne encore : elle ne joue pas la première à la place de l’enfant (relecture du lot 25)`, async ({ page }) => {
     // Frère Jacques, ligne 1 : do ré mi do. Le dernier Do est tenu, puis rejoué.
-    await fauxMicro(page, [
-      { midi: 60, debut: 1, duree: 0.7 },
-      { midi: 62, debut: 2, duree: 0.7 },
-      { midi: 64, debut: 3, duree: 0.7 },
-      { midi: 60, debut: 4, duree: 6 },
-      { midi: 60, debut: 11, duree: 0.8 },
-    ])
+    await fauxMicro(page, [])
     await page.goto('./#/morceaux/frere-jacques/ligne/1')
     await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    const faites = page.getByTestId('partition').locator('.ronde-faite')
+    for (const [i, midi] of [60, 62, 64].entries()) {
+      await jouer(page, { midi })
+      await expect(faites).toHaveCount(i + 1)
+    }
+    await jouer(page, { midi: 60 })
     await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 15_000 })
     await page.waitForTimeout(attente)
     await page.getByRole('button', { name: /^Encore/ }).click()
     // La note tenue est bien entendue : si rien n'avance, ce n'est pas que le micro dort.
     await expect(page.getByTestId('entendu')).toContainText('j’entends Do')
-    const faites = page.getByTestId('partition').locator('.ronde-faite')
     await page.waitForTimeout(600)
     await expect(faites).toHaveCount(0)
-    await expect(faites).toHaveCount(1, { timeout: 10_000 })
+    await jouer(page, { midi: 60 })
+    await expect(faites).toHaveCount(1)
   })
 }
 

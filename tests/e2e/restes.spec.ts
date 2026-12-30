@@ -1,5 +1,6 @@
 import { expect, test, vraieGuitare } from './banc'
-import { fauxMicro } from './faux-micro'
+import { fauxMicro, jouer } from './faux-micro'
+import { appuyerSurLesTouches } from './touches'
 
 test.beforeEach(({ page }) => vraieGuitare(page))
 
@@ -31,11 +32,12 @@ test('« Stop ! » vibre à l’entrée dans le danger, une seule fois (revue gl
     w.secousses = []
     Object.defineProperty(navigator, 'vibrate', { value: (m: unknown) => (w.secousses.push(m), true), configurable: true })
   })
-  // La note attend que la corde 1 soit choisie : elle est aussi un danger pour la 6, et une machine lente vibrait deux fois.
-  await fauxMicro(page, [{ midi: 70, debut: 2 }])
+  await fauxMicro(page, [])
   await page.goto('./#/guitare')
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await page.getByRole('button', { name: /^Corde 1, Mi/ }).click()
+  // La corde 1 est choisie avant la note : elle est aussi un danger pour la 6, et vibrerait deux fois.
+  await jouer(page, { midi: 70 })
   const verdict = page.getByTestId('verdict')
   await expect(verdict).toContainText('Stop !')
   await page.waitForTimeout(1500)
@@ -97,10 +99,10 @@ test('contrôle : après « Oui, c’est bien cette touche », la note qui sonne
 
 test('contrôle : « Recommencer » pendant que la dernière touche sonne encore n’en tire pas un reproche', async ({ page }) => {
   test.slow()
-  const blanches = [60, 62, 64, 65, 67, 69, 71]
-  await fauxMicro(page, blanches.map((midi, i) => ({ midi, debut: i * 1.6, ...(i < 6 ? { duree: 1.3 } : {}) })))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page)
   await page.getByRole('button', { name: 'Recommencer' }).click({ timeout: 20_000 })
   await page.waitForTimeout(1500)
   await expect(page.getByText(/J'entends un/)).toHaveCount(0)

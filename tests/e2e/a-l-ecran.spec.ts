@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+import { appuyerSurLesTouches } from './touches'
 
 /** Lot 32 (#104) : à son apparition, un résultat ou le bouton attendu est à l'écran. */
 
@@ -47,9 +48,10 @@ for (const t of TAILLES) {
 
   test(`${t.quand} : le bilan du clavier est à l’écran`, async ({ page }) => {
     test.slow()
-    await fauxMicro(page, [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi, debut: 0.3 + i * 1.3, duree: 0.9 })))
+    await fauxMicro(page, [])
     await ouvrir(page, 'piano/controle', t)
     await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    await appuyerSurLesTouches(page)
     await expect(page.getByTestId('bilan')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('bilan').getByRole('heading')).toBeInViewport(aLEcran)
   })

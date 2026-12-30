@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
-import { fauxMicro } from './faux-micro'
+import { fauxMicro, jouer } from './faux-micro'
 import { morceau } from '../../src/core/morceaux'
 
 /** Lot 26 : texte agrandi (Mamie Odile) et petit écran, ce que l'enfant doit toucher reste là. */
@@ -106,12 +106,16 @@ test('changer d’instrument pendant la ronde : le bouton touché reste sous le 
 test('un morceau de guitare fini au micro ne dit plus que rien n’avance', async ({ page }) => {
   await vraieGuitare(page)
   const notes = morceau('grosse-voix-petite-voix')!.lignes.flat()
-  // Dix secondes sans rien jouer d'abord : l'aide apparaît, puis le morceau se joue.
-  await fauxMicro(page, notes.map((n, i) => ({ midi: n.midi, debut: 10 + i * 1.1, duree: 0.6 })))
+  await fauxMicro(page, [])
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
-  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 12_000 })
-  await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 45_000 })
+  // Rien n'est joué : l'aide apparaît, puis le morceau se joue.
+  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 20_000 })
+  for (const [i, n] of notes.entries()) {
+    await jouer(page, { midi: n.midi })
+    if (i < notes.length - 1) await expect(page.locator('.ronde-faite')).toHaveCount(i + 1)
+  }
+  await expect(page.getByTestId('bravo')).toBeVisible()
   await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
 })
 
