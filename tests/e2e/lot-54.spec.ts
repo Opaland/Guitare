@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
+import { instrumentsPrets } from './oreilles'
 
 /** Lot 54 : ce qui est gardé, le hors-ligne, le son figé. La build est servie par un petit serveur dont on coupe le réseau. */
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' }
@@ -157,6 +158,83 @@ for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) for (const p
     await expect(alerte).toHaveCount(0)
   })
 }
+
+for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touche']] as const) {
+  test(`« Bravo ! » en 360 × 640 à ${taille} %, joué au ${ou} : l’alerte ne déplace pas la fête, et se voit au retour à la liste`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    const fete = async (refusee: boolean) => {
+      await page.goto('./#/morceaux/coucou')
+      await page.reload()
+      await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
+      if (refusee) await remplir(page)
+      const touche = page.locator('.touche.en-avant')
+      let doigt = { x: 0, y: 0 }
+      for (let i = 0; i < 7; i++) {
+        const b = (await touche.boundingBox())!
+        doigt = { x: b.x + b.width / 2, y: b.y + (ou === 'bas de la touche' ? b.height - 30 : b.height / 2) }
+        await page.mouse.click(doigt.x, doigt.y)
+      }
+      await expect(page.getByTestId('bravo')).toBeVisible()
+      await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
+      return { doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
+    }
+    const gardee = await fete(false)
+    const refusee = await fete(true)
+    expect(refusee.boite.y).toBe(gardee.boite.y)
+    expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
+    if (taille === 100) {
+      // Il retape au même endroit : la fête reste.
+      expect(refusee.encore.y).toBeGreaterThan(refusee.doigt.y)
+      await page.mouse.click(refusee.doigt.x, refusee.doigt.y)
+      await expect(page.getByTestId('bravo')).toBeVisible()
+    }
+    await page.getByRole('link', { name: 'Retour' }).click()
+    await expect(page.getByRole('heading', { name: 'Jouer un morceau' })).toBeVisible()
+    await expect(page.getByTestId('rien-garde')).toContainText('Étoiles pas gardées.')
+    await expect(page.getByTestId('rien-garde')).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('le son se fige en cours de jeu : au toucher suivant il repart sur un contexte neuf, puis avec les vrais instruments', async ({ page }) => {
+  await page.clock.install({ time: 0 })
+  await page.addInitScript(() => {
+    const w = window as unknown as { contextes: AudioContext[]; fige: number | null; partis: [number, string][] }
+    w.contextes = []
+    w.partis = []
+    w.fige = null
+    const temps = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime')!.get!
+    // Le premier contexte se dit en marche, et son horloge n'avance plus.
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get(this: BaseAudioContext) { return this === w.contextes[0] && w.fige !== null ? w.fige : (temps.call(this) as number) } })
+    const Vrai = window.AudioContext
+    window.AudioContext = class extends Vrai { constructor(o?: AudioContextOptions) { super(o); w.contextes.push(this) } }
+    for (const [quoi, Source] of [['enregistrement', AudioBufferSourceNode], ['note simple', OscillatorNode]] as const) {
+      const partir = Source.prototype.start as (...a: number[]) => void
+      Source.prototype.start = function (this: AudioScheduledSourceNode, ...a: number[]) {
+        w.partis.push([w.contextes.indexOf(this.context as AudioContext), quoi])
+        partir.apply(this, a)
+      }
+    }
+  })
+  await page.goto('./#/accords')
+  const partis = () => page.evaluate(() => (window as unknown as { partis: [number, string][] }).partis.splice(0))
+  const touche = page.locator('.clavier button').first()
+  await touche.click()
+  await instrumentsPrets(page)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { contextes: AudioContext[] }).contextes[0]!.state)).toBe('running')
+  await touche.click()
+  await expect.poll(partis).toContainEqual([0, 'enregistrement'])
+  await page.evaluate(() => { const w = window as unknown as { contextes: AudioContext[]; fige: number }; w.fige = w.contextes[0]!.currentTime })
+  await touche.click()
+  await page.clock.fastForward(5000)
+  await partis()
+  await page.evaluate(() => delete document.documentElement.dataset.sons)
+  await touche.click()
+  expect(await partis()).toEqual([[1, 'note simple']])
+  await expect.poll(() => page.evaluate(() => (window as unknown as { contextes: AudioContext[] }).contextes[0]!.state)).toBe('closed')
+  await instrumentsPrets(page)
+  await touche.click()
+  await expect.poll(partis).toContainEqual([1, 'enregistrement'])
+})
 
 test('« Bravo ! » quand tout est gardé : aucune alerte', async ({ page }) => {
   await page.goto('./#/morceaux/coucou')

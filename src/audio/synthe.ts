@@ -15,7 +15,7 @@ const coups = new Set<OscillatorNode>()
 /** Vrai quand une mise en pause est demandée : l'état du contexte met un instant à le dire. */
 let auRepos = false
 
-/** Dernier moment où l'on a vu l'horloge du contexte avancer ; rien quand il est en pause : elle ne doit pas avancer. */
+/** Dernier moment où l'on a vu l'horloge du contexte avancer ; rien quand il est en pause ou interrompu : elle ne doit pas avancer. */
 let vu: { quand: number; temps: number } | undefined
 
 export type Timbre = 'corde' | 'clavier'
@@ -52,8 +52,10 @@ export function chargerLesSons(): Promise<Banque> {
  * Un contexte peut se dire en marche sans avancer (iPhone, après un appel) : tout serait muet jusqu'à la fermeture.
  * Même règle que le micro (`core/ecoute.ts`), qui a son contexte à lui ; ici on regarde à chaque son, donc souvent
  * pendant un toucher, le seul moment où un iPhone laisse démarrer un contexte neuf (lot 54).
+ * Interrompu (appel, Siri), il ne ment pas : il repartira, et le remplacer rendrait muet pour de bon.
  */
 function abandonnerSiFige(): void {
+  if (contexte?.state !== 'running') vu = undefined
   if (!contexte || !vu || !contexteFige({ ecoule: performance.now() - vu.quand, tempsAuDepart: vu.temps, temps: contexte.currentTime })) return
   couperLeSon()
   void contexte.close().catch(() => undefined)
@@ -65,7 +67,7 @@ function abandonnerSiFige(): void {
 function ctx(): AudioContext {
   abandonnerSiFige()
   contexte ??= new AudioContext()
-  if (!vu || contexte.currentTime > vu.temps) vu = { quand: performance.now(), temps: contexte.currentTime }
+  if (contexte.state === 'running' && (!vu || contexte.currentTime > vu.temps)) vu = { quand: performance.now(), temps: contexte.currentTime }
   // « suspended », ou « interrupted » sur iPhone après un appel ou un écran verrouillé.
   if (auRepos || aReprendre(contexte.state)) void contexte.resume().catch(() => undefined)
   auRepos = false
@@ -125,7 +127,7 @@ export function jouerNote(midi: number, secondes = 1, timbre: Timbre = 'clavier'
   const c = ctx()
   const debut = c.currentTime + dans + 0.02
   sortie(c).gain.value = 1
-  annoncer('doremi:note', { hz: frequence(midi, la), timbre })
+  annoncer('doremi:note', { hz: frequence(midi, la), timbre, dans, secondes })
   const instrument = prets[timbre]
   if (instrument) {
     const voix = Symbol()

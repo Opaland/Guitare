@@ -179,8 +179,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .touche.blanche + .touche.blanche, .touche.noire + .touche.blanche { margin-left: 0; }
 .touche.noire { height: 58%; background: var(--encre); border-radius: 0 0 6px 6px; z-index: 1; }
 /* Ni jaune ni aucune couleur de note : la touche montrée est entourée d'un bord sombre qui bat (revue globale, C4). */
-.touche.blanche.en-avant { background: #fff; box-shadow: inset 0 0 0 5px var(--encre); animation: appel-bord 1s ease-in-out infinite; }
-@keyframes appel-bord { 50% { box-shadow: inset 0 0 0 11px var(--encre); } }
+.touche.blanche.en-avant { background: #fff; box-shadow: inset 0 0 0 var(--bord, 5px) var(--encre); animation: appel-bord 1s ease-in-out infinite; }
+@keyframes appel-bord { 50% { box-shadow: inset 0 0 0 var(--bord-large, 11px) var(--encre); } }
 .touche.noire.en-avant { background: var(--encre); box-shadow: inset 0 0 0 3px #fff; }
 button.touche:active { filter: brightness(0.9); }
 /* Pendant le modèle : pâles, en pointillés, et le dessin rétréci — un signe de forme, pas seulement de couleur. Rien ne change de place (#142). */
@@ -219,8 +219,8 @@ button.touche:active { filter: brightness(0.9); }
   .page:has(> .consigne-controle) > * { grid-column: 1 / -1; }
   .page:has(> .consigne-controle) > .carte { padding: 8px 10px; gap: 8px; }
   .page:has(> .consigne-controle) > .carte:has(.etapes) { grid-column: 1; grid-row: 3; }
-  .page:has(> .consigne-controle) > .clavier { grid-column: 1; grid-row: 4; position: sticky; top: 8px; }
-  /* Onze touches dans une demi-largeur : le signe seul, en rond ; les noms se lisent sur les pastilles au-dessus. */
+  .page:has(> .consigne-controle) > .clavier { grid-column: 1; grid-row: 4; position: sticky; top: 8px; --bord: 3px; --bord-large: 6px; }
+  /* Onze touches dans une demi-largeur : le bord qui bat ne remplit pas une touche de 22 px (Noé) ; le signe seul, en rond ; les noms se lisent sur les pastilles au-dessus. */
   .page:has(> .consigne-controle) > .clavier .gommette { width: min(100% - 2px, 42px); font-size: 0; }
   .page:has(> .consigne-controle) > .clavier .gommette .signe { width: 70%; height: auto; justify-self: center; }
   .page:has(> .consigne-controle) > .consigne-controle { grid-column: 2; grid-row: 3 / span 2; }
@@ -337,6 +337,8 @@ button.touche.fetee:active { filter: none; }
 @keyframes eclat { 0% { transform: scale(0.4); opacity: 0; } 50% { transform: scale(1.15); opacity: 1; } }
 /* L'étoile gagnée : sur le haut de la touche, entre les noires, au-dessus du doigt et des ronds. Elle attend que le rond ait sauté. */
 .etoile-gagnee { position: absolute; z-index: 3; top: 4px; width: 72px; height: 72px; margin-left: -36px; pointer-events: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); animation: saut 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s backwards; }
+.etoile-gagnee .rayons { position: absolute; inset: 0; stroke: #b98500; stroke-width: 1.8; stroke-linecap: round; }
+.arretee-seule { padding: 8px 12px; line-height: 1.35; }
 .chef { grid-template-columns: auto 1fr; align-items: center; }
 .clavier-large { position: relative; margin: 0 -10px; }
 .chef .consigne { text-align: left; }
@@ -661,6 +663,16 @@ body { overflow-wrap: anywhere; }
   /* Sept touches de 48 px d'abord (#140) ; les accords prennent le reste, sur deux rangées s'il le faut. ; 4 px de marge, Safari arrondit au 64e. */
   .page:has(.ronde-magique):has(.clavier-large) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 4px); }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Le mot de l'arrêt sous le dessin, à côté des accords : ni l'un ni les autres ne bougent. */
+  .page:has(> .arretee-seule) { grid-template-rows: auto auto 1fr; }
+  .page:has(> .arretee-seule) > section[aria-labelledby='t-ronde'] { grid-row: 2 / span 2; }
+  .page:has(.ronde-magique) > .arretee-seule { grid-column: 2; grid-row: 3; padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; }
+}
+
+/* Là où les battements sont à côté du bouton, ou le dessin à côté des accords, il n'y a pas de place à garder. */
+@media (max-height: 860px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .rang-de-la-ronde:empty { display: none; } }
 
 /* Très petit téléphone couché : les accords sur deux rangées, « Stop » et les étoiles tiennent (#140). */
 @media (orientation: landscape) and (max-height: 340px) {

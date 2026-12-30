@@ -9,7 +9,7 @@ import { Cordes } from '../composants/Cordes'
 import { Ronde } from '../composants/Ronde'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { RienGarde } from '../composants/RienGarde'
-import { montrerLeResultat } from '../composants/montrerLeResultat'
+import { montrerLeResultat, montrerSansDeranger } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
 import { direAJouer, direFausse, Rafale } from '../core/annonces'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
@@ -170,6 +170,14 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const minuteur = window.setTimeout(() => setBloque(true), 8000)
     return () => window.clearTimeout(minuteur)
   }, [auMicro, fini, position, lecture])
+  /** Où le dernier doigt s'est posé : rien ne doit venir s'y mettre pendant la fête. */
+  const doigt = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const noter = (e: PointerEvent) => { doigt.current = { x: e.clientX, y: e.clientY } }
+    window.addEventListener('pointerdown', noter, true)
+    return () => window.removeEventListener('pointerdown', noter, true)
+  }, [])
+  const montrerLAlerte = useCallback((e: HTMLElement | null) => montrerSansDeranger(e, e?.parentElement?.querySelector('.bravo'), doigt.current), [])
   // Partie, l'aide rend la page là où elle l'avait prise, sauf si le parent l'a déplacée (lot 53).
   const glissee = useRef({ avant: 0, apres: 0 })
   const montrer = useCallback((e: HTMLElement | null) => {
@@ -423,9 +431,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         </>
       )}
 
-      {/* La fête d'abord, entière ; le refus se dit dessous, au parent, et la page glisse juste assez (lot 54). */}
+      {/* La fête d'abord, entière ; le refus se dit dessous, au parent. La page glisse si la fête n'y perd rien ; sinon, il se lit au retour à la liste (lot 54). */}
       {fini && ecritureRefusee() && (
-        <div ref={montrerLeResultat}>
+        <div ref={montrerLAlerte}>
           <RienGarde courte />
         </div>
       )}

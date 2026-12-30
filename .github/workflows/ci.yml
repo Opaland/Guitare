@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       empreinte: ${{ steps.build.outputs.empreinte }}
+      artefact: ${{ steps.artefact.outputs.nom }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,10 +53,16 @@ jobs:
           npm run build
           empreinte=$(cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)
           echo "empreinte=$empreinte" >> "$GITHUB_OUTPUT"
+      # Un nom par essai : « Re-run all jobs » en dépose un second dans le même run, et Pages refuse deux artefacts
+      # du même nom. « Re-run failed jobs » ne repasse pas ici : le déploiement garde le nom d'alors.
+      - name: Nommer l'artefact de Pages
+        id: artefact
+        run: echo "nom=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Publier dist/ pour Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: ${{ steps.artefact.outputs.nom }}
           path: dist
 
   # Les parcours, partagés entre plusieurs machines : 32 minutes sur une seule au
@@ -175,7 +182,7 @@ jobs:
           done
 
   deploiement:
-    needs: porte
+    needs: [verifications, porte]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -196,6 +203,8 @@ jobs:
       - name: Déployer sur GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.verifications.outputs.artefact }}
 
   # Un déploiement vert ne prouve pas que la page publiée fonctionne : on la
   # relit telle que les gens la voient.
