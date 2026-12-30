@@ -77,6 +77,7 @@ for (const [manquent, simple] of [[['C4'], null], [['C4', 'Ds4'], 1]] as const) 
   })
 }
 
+// Les enregistrements restent loin du plafond, avec ou sans ce qui protège l'enceinte ; ce sont les notes simples, plus fortes, qui le mettent à l'épreuve.
 for (const sons of ['les enregistrements', 'les notes simples'] as const) {
   const ouvrir = async (page: Page, ecran: string) => {
     if (sons === 'les notes simples') await page.route('**/sons/**', (r) => r.abort())
@@ -93,9 +94,10 @@ for (const sons of ['les enregistrements', 'les notes simples'] as const) {
     await touches(page).first().click()
     const { max, debut } = await rendu.ecouter()
     expect(max).toBeLessThan(SEUIL_DU_LIMITEUR)
-    if (sons === 'les enregistrements') return
-    expect(max).toBeGreaterThan(0.33)
-    expect(max).toBeLessThan(0.36)
+    // Mesurés sans rien sur le chemin : 0,35 et 0,149 ; un compresseur ramène l'enregistrement à 0,128.
+    const [bas, haut] = sons === 'les enregistrements' ? [0.14, 0.16] : [0.33, 0.36]
+    expect(max).toBeGreaterThan(bas)
+    expect(max).toBeLessThan(haut)
     // La note part 20 ms après le toucher ; un compresseur la retiendrait 6 ms de plus.
     expect(debut).toBeGreaterThan(0.0199)
     expect(debut).toBeLessThan(0.0205)
