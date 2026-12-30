@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { morceau } from '../../src/core/morceaux'
 import { midiDe } from '../../src/core/notes'
-import { expect, test, vraieGuitare } from './banc'
+import { expect, test, unSonDeLApplication, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 
 test.beforeEach(({ page }) => vraieGuitare(page))
@@ -108,7 +108,10 @@ test('pendant l’écoute, rien n’est envoyé ni enregistré', async ({ page }
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForLoadState('networkidle')
   const requetes: string[] = []
-  page.context().on('request', (r) => requetes.push(`${r.method()} ${r.url()}`))
+  // Les sons de l'application finissent parfois d'arriver après le calme du réseau : demander l'un d'eux n'envoie rien.
+  page.context().on('request', (r) => {
+    if (r.method() !== 'GET' || !unSonDeLApplication(page, r.url())) requetes.push(`${r.method()} ${r.url()}`)
+  })
   await page.getByRole('button', { name: 'Écouter la guitare' }).click()
   await expect(page.getByTestId('verdict')).toContainText('Stop')
   await page.waitForTimeout(1500)

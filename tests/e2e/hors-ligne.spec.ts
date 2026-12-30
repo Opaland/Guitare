@@ -40,8 +40,19 @@ function dansLaDeuxieme(chemin: string): Buffer | null | undefined {
   const code = readdirSync('dist/assets').find((f) => f.endsWith('.js'))!
   if (chemin === `assets/${code}`) return null
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
-  if (chemin === 'assets/suivante.js') return Buffer.from(readFileSync(join('dist/assets', code), 'utf8').replaceAll(version, NUMERO))
-  if (chemin === 'index.html' || chemin === 'sw.js') return Buffer.from(readFileSync(join('dist', chemin), 'utf8').replaceAll(code, 'suivante.js').replace(/doremi-[0-9a-f]{16}/, 'doremi-suivante'))
+  const codeSuivant = () => Buffer.from(readFileSync(join('dist/assets', code), 'utf8').replaceAll(version, NUMERO))
+  const pageSuivante = () => Buffer.from(readFileSync('dist/index.html', 'utf8').replaceAll(code, 'suivante.js'))
+  if (chemin === 'assets/suivante.js') return codeSuivant()
+  if (chemin === 'index.html') return pageSuivante()
+  // Avec leurs vraies empreintes : l'installation les vérifie (#174).
+  if (chemin === 'sw.js')
+    return Buffer.from(
+      readFileSync('dist/sw.js', 'utf8')
+        .replaceAll(code, 'suivante.js')
+        .replace(/doremi-[0-9a-f]{16}/, 'doremi-suivante')
+        .replaceAll(empreinte(readFileSync(join('dist/assets', code))), empreinte(codeSuivant()))
+        .replaceAll(empreinte(readFileSync('dist/index.html')), empreinte(pageSuivante())),
+    )
   return undefined
 }
 

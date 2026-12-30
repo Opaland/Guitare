@@ -38,7 +38,7 @@ class FauxCache {
 type Reponse = () => Response | Promise<Response>
 
 /** Le vrai travailleur (src/sw.modele.js), avec un faux réseau et de faux caches qu'on peut lui faire partager. */
-function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string>, place = Infinity, AbortSignal = globalThis.AbortSignal as object } = {}) {
+function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoire = new Map<string, FauxCache>(), sons = { 'sons/a.mp3': 'son a', 'sons/b.mp3': 'son b' } as Record<string, string>, place = Infinity, page = 'page', AbortSignal = globalThis.AbortSignal as object } = {}) {
   const demandes: { url: string; cache: string }[] = []
   /** Ce que le travailleur dit aux pages ouvertes. */
   const dits: string[] = []
@@ -83,7 +83,7 @@ function travailleur(reseau: Record<string, Reponse>, { version = 'neuve', armoi
   const source = readFileSync('src/sw.modele.js', 'utf8')
     .replace('__VERSION__', version)
     .replace("'__FICHIERS__'", "['./', 'assets/a.js']")
-    .replace("'__EMPREINTES__'", JSON.stringify({ './': empreinte('page'), 'assets/a.js': empreinte('code') }))
+    .replace("'__EMPREINTES__'", JSON.stringify({ './': empreinte(page), 'assets/a.js': empreinte('code') }))
     .replace("'__SONS__'", JSON.stringify(Object.fromEntries(Object.entries(sons).map(([f, t]) => [f, empreinte(t)]))))
   new Function('self', 'caches', 'fetch', 'Request', 'AbortSignal', source)(self, caches, fetch, Demande, AbortSignal)
   const lancer = async (nom: string, e: object = {}) => {
@@ -119,7 +119,7 @@ const TOUT = { ...APPLI, 'sons/a.mp3': dit('son a'), 'sons/b.mp3': dit('son b') 
 
 /** L'ancienne version, gardée en entier, dans l'armoire que la neuve va trouver. */
 async function ancienne(sons: Record<string, string>) {
-  const t = travailleur({ ...APPLI, './': dit('ancienne page'), ...Object.fromEntries(Object.entries(sons).map(([f, s]) => [f, dit(s)])) }, { version: 'ancienne', sons })
+  const t = travailleur({ ...APPLI, './': dit('ancienne page'), ...Object.fromEntries(Object.entries(sons).map(([f, s]) => [f, dit(s)])) }, { version: 'ancienne', sons, page: 'ancienne page' })
   await t.installer()
   await t.rattraper()
   return t.armoire
@@ -147,6 +147,128 @@ describe('le service worker', () => {
     const t = travailleur({ ...TOUT, 'assets/a.js': dit('', 500) })
     await expect(t.installer()).rejects.toThrow()
     expect(t.self.skipWaiting).not.toHaveBeenCalled()
+  })
+
+  describe('l’installation ne garde que sa version (#174)', () => {
+    it.each([
+      ['le code d’une autre version', { 'assets/a.js': dit('code suivant') }],
+      ['la page d’une autre version', { './': dit('page d’avant') }],
+      ['une page de connexion au wifi', { './': dit('<html>') }],
+    ])('%s : elle échoue, n’est pas dite prête, et l’ancienne version reste entière', async (_, melange) => {
+      const armoire = await ancienne({ 'sons/a.mp3': 'son a' })
+      const reseau: Record<string, Reponse> = { ...APPLI, ...melange }
+      const t = travailleur(reseau, { armoire })
+      await expect(t.installer()).rejects.toThrow()
+      expect(t.self.skipWaiting).not.toHaveBeenCalled()
+      expect([...armoire.keys()]).toEqual(['doremi-ancienne'])
+      expect(await armoire.get('doremi-ancienne')!.lire('./')).toBe('ancienne page')
+      expect(await armoire.get('doremi-ancienne')!.lire('assets/a.js')).toBe('code')
+      // Une demande par fichier : pas de nouvel essai de lui-même.
+      expect(t.demandes).toHaveLength(2)
+      // La publication finie, l'essai suivant aboutit.
+      Object.assign(reseau, APPLI)
+      await t.installer()
+      expect(await t.prete()).toEqual([[true]])
+    })
+
+    it('la page retouchée par l’hébergeur est gardée si elle nomme le code de cette version, et se répare de même', async () => {
+      const retouchee = '<script src="./assets/a.js"></script><script src="/mesure.js"></script>'
+      const t = travailleur({ ...APPLI, './': dit(retouchee) })
+      await t.installer()
+      expect(await t.cache().lire('./')).toBe(retouchee)
+      await t.cache().delete('./')
+      await t.rattraper()
+      expect(await t.cache().lire('./')).toBe(retouchee)
+    })
+
+    it('téléphone plein au milieu : rien d’à moitié gardé ; mais un cache déjà là n’est jamais effacé', async () => {
+      for (const deja of [false, true]) {
+        const t = travailleur(APPLI)
+        if (deja) await t.installer()
+        const put = vi.spyOn(FauxCache.prototype, 'put').mockImplementation(async () => {
+          throw new DOMException('plein', 'QuotaExceededError')
+        })
+        try {
+          await expect(t.installer()).rejects.toThrow()
+        } finally {
+          put.mockRestore()
+        }
+        expect([...t.armoire.keys()]).toEqual(deja ? ['doremi-neuve'] : [])
+        if (deja) expect(await t.prete()).toEqual([[true]])
+      }
+    })
+  })
+
+  describe('le code effacé, à l’ouverture (#174)', () => {
+    async function sansCode(reseau: Record<string, Reponse>) {
+      const t = travailleur(reseau)
+      await t.installer()
+      await t.cache().delete('assets/a.js')
+      return t
+    }
+
+    it('avec réseau, la page vient du serveur : elle nomme des fichiers qui existent encore', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      reseau['./'] = dit('page suivante')
+      t.demandes.length = 0
+      expect(await (await t.demander('./', 'navigate')).text()).toBe('page suivante')
+      expect(t.demandes).toEqual([{ url: './', cache: 'no-cache' }])
+      // Pas gardée : elle n'est pas de cette version.
+      expect(await t.cache().lire('./')).toBe('page')
+    })
+
+    it.each([['en panne', 503], ['introuvable', 404]])('serveur %s : la page gardée, qui sait dire ce qui manque', async (_, status) => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      reseau['./'] = dit('', status)
+      expect(await (await t.demander('./', 'navigate')).text()).toBe('page')
+    })
+
+    it('réseau qui ne répond jamais : la page gardée, puis l’échec du code, qui montre le message', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      reseau['./'] = reseau['assets/a.js'] = () => new Promise(() => undefined)
+      vi.useFakeTimers()
+      try {
+        const page = t.demander('./', 'navigate')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(await (await page).text()).toBe('page')
+        const code = t.demander('assets/a.js')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect((await code).type).toBe('error')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('réseau lent mais vivant : ni la page ni le code ne sont coupés', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      const lente = (texte: string): Reponse => () => new Promise((ok) => setTimeout(() => ok(new Response(texte)), 8_000))
+      reseau['./'] = lente('page suivante')
+      reseau['assets/a.js'] = lente('code')
+      vi.useFakeTimers()
+      try {
+        for (const [f, mode, texte] of [['./', 'navigate', 'page suivante'], ['assets/a.js', 'cors', 'code']] as const) {
+          const rendue = t.demander(f, mode)
+          await vi.advanceTimersByTimeAsync(8_000)
+          expect(await (await rendue).text()).toBe(texte)
+        }
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('sans réseau : la page gardée ; et si elle manque aussi, sa copie index.html', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      delete reseau['./']
+      expect(await (await t.demander('./', 'navigate')).text()).toBe('page')
+      await t.cache().put('index.html', new Response('copie'))
+      await t.cache().delete('./')
+      expect(await (await t.demander('./', 'navigate')).text()).toBe('copie')
+    })
   })
 
   it('se dit prêt quand toute l’application est gardée, même sans les sons ; pas s’il en manque un fichier (#148)', async () => {

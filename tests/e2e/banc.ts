@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { DOSSIERS, ENREGISTREMENTS } from '../../src/core/sons'
 
 /**
  * Le banc d'essai commun à tous les parcours : quand un test échoue, il rend
@@ -64,3 +65,7 @@ export async function deplier(page: Page, id: string) {
 }
 
 export { expect }
+
+const SONS = (['corde', 'clavier'] as const).flatMap((t) => ENREGISTREMENTS[t].map((n) => `sons/${DOSSIERS[t]}/${n}.mp3`))
+/** Un des enregistrements de l'application, chez elle : toute autre adresse, même déguisée en son, est un envoi. */
+export const unSonDeLApplication = (page: Page, url: string) => SONS.some((s) => new URL(s, new URL('./', page.url())).href === url)
