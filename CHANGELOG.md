@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.39.0] — 2026-12-30 — Les étoiles des jeux se gardent
+
+- Jeux d’oreille : les étoiles gagnées se retrouvent à la visite suivante.
+- Dix petites étoiles en font une grande, qui bondit en arrivant.
+- L’enfant tape trop tôt ? Une oreille lui montre d’écouter encore.
+
 ## [0.38.5] — 2026-12-30 — Le gros texte ne cache plus le geste à faire
 
 - Texte agrandi, accordeur : « arrêtez » reste à l’écran avec tout le geste.
