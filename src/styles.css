@@ -79,6 +79,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lien-seance { display: grid; gap: 2px; padding: 14px 20px; border-radius: var(--rayon); background: var(--carte); border: 3px solid var(--accent); text-decoration: none; box-shadow: 0 5px 0 rgb(47 98 148 / 0.25); }
 .lien-seance strong { font-size: 0.95rem; color: var(--accent); }
 .lien-seance small { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+/* Les dessins de ce qu'il faut, à côté du titre de la séance ; dessous quand le texte agrandi n'y laisse plus de place (lot 65). */
+.lien-seance.avec-dessins { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; }
+.lien-seance.avec-dessins strong { flex: 1 0 100%; }
+.lien-seance.avec-dessins small { flex: 1 1 8em; min-width: min-content; }
+.lien-seance .dessins { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 124px; }
+.lien-seance .dessins .ou, .materiel .ou { font-size: 0.9rem; font-weight: 700; color: var(--encre-douce); }
 .lien-seance.faite { border-color: var(--juste); background: var(--juste-fond); box-shadow: none; }
 .lien-seance.faite strong { color: var(--juste); font-size: 1.1rem; }
 .lien-seance.faite small { font-size: 1rem; font-weight: 400; }
@@ -396,6 +402,9 @@ button.onglet { font-weight: 700; }
 /* Texte agrandi : le bord des boutons rétrécit, « aujourd'hui » et « instruments » tiennent entiers sur 320 px (lot 41). */
 .seance-du-jour > .boutons .bouton, .repli .boutons .bouton { padding-inline: clamp(4px, 44px - 1.25rem, 24px); }
 .etapes-seance { list-style: none; padding: 0 !important; counter-reset: etape; }
+.materiel { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 10px !important; }
+.materiel li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 6px 6px 8px; border-radius: 14px; background: var(--fond); text-align: center; line-height: 1.25 !important; font-weight: 700; }
+.materiel .dessin { min-height: 54px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 132px; }
 .etapes-seance li { counter-increment: etape; display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; align-items: start; }
 .etapes-seance li::before { content: counter(etape); line-height: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 800; }
 /* Texte agrandi au-delà de 150 % : la phrase passe sous le numéro, « l’accompagnez. » y tient entier (revue du lot 41). */

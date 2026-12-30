@@ -16,6 +16,7 @@ import { surAppareilApple } from '../composants/Micro'
 import { montrer, Repli } from '../composants/Repli'
 import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
+import { Materiel } from '../composants/Materiel'
 import { insecable } from '../core/typographie'
 import { veille, type SansReseau as EtatSansReseau } from '../miseAJour'
 import { allerA, aNavigue, useSuite } from '../focus'
@@ -199,9 +200,10 @@ function Seances() {
           </small>
           {insecable(montree.titre)}
         </h2>
-        <p>
-          <strong>Il vous faut&nbsp;:</strong> {insecable(direCouleurs(montree.materiel))}
+        <p id="t-materiel">
+          <strong>Il vous faut&nbsp;:</strong>
         </p>
+        <Materiel choses={montree.materiel} />
         {montree.accorder && (
           <div className="boutons">
             <a className="bouton secondaire" href={lien('guitare', 'parents')} onClick={() => partirEnSeance()}>

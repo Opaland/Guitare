@@ -4,36 +4,53 @@ import { CORDES } from '../../src/core/guitare'
 import { couleur, direCouleurs, PIANO_DE_LA_FAMILLE, utiliserReperes, type Reperes } from '../../src/core/notes'
 import { accord, type Accord } from '../../src/core/accords'
 import { seanceEnsuite } from '../../src/core/ensuite'
-import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour } from '../../src/core/seances'
+import { derniereActivite, effacerSeances, etapesALire, finirPourAujourdhui, jour, lireDerniere, lireSeancesFaites, marquerSeance, programme, seanceDuJour, SEANCES, seancesPour, direMateriel, type Objet, type Seance } from '../../src/core/seances'
 
 const ROUTES_FIXES = ['guitare', 'piano', 'morceaux', 'accords', 'accords/mim/guitare', 'parents/gommettes', 'parents/gommettes-guitare', 'oreille', 'oreille/echo', 'oreille/tambour']
 
+/** Tout ce que « Il vous faut » écrit. */
+const materiel = (s: Pick<Seance, 'materiel'>) => s.materiel.map((c) => c.texte).join('. ')
+
 describe('les séances de cinq minutes', () => {
   it('le matériel annonce toute gommette de guitare que l’écran montre, à la séance où elle sert (revue globale, Cl2)', () => {
-    let annonce = ''
+    const annoncees = new Set<number>()
     for (const s of SEANCES) {
-      // Seul le matériel des séances de guitare compte : les gommettes du clavier ne sont pas sur le chevalet.
-      if (/guitare/i.test(s.materiel)) annonce += ` ${direCouleurs(s.materiel)}`
+      const nouvelles = s.materiel.flatMap((c) => c.notes ?? [])
+      // Les gommettes du clavier ne sont pas sur le chevalet.
+      const surLaGuitare = /guitare/i.test(materiel(s))
+      if (surLaGuitare) for (const n of nouvelles) annoncees.add(n)
       for (const e of s.etapes) {
         const m = e.route?.startsWith('morceaux/') ? morceau(e.route.slice('morceaux/'.length)) : undefined
         if (m?.instrument !== 'guitare') continue
-        for (const n of notesDe(m)) {
-          expect(annonce, `séance ${s.numero}, ${m.titre} : gommette ${couleur(n.midi).nom}`).toContain(couleur(n.midi).nom)
-          // La plus grosse corde se joue avec l'ours : sa gommette à oreilles doit être annoncée.
-          if (n.midi === CORDES[0]!.midi) expect(annonce, `séance ${s.numero} : l’ours`).toMatch(/deux oreilles/)
-        }
+        // La plus grosse corde compte à part : c'est l'ours, sa gommette a des oreilles.
+        for (const n of notesDe(m)) expect([...annoncees], `séance ${s.numero}, ${m.titre} : gommette ${couleur(n.midi).nom}`).toContain(n.midi)
+      }
+      // Et l'on colle avant de jouer : la séance qui annonce des gommettes a une étape « Voir où coller ».
+      if (nouvelles.length > 0) expect(s.etapes.some((e) => e.route === (surLaGuitare ? 'parents/gommettes-guitare' : 'parents/gommettes')), `séance ${s.numero}`).toBe(true)
+    }
+    expect([...annoncees].sort((x, y) => x - y)).toEqual([CORDES[0]!.midi, 55, 59, 64])
+    expect(materiel(SEANCES[2]!)).toContain('l’une à oreilles')
+  })
+
+  it('le dessin montre ce que dit le mot, et rien d’autre (lot 65)', () => {
+    const MOTS = { telephone: /téléphone|écran/i, clavier: /^Le clavier/, guitare: /guitare/i, public: /public/ } as const
+    for (const jouet of [false, true]) for (const reperes of ['piano', 'gommettes'] as const) for (const decale of [false, true]) for (const s of seancesPour(jouet, reperes, decale)) {
+      for (const c of s.materiel) {
+        const qui = `séance ${s.numero} : ${c.texte}`
+        // Un dessin ou des gommettes, jamais une case vide ; et court : c'est un mot sous une image.
+        expect((c.dessins?.length ?? 0) > 0, qui).toBe(c.notes === undefined)
+        expect(c.texte.length, qui).toBeLessThanOrEqual(80)
+        expect(/gommettes/.test(c.texte), qui).toBe(c.notes !== undefined)
+        for (const [objet, mot] of Object.entries(MOTS)) if (!c.notes) expect(c.dessins!.includes(objet as Objet), `${qui} : ${objet}`).toBe(mot.test(c.texte))
       }
     }
-    // Et l'on colle avant de jouer : la séance qui annonce des gommettes a une étape « Voir où coller ».
-    for (const s of SEANCES.filter((x) => /gommettes? (de couleur|de plus)|sept (gommettes|couleurs)/.test(x.materiel))) {
-      expect(s.etapes.some((e) => e.route === (/guitare/i.test(s.materiel) ? 'parents/gommettes-guitare' : 'parents/gommettes')), `séance ${s.numero}`).toBe(true)
-    }
+    expect(direMateriel(SEANCES[2]!.materiel)).toBe('la guitare, accordée avant ; deux gommettes, l’une à oreilles')
   })
 
   it('toute séance avec la guitare rappelle de l’accorder avant (étude, E19)', () => {
-    const avecGuitare = SEANCES.filter((s) => /guitare/i.test(s.materiel))
+    const avecGuitare = SEANCES.filter((s) => /guitare/i.test(materiel(s)))
     expect(avecGuitare.map((s) => s.numero)).toEqual([3, 5, 7, 8])
-    for (const s of avecGuitare) expect(s.materiel, `séance ${s.numero}`).toMatch(/accordée (par vous avant|juste avant)/)
+    for (const s of avecGuitare) expect(materiel(s), `séance ${s.numero}`).toMatch(/accordée (avant|juste avant)/)
   })
 
   it('huit séances numérotées de 1 à 8, deux à trois étapes chacune', () => {
@@ -50,9 +67,9 @@ describe('les séances de cinq minutes', () => {
     for (const s of liste) {
       expect(s.etapes.length, s.titre).toBeGreaterThanOrEqual(2)
       expect(s.etapes.length, s.titre).toBeLessThanOrEqual(3)
-      expect(s.materiel.replace('on ne l’accorde pas', ''), s.titre).not.toMatch(/accord/)
+      expect(materiel(s), s.titre).not.toMatch(/accord/)
       // La seule guitare dont on parle est le jouet.
-      for (const t of [s.materiel, ...s.etapes.map((e) => e.texte)]) expect(t.replace(/guitare-jouet|n’importe quelle guitare/gi, ''), s.titre).not.toMatch(/guitare|[Tt]endez/)
+      for (const t of [materiel(s), ...s.etapes.map((e) => e.texte)]) expect(t.replace(/guitare-jouet|n’importe quelle guitare/gi, ''), s.titre).not.toMatch(/guitare|[Tt]endez/)
       for (const e of s.etapes) {
         expect(e.route, s.titre).not.toBe('guitare')
         expect(e.route ?? '', s.titre).not.toMatch(/\/guitare$/)
@@ -65,11 +82,11 @@ describe('les séances de cinq minutes', () => {
     expect(liste[4]!.etapes.map((e) => e.route)).toContain('oreille/echo')
     // Avec une vraie guitare, rien ne change — et les séances 3, 5, 7 et 8 la demandent bien accordée.
     expect(seancesPour(false, 'gommettes')).toBe(SEANCES)
-    expect(SEANCES.filter((s) => /accordée/.test(s.materiel)).map((s) => s.numero)).toEqual([3, 5, 7, 8])
+    expect(SEANCES.filter((s) => /accordée/.test(materiel(s))).map((s) => s.numero)).toEqual([3, 5, 7, 8])
     // Le programme suit la liste de la famille : séance 3 à faire, c'est la version sans accordage.
     const p = programme([1, 2], null, '2026-12-27', liste)
     expect(p).toMatchObject({ quoi: 'a-faire', seance: { numero: 3 } })
-    expect(p.quoi === 'a-faire' && p.seance.materiel).toMatch(/on ne l’accorde pas/)
+    expect(p.quoi === 'a-faire' && materiel(p.seance)).toMatch(/guitare-jouet, comme elle est/)
   })
 
   it('une séance au moins mène aux jeux d’oreille, même avec une vraie guitare', () => {
@@ -104,20 +121,20 @@ describe('les séances de cinq minutes', () => {
   it('séances 7 et 8 avec une vraie guitare : l’écran remplace le clavier, comme aux séances 4 et 6 (lot 54)', () => {
     for (const reperes of ['piano', 'gommettes'] as const) for (const n of [7, 8]) {
       const s = seancesPour(false, reperes)[n - 1]!
-      expect(s.materiel, `séance ${n}`).toMatch(/^Le clavier ou l’écran/)
-      expect(s.materiel, `séance ${n}`).toMatch(/guitare.*accordée juste avant/)
+      expect(materiel(s), `séance ${n}`).toMatch(/^Le clavier ou l’écran/)
+      expect(materiel(s), `séance ${n}`).toMatch(/guitare.*accordée juste avant/)
       expect(s.bref, `séance ${n}`).toMatch(/^clavier ou écran.*guitare/)
     }
   })
 
   it('la toute première séance ne demande aucun matériel ni aucune préparation', () => {
-    expect(SEANCES[0]!.materiel).toMatch(/rien d’autre/)
+    expect(materiel(SEANCES[0]!)).toMatch(/rien d’autre/)
     expect(SEANCES[0]!.etapes.some((e) => e.route === 'guitare')).toBe(false)
   })
 
   it('toute séance avec la guitare commence par dire de l’accorder, ou le rappelle dans le matériel', () => {
-    for (const s of SEANCES.filter((x) => /guitare/i.test(x.materiel) && x.numero !== 7)) expect(s.materiel, s.titre).toMatch(/accordée/)
-    expect(SEANCES.filter((x) => /guitare/i.test(x.materiel)).length).toBeGreaterThanOrEqual(3)
+    for (const s of SEANCES.filter((x) => /guitare/i.test(materiel(x)) && x.numero !== 7)) expect(materiel(s), s.titre).toMatch(/accordée/)
+    expect(SEANCES.filter((x) => /guitare/i.test(materiel(x))).length).toBeGreaterThanOrEqual(3)
   })
 
   it('aucune étape n’est un pavé : 220 caractères au plus', () => {
@@ -219,9 +236,9 @@ describe('ce qu’il faut, dit d’avance dans la liste (lot 24)', () => {
         const qui = `séance ${s.numero}${jouet ? ', guitare-jouet' : ''}`
         expect(s.bref, qui).toBeTruthy()
         expect(s.bref!.length, qui).toBeLessThanOrEqual(34)
-        for (const mot of [/clavier/i, /guitare/i, /guitare-jouet/i, /téléphone/i, /écran/i]) if (mot.test(s.bref!)) expect(s.materiel, `${qui} : ${mot}`).toMatch(mot)
+        for (const mot of [/clavier/i, /guitare/i, /guitare-jouet/i, /téléphone/i, /écran/i]) if (mot.test(s.bref!)) expect(materiel(s), `${qui} : ${mot}`).toMatch(mot)
         // Un instrument demandé se lit d'avance, sauf le téléphone, qu'on a déjà dans la main.
-        for (const mot of [/clavier/i, /guitare/i]) if (mot.test(s.materiel)) expect(s.bref, `${qui} : ${mot}`).toMatch(mot)
+        for (const mot of [/clavier/i, /guitare/i]) if (mot.test(materiel(s))) expect(s.bref, `${qui} : ${mot}`).toMatch(mot)
         // Des gommettes à coller ce jour-là, il faut les avoir achetées.
         expect(/gommettes/.test(s.bref!), `${qui} : gommettes`).toBe(s.etapes.some((e) => /^Collez/.test(e.texte)))
       }
@@ -231,7 +248,7 @@ describe('ce qu’il faut, dit d’avance dans la liste (lot 24)', () => {
 
 describe('ce que dit l’audit de la première semaine (lot 25)', () => {
   it('« accordée juste avant » : la séance donne le chemin de l’accordeur, sans étape de plus', () => {
-    for (const s of seancesPour(false)) expect(s.accorder === true, `séance ${s.numero}`).toBe(/accordée juste avant/.test(s.materiel))
+    for (const s of seancesPour(false)) expect(s.accorder === true, `séance ${s.numero}`).toBe(/accordée juste avant/.test(materiel(s)))
     // Une guitare-jouet ne s'accorde jamais (règle 4).
     for (const s of seancesPour(true)) expect(s.accorder, `séance ${s.numero}`).toBeUndefined()
   })
@@ -247,7 +264,7 @@ describe('une couleur portée par deux touches se dit avec son dessin (#144)', (
   afterEach(() => void utiliserReperes('piano'))
   const lire = (reperes: Reperes) => {
     utiliserReperes(reperes)
-    return toutes(reperes).map(({ qui, s }) => ({ qui, texte: direCouleurs([s.titre, s.materiel, ...s.etapes.map((e) => e.texte)].join(' ')) }))
+    return toutes(reperes).map(({ qui, s }) => ({ qui, texte: direCouleurs([s.titre, materiel(s), ...s.etapes.map((e) => e.texte)].join(' ')) }))
   }
 
   it('avec le piano : ni « le vert » ni « l’orange » tout court, dans aucune séance', () => {
@@ -268,7 +285,7 @@ describe('une couleur portée par deux touches se dit avec son dessin (#144)', (
   it('séances 4 et 6 : le clavier, ou l’écran ; aucune étape ne demande le vrai', () => {
     for (const reperes of ['piano', 'gommettes'] as const) for (const jouet of [false, true]) for (const n of [4, 6]) {
       const s = seancesPour(jouet, reperes)[n - 1]!
-      expect(s.materiel, `séance ${n}`).toMatch(/^Le clavier, ou l’écran/)
+      expect(materiel(s), `séance ${n}`).toMatch(/^Le clavier, ou l’écran/)
       expect(s.bref, `séance ${n}`).toBe('clavier ou écran')
       for (const e of s.etapes) expect(e.texte).not.toMatch(/vrai/)
     }
@@ -327,11 +344,11 @@ describe('la séance 7 et un clavier décalé (#139, revue de Tonton Marc)', () 
       expect(s.titre).toBe(juste[6]!.titre)
       expect(s.accorder).toBe(juste[6]!.accorder)
       expect(s.etapes.map((e) => e.route)).toEqual(juste[6]!.etapes.map((e) => e.route))
-      expect(s.materiel).toMatch(/^Le téléphone ou la tablette.*votre clavier ne sonne pas comme la ronde/)
+      expect(materiel(s)).toMatch(/^Le téléphone ou la tablette.*votre clavier ne sonne pas comme la ronde/)
       expect(s.etapes[1]!.texte).toContain('sur l’écran')
       for (const t of [s.bref, ...s.etapes.map((e) => e.texte)]) expect(t).not.toMatch(/clavier/)
       for (const e of s.etapes) expect(e.texte.length).toBeLessThanOrEqual(220)
-      if (jouet) expect(s.materiel).not.toMatch(/accordée/)
+      if (jouet) expect(materiel(s)).not.toMatch(/accordée/)
     }
   })
 })

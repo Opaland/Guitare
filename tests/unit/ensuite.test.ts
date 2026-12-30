@@ -31,7 +31,7 @@ describe('après les huit séances (lot 21)', () => {
         expect(e.texte.length, e.texte).toBeLessThanOrEqual(220)
       }
       // Ni guitare à accorder, ni gommettes à coller : rien à préparer, même avec une guitare-jouet.
-      expect([s.materiel, ...s.etapes.map((e) => e.texte)].join(' ')).not.toMatch(/guitare|accorde/i)
+      expect([...s.materiel.map((c) => c.texte), ...s.etapes.map((e) => e.texte)].join(' ')).not.toMatch(/guitare|accorde/i)
       expect(morceauDe(connu!.route).instrument).toBe('clavier')
     }
   })

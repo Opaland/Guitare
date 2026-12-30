@@ -291,6 +291,6 @@ test('séances 7 et 8 avec une vraie guitare : « Il vous faut » le clavier ou 
     const ligne = page.getByRole('button', { name: new RegExp(`^Ouvrir la séance ${n},`) })
     await expect(ligne).toContainText('clavier ou écran, guitare')
     await ligne.click()
-    await expect(page.getByTestId('seance-du-jour')).toContainText('Il vous faut : Le clavier ou l’écran')
+    await expect(page.getByTestId('seance-du-jour')).toContainText(/Il vous faut :\s*Le clavier ou l’écran/)
   }
 })
