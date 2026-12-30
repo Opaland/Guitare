@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { JOURNAL } from '../composants/journal'
 import { finDeSeance, garderSeanceOuverte, lireSeanceOuverte, Page, partirEnSeance, venuDeLaDerniereActivite, venuDeLEssai, venuDUneSeance } from '../composants/Page'
 import { useJour } from '../jour'
@@ -18,7 +18,7 @@ import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
 import { veille, type SansReseau as EtatSansReseau } from '../miseAJour'
-import { aNavigue, useSuite } from '../focus'
+import { allerA, aNavigue, useSuite } from '../focus'
 import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
@@ -88,7 +88,16 @@ function Seances() {
   useEffect(() => {
     if (resteANoter) montrerLeResultat(noter.current)
   }, [resteANoter])
+  // Ouverte depuis la liste, la séance s'affiche plus haut : le focus va à son titre (Inès, revue du lot 50).
+  const demandee = useRef(false)
+  useLayoutEffect(() => {
+    if (!demandee.current) return
+    demandee.current = false
+    const titre = carte.current?.querySelector('h2')
+    if (titre) allerA(titre)
+  }, [choisie])
   const ouvrir = (numero: number) => {
+    demandee.current = true
     setOuverte(numero)
     carte.current?.scrollIntoView({ block: 'start' })
   }

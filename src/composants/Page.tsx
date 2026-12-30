@@ -107,7 +107,13 @@ export function Page({ titre, precision, retour = '', retourSeance = true, barre
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </a>
-        <h1>{titre}</h1>
+        <h1 aria-describedby={precision ? 'precision-du-titre' : undefined}>{titre}</h1>
+        {/* Trois jeux d'oreille ont le même titre : au lecteur d'écran, lequel (Inès, revue du lot 50). */}
+        {precision && (
+          <span id="precision-du-titre" hidden>
+            {precision}
+          </span>
+        )}
       </header>
       {children}
       {retourSeance && venuDeLEssai() && (
