@@ -99,6 +99,13 @@ function QuelleNote({ hz }: { hz: number | null }) {
   )
 }
 
+/** Le doute vient à l'écran avec ce qu'il met en doute : la touche demandée et la consigne, déjà passées au-dessus en gros texte (#173). */
+function montrerLeDoute(doute: HTMLElement | null): void {
+  if (!doute) return
+  for (const vu of ['.clavier .en-avant', '.consigne-controle .consigne']) document.querySelector(vu)?.scrollIntoView({ block: 'nearest' })
+  montrerLeResultat(doute)
+}
+
 interface Suivie {
   mesures: Mesure[]
   setMesures: Dispatch<SetStateAction<Mesure[]>>
@@ -277,7 +284,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
               </div>
             )}
             {doute !== null && (
-              <div className="doute" ref={montrerLeResultat}>
+              <div className="doute" ref={montrerLeDoute}>
                 <p>
                   J'entends un <strong>{noteLaPlusProche(doute).nom}</strong>. Si vous êtes sûr d'appuyer sur la touche entourée à l'écran, dites-le :
                   c'est peut-être le clavier qui est décalé.

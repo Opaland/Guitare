@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { version } from '../../package.json'
 import { estPanne, MESSAGES_MICRO, useEcoute } from '../audio/micro'
 import { Micro } from '../composants/Micro'
+import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { finDeSeance, Page, partirEnEssai } from '../composants/Page'
 import { aConfirmer, CHAMPS_ESSAI, compteRendu, direCorde, ecrireEssai, effacerControle, ESSAI_VIDE, essaiCommence, lireControle, lireEssai, MesureDeCorde, peutEtreTropTendue, QUESTIONS_ESSAI, type Essai as EssaiFait, type EtatMesure, type MesureCorde, type QuestionEssai } from '../core/essai'
 import { CORDES, PLAGE_GUITARE } from '../core/guitare'
@@ -55,6 +56,15 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
     const longue = carte.current.offsetHeight > window.innerHeight * 0.8
     ;((longue && carte.current.querySelector('.consigne')) || carte.current).scrollIntoView({ block: 'start' })
   }, [etat])
+  // Une corde de plus : la corde à pincer et l'alerte de celle qu'on vient de mesurer viennent à l'écran. Si elles n'y tiennent pas ensemble, l'alerte prime (règle 4, #173).
+  const etapeVue = useRef(etape)
+  useLayoutEffect(() => {
+    const mesuree = etape > etapeVue.current
+    etapeVue.current = etape
+    if (!mesuree) return
+    carte.current?.querySelector('.consigne')?.scrollIntoView({ block: 'nearest' })
+    montrerLeResultat(carte.current?.querySelector<HTMLElement>('li:first-child:has(> [role="alert"])') ?? null)
+  }, [etape])
   const noter = (m: MesureCorde) => {
     setDoute(null)
     navigator.vibrate?.(60)
@@ -151,7 +161,7 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
       )}
       {/* Sous la consigne : la liste qui s'allonge la poussait hors de l'écran (#135). La dernière mesure d'abord : c'est elle qu'on attend. */}
       {etape > 0 && (
-        <ul data-testid="cordes-mesurees">
+        <ul role="list" data-testid="cordes-mesurees">
           {essai.cordes
             .map((m, i) => {
               const c = CORDES[i]!

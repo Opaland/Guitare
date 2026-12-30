@@ -120,8 +120,8 @@ for (const police of ['', 'DejaVu Sans']) test(`« Non, continuer » ramène au 
 })
 
 for (const [largeur, hauteur, taille] of [[360, 640, 150], [640, 360, 150], [360, 640, 200], [640, 360, 200], [320, 568, 150], [320, 568, 200]] as const) for (const police of ['', 'DejaVu Sans']) {
-  const ensemble = taille === 150 && largeur > 320
-  test(`${largeur} × ${hauteur}, texte à ${taille} %, police ${police || 'du poste'} : ${ensemble ? 'ce que le micro entend se lit avec le verdict et tout le geste' : 'tout ne tient pas, le geste passe avant la ligne du micro'} (Mamie Odile, Gaspard)`, async ({ page }) => {
+  // Depuis le lot 59, tout tient aussi à 200 % et à 320 × 568 : la ligne du micro n'a plus à céder sa place.
+  test(`${largeur} × ${hauteur}, texte à ${taille} %, police ${police || 'du poste'} : ce que le micro entend se lit avec le verdict et tout le geste (Mamie Odile, Gaspard)`, async ({ page }) => {
     await ecouter(page, [{ midi: 44.4, debut: 2, duree: 2 }, { midi: 0, souffle: true, debut: 6.5, duree: 2.5 }], { largeur, hauteur, taille, police })
     await corde(page, 5).click()
     const oreille = page.getByTestId('oreille')
@@ -134,15 +134,8 @@ for (const [largeur, hauteur, taille] of [[360, 640, 150], [640, 360, 150], [360
       // Au demi-pixel près : le titre peut être amené tout en haut.
       await expect(titre).toBeInViewport({ ratio: 0.99 })
       const boite = (await oreille.boundingBox())!
-      if (ensemble) {
-        await expect(oreille).toBeInViewport({ ratio: 1 })
-        await expect(geste).toBeInViewport({ ratio: 1 })
-      } else {
-        // Le titre tout en haut, le geste a tout le reste de l'écran. La ligne du micro est juste au-dessus, hors de vue.
-        expect(Math.abs((await titre.boundingBox())!.y), mot).toBeLessThanOrEqual(1)
-        await expect(geste).toBeInViewport()
-        await expect(oreille).not.toBeInViewport({ ratio: 0.5 })
-      }
+      await expect(oreille).toBeInViewport({ ratio: 1 })
+      await expect(geste).toBeInViewport({ ratio: 1 })
       place ??= boite
       expect(Math.abs(boite.y - place.y), mot).toBeLessThanOrEqual(1)
       expect(Math.abs(boite.height - place.height), mot).toBeLessThanOrEqual(1)

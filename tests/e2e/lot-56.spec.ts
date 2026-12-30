@@ -128,6 +128,8 @@ test('code effacé et réseau qui ne répond jamais : le message finit par venir
   await page.goto(`${site}?muette`, { waitUntil: 'commit', timeout: 30_000 })
   await expect(message(page)).toBeVisible({ timeout: 30_000 })
   muet = false
+  // Les demandes restées sans réponse tombent avec l'ancien réseau ; sinon elles occupent les six places du navigateur.
+  serveur.closeAllConnections()
   await reessayer(page).click()
   await expect(accueil(page)).toBeVisible(LE_TEMPS)
   await expect(message(page)).toHaveCount(0)
