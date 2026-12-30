@@ -1,5 +1,10 @@
 import { midiDe, rang } from './notes'
 
+/** Trames (une vingtaine par seconde) avant de croire une fausse note : ni un passage, ni une voix qui glisse. */
+const CONFIRMATION = 6
+/** Trames sans note avant de croire que la dernière s'est tue. */
+const SILENCE = 3
+
 /**
  * Suivre un enfant qui joue : on avance d'une note chaque fois qu'on entend
  * la bonne, à n'importe quelle octave. Une fausse note ne fait rien — pas de
@@ -16,6 +21,14 @@ export class Suivi {
   private derniere: number | null = null
   private aLOreille = false
   private volumeBas = Infinity
+  /** Vrai à la trame où une fausse note vient de se confirmer : une fois par note tenue. */
+  fausse = false
+  /** La fausse note entendue, et depuis combien de trames. */
+  private aCote: number | null = null
+  private tenue = 0
+  private silence = 0
+  /** La dernière note validée s'est tue ou a été rejouée : l'entendre n'est plus une simple résonance. */
+  private rejouee = true
 
   constructor(
     private readonly notes: readonly number[],
@@ -70,6 +83,28 @@ export class Suivi {
    * Rend vrai si on vient d'avancer.
    */
   entendre(hz: number | null, volume: number): boolean {
+    const avance = this.suivre(hz, volume)
+    this.guetterLaFausse(avance, this.entendu(hz))
+    return avance
+  }
+
+  /** Une fausse note se dit au parent qui ne voit pas l'écran (#156) ; elle ne fait toujours ni avancer ni reculer. */
+  private guetterLaFausse(avance: boolean, entendue: number | null): void {
+    this.fausse = false
+    this.silence = entendue === null ? this.silence + 1 : 0
+    if (avance) this.rejouee = false
+    else if (this.silence >= SILENCE) this.rejouee = true
+    const resonne = !this.rejouee && this.derniere !== null && entendue !== null && rang(entendue) === rang(this.derniere)
+    if (avance || this.fini || entendue === null || resonne || entendue === this.cle(this.notes[this.position]!)) {
+      this.aCote = null
+      return
+    }
+    this.tenue = entendue === this.aCote ? this.tenue + 1 : 1
+    this.aCote = entendue
+    this.fausse = this.tenue === CONFIRMATION
+  }
+
+  private suivre(hz: number | null, volume: number): boolean {
     // Fini, on n'avance plus, mais on entend encore la dernière note s'éteindre.
     const attendue = this.fini ? null : this.cle(this.notes[this.position]!)
     const entendue = this.entendu(hz)
@@ -84,7 +119,9 @@ export class Suivi {
       this.volumeBas = Math.min(this.volumeBas, volume)
       const precedente = this.derniere
       // On se réarme : silence, autre note, ou nouvelle attaque (le volume remonte nettement).
-      if (entendue === null || entendue !== precedente || volume > Math.max(this.volumeBas * 1.8, 0.02)) this.arme = true
+      const rattaquee = volume > Math.max(this.volumeBas * 1.8, 0.02)
+      if (rattaquee) this.rejouee = true
+      if (entendue === null || entendue !== precedente || rattaquee) this.arme = true
       // Une autre note que la précédente peut être tout de suite la bonne.
       if (!this.arme || entendue === null || entendue === precedente) return false
     }

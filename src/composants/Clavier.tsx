@@ -8,6 +8,8 @@ interface Props {
   blanches?: number
   /** Notes (MIDI) à mettre en avant : la touche à jouer, ou celle qu'on entend. Si la note est hors du dessin, la même plus loin. */
   enAvant?: ReadonlySet<number>
+  /** La touche en avant est celle à jouer : dite aussi au lecteur d'écran, même sur un dessin qui ne se touche pas (#156). */
+  aJouer?: boolean
   /** Si présent, les touches sont des boutons. */
   onJouer?: (midi: number) => void
   /** L'écran joue le modèle : les touches se taisent, et cela se voit. */
@@ -45,7 +47,7 @@ function Eclat() {
 }
 
 /** Un bout de clavier avec ses repères : le même dessin que sur le vrai. */
-export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente = false, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4], fetee = null }: Props) {
+export function Clavier({ debut = 60, blanches = 8, enAvant, aJouer = false, onJouer, enAttente = false, etiquette = 'Clavier', deuxRangees = false, rangs = [7, 4], fetee = null }: Props) {
   const piano = reperesCourants() === 'piano'
   // Un dessin qui ne se touche pas montre les onze blanches du piano de la famille.
   const nombre = piano && !onJouer && debut === 60 ? 11 : blanches
@@ -76,12 +78,12 @@ export function Clavier({ debut = 60, blanches = 8, enAvant, onJouer, enAttente 
         // le doigt de l'enfant vers une note grise (revue globale, P3). Le toucher la traverse
         // et joue la blanche qui est dessous.
         return onJouer && !noire ? (
-          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} aria-disabled={enAttente || undefined} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
+          <button key={m} className={classe} style={style} aria-label={`${nom(m)}, ${c.nom}`} aria-current={(aJouer && avant) || undefined} aria-disabled={enAttente || undefined} onPointerDown={() => onJouer(m)} onClick={(e) => { if (e.detail === 0) onJouer(m) }}>
             {contenu}
             {fete && <Eclat key={`éclat ${fetee.fois}`} />}
           </button>
         ) : (
-          <span key={m} className={`${classe}${onJouer ? ' traversee' : ''}`} style={style} aria-hidden="true">
+          <span key={m} className={`${classe}${onJouer ? ' traversee' : ''}`} style={style} {...(aJouer && avant ? { role: 'img', 'aria-label': `${nom(m)}, ${c.nom}`, 'aria-current': true } : { 'aria-hidden': true })}>
             {contenu}
           </span>
         )

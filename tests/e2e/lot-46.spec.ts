@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './banc'
-import { fauxMicro, type NoteJouee } from './faux-micro'
+import { fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+import { appuyerSurLesTouches, SEPT_TOUCHES } from './touches'
 
 test.beforeEach(choisirLesGommettes)
 
-const BLANCHES = [60, 62, 64, 65, 67, 69, 71]
-const gamme = (ecarts: readonly number[]): NoteJouee[] => BLANCHES.map((m, i) => ({ midi: m + ecarts[i % ecarts.length]!, debut: 0.3 + i * 1.6, duree: 1 }))
+/** Les sept touches, chacune à son écart de la note juste. */
+const gamme = (ecarts: readonly number[]) => SEPT_TOUCHES.map((m, i) => m + ecarts[i % ecarts.length]!)
 /** La police de la CI, plus large que celle d'ici. */
 const dejavu = (page: Page) => page.addStyleTag({ content: "body { font-family: 'DejaVu Sans' !important }" })
 const PROFIL = '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'
@@ -39,10 +40,11 @@ for (const police of ['', 'DejaVu Sans']) {
 
   test(`contrôle, 360 px${police && `, ${police}`} : sous les ronds, un signe et ses mots, jamais un nombre ni un mot coupé (#136)`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 })
-    await fauxMicro(page, gamme([0, 0.2, -0.2]))
+    await fauxMicro(page, [])
     await page.goto('./#/piano/controle')
     if (police) await dejavu(page)
     await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    await appuyerSurLesTouches(page, gamme([0, 0.2, -0.2]))
     await expect(page.getByTestId('bilan')).toBeVisible({ timeout: 25_000 })
     const avancement = page.getByRole('region', { name: 'Avancement du contrôle' })
     await expect(avancement).not.toContainText(/\d/)
@@ -175,9 +177,10 @@ test('clavier appris : pas d’aide pendant « Écouter » (#137)', async ({ pag
 for (const [sens, signe] of [['haut', 1], ['bas', -1]] as const) {
   test(`piano presque un quart de ton trop ${sens} : on l’apprend au contrôle, et « Coucou ! » avance encore quand il a dérivé (#138)`, async ({ page }) => {
     test.setTimeout(75_000)
-    await fauxMicro(page, gamme([0.47 * signe]))
+    await fauxMicro(page, [])
     await page.goto('./#/piano/controle')
     await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    await appuyerSurLesTouches(page, gamme([0.47 * signe]))
     const bilan = page.getByTestId('bilan')
     await expect(bilan).toContainText(`un peu trop ${sens} partout`, { timeout: 25_000 })
     await expect(bilan.getByTestId('au-micro')).toContainText('le micro risque de prendre une touche pour sa voisine')
@@ -194,9 +197,10 @@ for (const [sens, signe] of [['haut', 1], ['bas', -1]] as const) {
 }
 
 test('piano à peine décalé : les morceaux marcheront au micro, rien à apprendre (#138)', async ({ page }) => {
-  await fauxMicro(page, gamme([0.2]))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, gamme([0.2]))
   const bilan = page.getByTestId('bilan')
   await expect(bilan.getByTestId('au-micro')).toContainText('le micro reconnaîtra ses touches', { timeout: 25_000 })
   await expect(bilan.getByRole('button', { name: /^Apprendre/ })).toHaveCount(0)
@@ -204,9 +208,10 @@ test('piano à peine décalé : les morceaux marcheront au micro, rien à appren
 
 test('vraie guitare : accordée sur le piano décalé, plus rien à apprendre pour les morceaux (#138)', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('doremi.guitare', 'vraie'))
-  await fauxMicro(page, gamme([0.47]))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, gamme([0.47]))
   const bilan = page.getByTestId('bilan')
   const apprendre = bilan.getByRole('button', { name: /^Apprendre/ })
   await expect(apprendre).toBeVisible({ timeout: 25_000 })
@@ -217,9 +222,10 @@ test('vraie guitare : accordée sur le piano décalé, plus rien à apprendre po
 
 /** Joue les sept touches et rend le bilan. */
 async function controler(page: Page, ecarts: readonly number[]) {
-  await fauxMicro(page, gamme(ecarts))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, gamme(ecarts))
   const bilan = page.getByTestId('bilan')
   await expect(bilan).toBeVisible({ timeout: 25_000 })
   return bilan
@@ -263,11 +269,11 @@ test('clavier juste : rien de plus à dire sur le micro (#138)', async ({ page }
 
 test('clavier transposé : le micro prendra chaque touche pour une autre, et la guitare n’ira pas avec (#138)', async ({ page }) => {
   // Un demi-ton plus haut : les sept mesures se confirment une à une.
-  await fauxMicro(page, gamme([1]))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, gamme([1]))
   const bilan = page.getByTestId('bilan')
-  for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Oui, c\'est bien cette touche' }).click({ timeout: 10_000 })
   await expect(bilan.getByTestId('au-micro')).toHaveText('Tel quel, dans les morceaux, le micro prendra chaque touche pour une autre note.')
   await bilan.getByRole('button', { name: 'Apprendre ce clavier tel qu\'il est' }).click()
   await expect(bilan.getByTestId('clavier-appris')).toContainText('il ne pourra pas jouer juste avec la guitare')

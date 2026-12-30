@@ -4,8 +4,8 @@ import { frequence, LA_REFERENCE, rang } from './notes'
 import { TOLERANCE_DECALE, TOUCHES_BLANCHES } from './piano'
 
 /**
- * Les « accords magiques » : Do, Sol, La mineur, Fa. Joués dans cet ordre et
- * en boucle, ces quatre accords accompagnent des centaines de chansons.
+ * Les « accords magiques » : Do, Sol, La mineur, Fa, joués dans cet ordre et
+ * en boucle.
  *
  * Chaque accord existe en deux versions à la guitare : la version complète
  * pour le parent, et une version « trois cordes fines » où l'enfant gratte
@@ -94,6 +94,12 @@ export const TEMPS = 0.85
 
 /** L'accord change pendant que le doigt descend : un temps de retard ne se punit pas (en millisecondes). */
 export const RETARD_TOLERE = TEMPS * 1000
+
+/**
+ * Sans un geste sur l'écran pendant ce temps (en millisecondes), la ronde s'arrête à la fin de son tour. Long : on joue
+ * aussi sur le vrai clavier, sans toucher l'écran (#149).
+ */
+export const RONDE_SANS_PERSONNE = 5 * 60_000
 
 /** Où en est la ronde quand l'enfant touche. */
 export interface MomentDeLaRonde {

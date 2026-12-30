@@ -2,13 +2,16 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
+import { Annonce, useAnnonce } from '../composants/Annonce'
 import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { Cordes } from '../composants/Cordes'
 import { Ronde } from '../composants/Ronde'
 import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
-import { montrerLeResultat } from '../composants/montrerLeResultat'
+import { RienGarde } from '../composants/RienGarde'
+import { montrerLeResultat, montrerSansDeranger } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
+import { direAJouer, direFausse, Rafale } from '../core/annonces'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
 import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
@@ -19,7 +22,9 @@ import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, placerLaLigne, tailleDesMots } from '../core/partition'
+import { ecritureRefusee } from '../core/stockage'
 import { insecable } from '../core/typographie'
+import { useSuite } from '../focus'
 import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -34,6 +39,7 @@ function mesurerLesMots(mots: readonly string[]): number[] {
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
   const ici = useIci()
+  const suite = useSuite()
   const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!], paroles: entier.paroles && [entier.paroles[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
@@ -57,6 +63,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
   const [bloque, setBloque] = useState(false)
   const auMicro = ecoute.etat === 'ecoute'
+  const { message, dire } = useAnnonce()
+  /** Les fausses notes à annoncer, comptées : une rafale n'en fait qu'une. */
+  const [fautes, setFautes] = useState(0)
+  const rafale = useRef(new Rafale())
+  const signalerUneFausse = useCallback(() => {
+    if (rafale.current.nouvelle(performance.now())) setFautes((n) => n + 1)
+  }, [])
 
   const arreterLecture = useCallback(() => {
     minuteurs.current.forEach((m) => window.clearTimeout(m))
@@ -73,6 +86,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   useEcranAllume(lecture !== null)
 
   const avancer = useCallback(() => {
+    rafale.current.oublier()
     const p = suivi.current.position
     setPosition(p)
     if (p >= notes.length) {
@@ -89,7 +103,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     // Oreilles bouchées par la fête : ce n'est pas un silence, la dernière note sonne peut-être encore.
     if (!auMicro || lecture !== null || ecoute.sourd) return
     if (suivi.current.entendre(ecoute.hz, ecoute.volume)) avancer()
-  }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer])
+    else if (suivi.current.fausse) signalerUneFausse()
+  }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer, signalerUneFausse])
 
   // Le bouton « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
   // micro écoute, on remonte pour que l'enfant voie la note à jouer (revue globale, P2).
@@ -116,11 +131,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       // Le dernier toucher ne déclenche rien d'autre : la fête arrive sous le doigt (#102).
       if (suivi.current.fini) avalerLeClicDeCeToucher()
       avancer()
-    }
+    } else if (attendue) signalerUneFausse()
   }
 
   const recommencer = () => {
     arreterLecture()
+    rafale.current.oublier()
     suivi.current.recommencer()
     setPosition(0)
     setEtoiles(null)
@@ -154,9 +170,50 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const minuteur = window.setTimeout(() => setBloque(true), 8000)
     return () => window.clearTimeout(minuteur)
   }, [auMicro, fini, position, lecture])
-  const montrer = useCallback((e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' }), [])
+  /** Où le dernier doigt s'est posé : rien ne doit venir s'y mettre pendant la fête. */
+  const doigt = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const noter = (e: PointerEvent) => { doigt.current = { x: e.clientX, y: e.clientY } }
+    window.addEventListener('pointerdown', noter, true)
+    return () => window.removeEventListener('pointerdown', noter, true)
+  }, [])
+  const montrerLAlerte = useCallback((e: HTMLElement | null) => montrerSansDeranger(e, e?.parentElement?.querySelector('.bravo'), doigt.current), [])
+  // Partie, l'aide rend la page là où elle l'avait prise, sauf si le parent l'a déplacée (lot 53).
+  const glissee = useRef({ avant: 0, apres: 0 })
+  const montrer = useCallback((e: HTMLElement | null) => {
+    const { avant, apres } = glissee.current
+    if (!e) return Math.abs(window.scrollY - apres) < 2 ? window.scrollTo({ top: avant }) : undefined
+    glissee.current.avant = window.scrollY
+    e.scrollIntoView({ block: 'nearest' })
+    glissee.current.apres = window.scrollY
+  }, [])
+  // Pour qui ne voit pas l'écran (#156) : la note à jouer, une seule fois, à l'ouverture et à chaque avance.
+  // Rien pendant « Écouter » ; à la fin, « Bravo ! », sauf si le focus vient d'y aller : il se lit déjà.
+  const aJouer = attendue?.midi ?? null
+  const dites = useRef({ fautes: 0, auMicro: false })
+  const titreBravo = useRef<HTMLHeadingElement | null>(null)
+  const poserBravo = useCallback((h2: HTMLHeadingElement | null) => {
+    titreBravo.current = h2
+    suite(h2)
+  }, [suite])
+  useEffect(() => {
+    if (fini) dire(document.activeElement === titreBravo.current ? '' : 'Bravo !')
+  }, [fini, dire])
+  useEffect(() => {
+    if (fini) return
+    if (aJouer === null) return dire('')
+    const fausse = fautes !== dites.current.fautes
+    const commence = auMicro && !dites.current.auMicro
+    dites.current = { fautes, auMicro }
+    dire(fausse ? direFausse(aJouer, morceau.instrument, !auMicro || clavierAppris !== null) : `${commence ? 'J’écoute. ' : ''}${direAJouer(aJouer, morceau.instrument)}`)
+  }, [position, aJouer, auMicro, fautes, fini, clavierAppris, morceau.instrument, dire])
   const aideApprise = clavierAppris !== null && auMicro && bloque
+  const aideAutre = clavierAppris === null && auMicro && bloque && !fini
   const aide = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (aideApprise) dire('Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.')
+    else if (aideAutre) dire(`Rien n’avance ? ${morceau.instrument === 'guitare' ? 'Vérifiez la guitare, ou dites que c’est un jouet.' : 'Contrôlez le clavier : décalé ou jouet, l’application peut l’apprendre.'}`)
+  }, [aideApprise, aideAutre, morceau.instrument, dire])
   // Deux rangées de touches, très gros texte : l'aide peut naître sous l'écran. La page glisse juste assez, sans
   // pousser dehors la note à jouer, et revient à sa place ensuite, sauf si le parent l'a déplacée (#137).
   useLayoutEffect(() => {
@@ -229,8 +286,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   }
 
   return (
-    <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
-      <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
+    <Page titre={morceau.titre} precision={ligne ? `Ligne ${ligne}` : undefined} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
+      <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere}>
@@ -255,11 +312,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       </section>
 
       {fini ? (
-        <section className="carte bravo" role="status" data-testid="bravo">
+        // Pas de `role="status"` : née avec son texte, la zone resterait peut-être muette. Le focus ou la voix de l'écran le dit.
+        <section className="carte bravo" data-testid="bravo">
           <div className="pluie" aria-hidden="true">
             <Etoile taille={72} />
           </div>
-          <h2>Bravo !</h2>
+          <h2 ref={poserBravo}>Bravo !</h2>
           {!ligne && (
             <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
               {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
@@ -308,14 +366,16 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               deuxRangees={monteHaut}
               rangs={[6, 2]}
               enAvant={attendue ? new Set([attendue.midi]) : undefined}
+              aJouer
               onJouer={auMicro ? undefined : toucher}
               etiquette={auMicro ? 'La touche à jouer, sur le vrai clavier' : "Le clavier à l'écran"}
             />
           ) : (
             <Cordes utiles={new Set(notes.map((n) => n.midi))} enAvant={attendue?.midi ?? null} onJouer={auMicro ? undefined : toucher} onAilleurs={() => { if (lecture !== null) arreterLecture() }} />
           )}
+          {/* Pas annoncé : « j'entends… » change à chaque son, et couvrirait la note à jouer (#156). */}
           {auMicro && (
-            <section className={`carte oreille${clavierAppris ? ' apprise' : ''}`} aria-live="polite">
+            <section className={`carte oreille${clavierAppris ? ' apprise' : ''}`}>
               <div className={`propos${aideApprise ? ' cede' : ''}`} aria-hidden={aideApprise || undefined}>
                 <span className="onde" aria-hidden="true" />
                 <p className="invite">
@@ -367,8 +427,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           </div>
           {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
               et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
-          {auMicro && bloque && !clavierAppris && (
-            <p className="carte aide-bloque" ref={montrer} role="status">
+          {aideAutre && (
+            <p className="carte aide-bloque" ref={montrer}>
               {morceau.instrument === 'guitare' ? (
                 <span data-testid="vers-accordeur">
                   Rien n'avance{'\u00a0'}? <a href={lien('guitare', ici)}>Vérifiez la guitare</a>, ou dites que c'est un jouet.
@@ -381,6 +441,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </p>
           )}
         </>
+      )}
+
+      {/* La fête d'abord, entière ; le refus se dit dessous, au parent. La page glisse si la fête n'y perd rien ; sinon, il se lit au retour à la liste (lot 54). */}
+      {fini && ecritureRefusee() && (
+        <div ref={montrerLAlerte}>
+          <RienGarde courte />
+        </div>
       )}
 
       {/* Hors des deux états : refusé après « Bravo ! », la fête reste, et l'alerte ne rejaillit pas à la fin du morceau. */}
@@ -415,7 +482,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               Revenir à l'instrument à l'écran
             </button>
           ) : (
-            <button className="bouton secondaire" disabled={ecoute.etat === 'demande'} onClick={() => void ecoute.demarrer()}>
+            <button className="bouton secondaire" aria-disabled={ecoute.etat === 'demande' || undefined} onClick={() => { if (ecoute.etat !== 'demande') void ecoute.demarrer() }}>
               Jouer sur {morceau.instrument === 'guitare' ? 'la vraie guitare' : 'le vrai clavier'}
             </button>
           )}
@@ -430,6 +497,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
         {auMicro && <p className="discret">{AIDE_ECOUTE.coque}</p>}
         {surAppareilApple() && <p className="discret">{AIDE_ECOUTE.silence}</p>}
       </section>
+      <Annonce message={message} />
     </Page>
   )
 }

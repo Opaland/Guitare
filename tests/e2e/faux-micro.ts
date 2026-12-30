@@ -19,6 +19,19 @@ export interface NoteJouee {
   extinction?: number
 }
 
+const enSons = (n: NoteJouee) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null, souffle: n.souffle ?? false, hzFin: frequence(n.glisseVers ?? n.midi), volume: n.volume ?? 1, extinction: n.extinction ?? null })
+type SonJoue = ReturnType<typeof enSons>
+
+/** Ce que le faux micro laisse à la page pour être piloté par le test. */
+interface Pilote {
+  /** Joue ce son sur le micro ouvert, et rend de quoi le faire taire. */
+  fauxJouer?: (son: SonJoue) => () => void
+  /** Fait taire la note lancée par `jouer`. */
+  fauxLacher?: () => void
+  /** Lectures de l'application sans aucun son, d'affilée. */
+  fauxSilences?: number
+}
+
 /**
  * Remplace le micro par un instrument de synthèse (fondamentale + harmoniques,
  * comme une corde) : la page croit entendre ces notes. Le flux est gardé dans
@@ -26,8 +39,19 @@ export interface NoteJouee {
  * avant que le micro ne réponde (une valeur par appel si c'est une liste).
  */
 export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number | number[] = 0): Promise<void> {
-  const partition = notes.map((n) => ({ hz: frequence(n.midi), debut: n.debut ?? 0, duree: n.duree ?? null, souffle: n.souffle ?? false, hzFin: frequence(n.glisseVers ?? n.midi), volume: n.volume ?? 1, extinction: n.extinction ?? null }))
+  const partition = notes.map(enSons)
   await page.addInitScript(({ partitionJouee, attente }) => {
+    // Ce que l'application a vraiment lu, pas l'heure : une machine lente analyse moins souvent.
+    // Une seule fois par page : un parcours peut changer de partition en route, et chaque lecture ne compte qu'une fois.
+    const pilote = window as unknown as Pilote
+    if (pilote.fauxSilences === undefined) {
+      pilote.fauxSilences = 0
+      const lire = AnalyserNode.prototype.getFloatTimeDomainData
+      AnalyserNode.prototype.getFloatTimeDomainData = function (tampon) {
+        lire.call(this, tampon)
+        pilote.fauxSilences = tampon.every((x) => Math.abs(x) < 0.001) ? pilote.fauxSilences! + 1 : 0
+      }
+    }
     const fabriquer = async () => {
       // Un vrai micro met du temps à répondre (le parent lit la demande d'autorisation).
       const w0 = window as unknown as { fauxAppels?: number }
@@ -41,7 +65,7 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
       const sortie = contexte.createMediaStreamDestination()
       // Pour y brancher autre chose que la partition : l'enceinte de l'appareil, par exemple.
       ;(window as unknown as { fauxSortie: AudioNode }).fauxSortie = sortie
-      for (const note of partitionJouee) {
+      const jouerUnSon = (note: SonJoue) => {
         const debut = contexte.currentTime + 0.1 + note.debut
         const enveloppe = contexte.createGain()
         enveloppe.gain.setValueAtTime(0, debut)
@@ -62,7 +86,7 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
           source.connect(enveloppe)
           source.start(debut)
           if (note.duree !== null) source.stop(debut + note.duree + 0.05)
-          continue
+          return () => enveloppe.disconnect()
         }
         ;[1, 0.5, 0.3, 0.15].forEach((poids, k) => {
           const o = contexte.createOscillator()
@@ -74,7 +98,10 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
           o.start(debut)
           if (note.duree !== null) o.stop(debut + note.duree + 0.05)
         })
+        return () => enveloppe.disconnect()
       }
+      partitionJouee.forEach(jouerUnSon)
+      pilote.fauxJouer = jouerUnSon
       ;(window as unknown as { fauxFlux: MediaStream }).fauxFlux = sortie.stream
       return sortie.stream
     }
@@ -89,6 +116,29 @@ export async function fauxMicro(page: Page, notes: NoteJouee[], retard: number |
         throw erreur
       })
   }, { partitionJouee: partition, attente: retard })
+}
+
+/** Lectures muettes avant la note suivante : la lecture stable garde la note pendant six (`Lissage`, patience). */
+const SILENCES = 8
+
+/**
+ * Joue cette note maintenant, et la tient jusqu'à la suivante : c'est le test qui décide, pas l'heure. Une note
+ * posée d'avance (`debut`) passe sans être entendue quand la machine est lente. La note d'avant est lâchée, et
+ * l'application a entendu le silence avant celle-ci : la même note deux fois fait bien deux touches.
+ * Le micro doit être ouvert (`fauxMicro(page, [])`, puis le bouton d'écoute).
+ */
+export async function jouer(page: Page, note: Omit<NoteJouee, 'debut'>): Promise<void> {
+  await page.waitForFunction(() => (window as unknown as Pilote).fauxJouer !== undefined)
+  await page.evaluate(() => {
+    const pilote = window as unknown as Pilote
+    pilote.fauxLacher?.()
+    pilote.fauxSilences = 0
+  })
+  await page.waitForFunction((n) => (window as unknown as Pilote).fauxSilences! >= n, SILENCES)
+  await page.evaluate((son) => {
+    const pilote = window as unknown as Pilote
+    pilote.fauxLacher = pilote.fauxJouer!(son)
+  }, enSons(note))
 }
 
 export async function microRefuse(page: Page): Promise<void> {

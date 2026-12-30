@@ -148,4 +148,38 @@ describe('suivre l’enfant qui joue', () => {
     jouer(s, [60, 0.3, 5])
     expect(s.position).toBe(1)
   })
+
+  // —— Lot 49 : la fausse note se dit au parent qui ne voit pas l'écran (#156) ——
+  /** Combien de fausses notes confirmées pendant ces trames. */
+  const fausses = (s: Suivi, ...trames: [number | null, number, number][]) => {
+    let combien = 0
+    for (const [midi, volume, n] of trames) for (let i = 0; i < n; i++) {
+      s.entendre(midi === null ? null : hz(midi), volume)
+      if (s.fausse) combien++
+    }
+    return combien
+  }
+
+  it('une fausse note tenue se signale une fois, un passage bref jamais', () => {
+    expect(fausses(new Suivi([64, 62]), [65, 0.3, 40])).toBe(1)
+    expect(fausses(new Suivi([64, 62]), [65, 0.3, 3], [67, 0.3, 3], [69, 0.3, 3])).toBe(0)
+    expect(fausses(new Suivi([64, 62]), [65, 0.3, 10], [null, 0, 4], [65, 0.3, 10])).toBe(2)
+  })
+
+  it('ni la bonne note, ni la fin du morceau, ni le silence ne sont de fausses notes', () => {
+    expect(fausses(new Suivi([64]), [null, 0, 10], [64, 0.3, 20], [null, 0, 5], [65, 0.3, 20])).toBe(0)
+  })
+
+  it('la note qu’on vient de réussir peut sonner longtemps, même entendue une octave plus haut : pas une faute', () => {
+    expect(fausses(new Suivi([40, 64], undefined, true), [40, 0.3, 10], [40, 0.2, 20], [52, 0.15, 10], [null, 0, 1], [40, 0.1, 10])).toBe(0)
+  })
+
+  it('mais rejouée à la place de la suivante, elle est fausse : après un silence, ou d’une nouvelle attaque', () => {
+    expect(fausses(new Suivi([67, 64]), [67, 0.3, 10], [null, 0, 4], [67, 0.3, 10])).toBe(1)
+    expect(fausses(new Suivi([67, 64]), [67, 0.3, 5], [67, 0.1, 5], [67, 0.4, 10])).toBe(1)
+  })
+
+  it('clavier appris : un son qui ne ressemble à aucune touche n’est pas une fausse note', () => {
+    expect(fausses(new Suivi([64], 440, false, () => null), [65, 0.3, 20])).toBe(0)
+  })
 })

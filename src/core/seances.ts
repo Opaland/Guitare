@@ -138,9 +138,9 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 7,
     titre: 'La ronde magique',
-    materiel: 'Le clavier. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+    materiel: 'Le clavier ou l’écran. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
     accorder: true,
-    bref: 'clavier ; guitare si vous voulez',
+    bref: 'clavier ou écran, guitare au choix',
     etapes: [
       { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
       { texte: 'Pendant que la ronde tourne, il appuie sur la touche de la couleur et du dessin affichés. Une seule touche : c’est lui le chef.' },
@@ -178,9 +178,9 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 8,
     titre: 'Le concert',
-    materiel: 'Le clavier, la guitare accordée juste avant, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+    materiel: 'Le clavier ou l’écran, la guitare accordée juste avant, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
     accorder: true,
-    bref: 'clavier, guitare',
+    bref: 'clavier ou écran, guitare',
     etapes: [
       { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
       { texte: 'On annonce le morceau, il joue, on applaudit. C’est tout, et c’est beaucoup.' },

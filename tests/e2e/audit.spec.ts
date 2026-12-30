@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { cacher, ecouterLesNotes } from './oreilles'
+import { appuyerSurLesTouches, decalees, SEPT_TOUCHES } from './touches'
 
 /** Audit de l'application entière (27/12/2026) : des défauts nés de la combinaison des lots. */
 
-const gamme = (ecart: number, debut = 0.3) => [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi: midi + ecart, debut: debut + i * 1.4, duree: 0.9 }))
 const refuserEcriture = (page: Page) =>
   page.addInitScript(() => {
     Storage.prototype.setItem = () => {
@@ -49,9 +49,10 @@ test('« Écouter » se tait quand on passe à une autre application', async ({ 
 })
 
 test('contrôle du clavier : une notification en route ne fait perdre ni les touches faites, ni le bilan', async ({ page }) => {
-  await fauxMicro(page, gamme(0).slice(0, 3))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, SEPT_TOUCHES.slice(0, 3))
   await expect(page.getByTestId('consigne')).toContainText('Appuyez sur le Fa', { timeout: 10_000 })
   await cacher(page, true)
   await cacher(page, false)
@@ -61,9 +62,10 @@ test('contrôle du clavier : une notification en route ne fait perdre ni les tou
 })
 
 test('contrôle terminé : le bilan reste à l’écran après un aller-retour, et « Recommencer » repart de zéro', async ({ page }) => {
-  await fauxMicro(page, gamme(0))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page)
   const bilan = page.getByTestId('bilan')
   await expect(bilan).toBeVisible({ timeout: 20_000 })
   const titre = await bilan.getByRole('heading').innerText()
@@ -75,11 +77,12 @@ test('contrôle terminé : le bilan reste à l’écran après un aller-retour, 
 })
 
 test('nouveau contrôle : l’ancien accord sur le clavier est oublié, même si le clavier est encore décalé et la guitare un jouet', async ({ page }) => {
-  await fauxMicro(page, gamme(-0.3))
+  await fauxMicro(page, [])
   await page.goto('./')
   await page.evaluate(() => { localStorage.setItem('doremi.la', '450'); localStorage.setItem('doremi.guitare', 'jouet') })
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, decalees(-0.3))
   await expect(page.getByTestId('bilan')).toContainText('un peu trop bas partout', { timeout: 20_000 })
   expect(await page.evaluate(() => localStorage.getItem('doremi.la'))).toBeNull()
 })
@@ -87,9 +90,10 @@ test('nouveau contrôle : l’ancien accord sur le clavier est oublié, même si
 test('mémoire refusée : la guitare s’accorde quand même sur le clavier, et l’écran dit que ce ne sera pas gardé', async ({ page }) => {
   await vraieGuitare(page)
   await refuserEcriture(page)
-  await fauxMicro(page, gamme(0.3))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, decalees(0.3))
   await page.getByRole('button', { name: 'Accorder la guitare sur ce clavier' }).click({ timeout: 20_000 })
   await expect(page.getByRole('alert')).toContainText('refuse de garder ce réglage')
   await page.getByRole('link', { name: 'C\'est noté : accorder la guitare' }).click()
@@ -99,14 +103,11 @@ test('mémoire refusée : la guitare s’accorde quand même sur le clavier, et 
 test('mémoire refusée : le clavier appris sert jusqu’à la fermeture, et l’écran le dit', async ({ page }) => {
   await refuserEcriture(page)
   // Sept touches un demi-ton trop haut : « Transpose », donc à apprendre.
-  await fauxMicro(page, gamme(1))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, decalees(1))
   const bilan = page.getByTestId('bilan')
-  for (let i = 0; i < 7; i++) {
-    await page.getByRole('button', { name: 'Oui, c\'est bien cette touche' }).click({ timeout: 8000 }).catch(() => {})
-    if (await bilan.isVisible()) break
-  }
   await bilan.getByRole('button', { name: /^Apprendre ce clavier/ }).click()
   await expect(bilan.getByRole('alert')).toContainText('il faudra refaire le contrôle à la prochaine ouverture')
   await page.getByRole('link', { name: 'Voir les morceaux' }).click()
@@ -209,9 +210,10 @@ test('clavier très aigu appris : sa touche Fa fait avancer le morceau', async (
 })
 
 test('contrôle du clavier : changer d’onglet repart de zéro', async ({ page }) => {
-  await fauxMicro(page, gamme(0).slice(0, 2))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, SEPT_TOUCHES.slice(0, 2))
   await expect(page.getByTestId('consigne')).toContainText('Appuyez sur le Mi', { timeout: 10_000 })
   await page.getByRole('link', { name: 'Quelle note je joue ?' }).click()
   await page.getByRole('link', { name: 'Contrôler le clavier' }).click()

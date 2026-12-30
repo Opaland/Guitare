@@ -5,7 +5,7 @@ import { Extinction, malgreLExtinction, Pincements, type Entendu } from '../../s
 
 const c = CORDES[1]!
 const verdict = (cents: number) => jugerCorde(frequence(c.midi + cents / 100), c)
-const geste = (avant: number | null, cents: number) => gesteAvecProgres(verdict(cents), avant)
+const geste = (avant: number | null, cents: number) => gesteAvecProgres(verdict(cents), c, avant)
 
 describe('d’un pincement à l’autre, le progrès se dit en mots (#132)', () => {
   it('de −120 à −100 : « ça monte » ; deux mesures égales : le geste ordinaire', () => {
@@ -23,12 +23,12 @@ describe('d’un pincement à l’autre, le progrès se dit en mots (#132)', () 
   })
 
   it('la phrase ne clignote pas quand la note glisse autour du seuil pendant que la corde sonne', () => {
-    const phrases = [-106, -104, -107, -103].map((cents) => gesteAvecProgres(verdict(cents), -120, -104))
+    const phrases = [-106, -104, -107, -103].map((cents) => gesteAvecProgres(verdict(cents), c, -120, -104))
     expect(new Set(phrases).size).toBe(1)
     expect(phrases[0]).toMatch(/^Ça monte/)
     // « Vous vous éloignez » non plus : c'est le début du pincement qui compte, pas la note qui glisse.
-    for (const cents of [-134, -118]) expect(gesteAvecProgres(verdict(cents), -120, -136)).toMatch(/vous vous éloignez/)
-    expect(gesteAvecProgres(verdict(-124), -120, -104)).toMatch(/vous approchez/)
+    for (const cents of [-134, -118]) expect(gesteAvecProgres(verdict(cents), c, -120, -136)).toMatch(/vous vous éloignez/)
+    expect(gesteAvecProgres(verdict(-124), c, -120, -104)).toMatch(/vous approchez/)
   })
 
   it('trop haut et qui descend, on approche ; on s’éloigne, on le dit aussi', () => {
@@ -41,9 +41,52 @@ describe('d’un pincement à l’autre, le progrès se dit en mots (#132)', () 
   it('la corde 2 puis la 1 : un saut plus grand qu’un quart de tour n’est pas un progrès', () => {
     const fine = CORDES[5]!
     const v = jugerCorde(frequence(fine.midi - 3), fine)
-    expect(gesteAvecProgres(v, -620)).toBe(v.geste)
-    expect(geste(-240, -80)).toBe(verdict(-80).geste)
+    expect(gesteAvecProgres(v, fine, -620)).not.toMatch(/Ça monte/)
+    expect(geste(-240, -80)).not.toMatch(/Ça monte/)
     expect(geste(-240, -100)).toMatch(/^Ça monte/)
+  })
+
+  it('sous la note, après un grand saut : l’écran le dit, fait repincer, et ne fait jamais tendre sur cette seule mesure (lot 52, règle 4)', () => {
+    const cas: [number, number][] = [[-1000, -700], [-600, -1000], [-600, -200], [-240, -80], [-170, -15], [110, -60], [400, -100]]
+    for (const [avant, cents] of cas) {
+      const g = geste(avant, cents)
+      expect(g, `${avant} puis ${cents}`).toMatch(/^La note a beaucoup changé.*Ne tournez rien.*repincez la corde 5, la 2e en partant de la grosse\.$/)
+      expect(g, `${avant} puis ${cents}`).not.toMatch(/tende|continuez|approchez/i)
+    }
+    // Le pincement suivant repart de là : la consigne ordinaire revient, avec sa condition d'arrêt.
+    expect(geste(-200, -203)).toBe(verdict(-203).geste)
+  })
+
+  it('le repincement qui confirme dit dans quel sens la note est allée, sous condition, et rien de plus encourageant (Cédric)', () => {
+    /** La corde 5 pincée trois fois ou plus : la phrase du dernier pincement. */
+    const apres = (...ecarts: number[]) => {
+      const p = new Pincements()
+      let t = 0
+      for (const cents of ecarts) {
+        for (let i = 0; i < 10; i++, t += 45) p.entendre(p.lire(verdict(cents)), 0.1, t)
+        for (let i = 0; i < 10; i++, t += 45) p.entendre(null, 0, t)
+      }
+      return gesteAvecProgres(verdict(ecarts.at(-1)!), c, p.avant, p.actuel!, p.avantDAvant)
+    }
+    // Rien ne dit que c'était la même corde les deux fois : la phrase le dit, et la consigne ordinaire suit telle quelle.
+    expect(apres(-320, -140, -140)).toBe(`Si vous pincez la corde 5 depuis le début, elle a monté. ${verdict(-140).geste}`)
+    expect(apres(-320, -140, -130)).toBe(`Si vous pincez la corde 5 depuis le début, elle a monté. ${verdict(-130).geste}`)
+    expect(apres(-140, -320, -320)).toBe(`Si vous pincez la corde 5 depuis le début, elle a baissé. ${verdict(-320).geste}`)
+    // Une seule fois : ensuite, rien n'a plus bougé.
+    expect(apres(-320, -140, -140, -140)).toBe(verdict(-140).geste)
+    // Pas confirmée : un autre saut fait encore repincer ; un petit écart se compare à la dernière mesure.
+    expect(apres(-600, -400, -200)).toMatch(/^La note a beaucoup changé/)
+    expect(apres(-320, -140, -100)).toMatch(/^Ça monte, vous approchez/)
+    // Sans saut, rien de neuf ; « Stop ! », « Juste ! » et « trop aigu » ne changent jamais.
+    expect(apres(-200, -140, -140)).toBe(verdict(-140).geste)
+    for (const fin of [0, 60, 200]) expect(apres(-320, fin, fin)).toBe(verdict(fin).geste)
+  })
+
+  it('après un grand saut, ce qui protège déjà la corde ne change pas : « Stop ! », juste, trop aigu, une autre corde reconnue', () => {
+    for (const [avant, cents] of [[-200, 300], [-300, 0], [-200, 60], [300, 60]] as const) expect(geste(avant, cents)).toBe(verdict(cents).geste)
+    const autre = jugerCorde(frequence(CORDES[0]!.midi), CORDES[2]!)
+    expect(autre.entendue?.numero).toBe(6)
+    expect(gesteAvecProgres(autre, CORDES[2]!, -300)).toBe(autre.geste)
   })
 
   it('très bas, le progrès se dit aussi, et la condition reste : de −1040 à −960, personne n’est invité à arrêter', () => {
@@ -63,15 +106,14 @@ describe('d’un pincement à l’autre, le progrès se dit en mots (#132)', () 
         for (let i = 0; i < 10; i++, t += 45) p.entendre(p.lire(v), 0.1, t)
         const cas = `corde ${corde.numero} ${cents}`
         expect(v.geste, cas).toMatch(/[Tt]endez/)
-        if (cents > -1200) expect(gesteAvecProgres(v, p.avant, p.actuel!), cas).toMatch(/^Ça monte/)
+        if (cents > -1200) expect(gesteAvecProgres(v, corde, p.avant, p.actuel!, p.avantDAvant), cas).toMatch(/^Ça monte/)
         for (let i = 0; i < 10; i++, t += 45) p.entendre(null, 0, t)
       }
     }
   })
 
-  it('note dépassée, autre corde, « Stop ! » et « Juste ! » : le geste ne change pas', () => {
+  it('note dépassée, « Stop ! » et « Juste ! » : le geste ne change pas', () => {
     expect(geste(-60, 50)).toBe(verdict(50).geste)
-    expect(geste(-900, -150)).toBe(verdict(-150).geste)
     for (const [avant, cents] of [[100, 130], [200, 150], [-40, 0]] as const) expect(geste(avant, cents)).toBe(verdict(cents).geste)
   })
 

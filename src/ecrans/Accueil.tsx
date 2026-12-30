@@ -7,6 +7,7 @@ import { RienGarde } from '../composants/RienGarde'
 import { Version } from '../composants/Version'
 import type { Programme } from '../core/seances'
 import { insecable } from '../core/typographie'
+import { APPLI, useTitreDePage } from '../focus'
 import { lien } from '../route'
 
 export interface Tuile {
@@ -74,6 +75,7 @@ export function annonce(p: Programme): { titre: string; detail: string } {
 
 export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Programme }) {
   const a = annonce(programme)
+  useTitreDePage(APPLI)
   // De retour à l'accueil, la séance commencée est quittée : la suite se joue librement (relecture du lot 20).
   useEffect(() => {
     if (venuDUneSeance()) finDeSeance()
@@ -88,7 +90,7 @@ export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Pro
             </span>
           ))}
         </div>
-        <h1>Do Ré Mi Couleurs</h1>
+        <h1>{APPLI}</h1>
         <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
 

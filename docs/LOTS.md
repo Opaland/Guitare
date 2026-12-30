@@ -59,6 +59,12 @@ suivant ; le reste est noté ici.
 | 46 | Le piano et le clavier appris : le doute du contrôle à l’écran et des ronds en mots (#136), une aide quand un clavier appris n’avance plus (#137), apprendre un piano un peu décalé partout (#138) ; revue : `docs/revues/lot-46.md` | livré |
 | 47 | Les accords et les petits écrans : la corde à pincer et la dernière mesure restent à l’écran pendant l’essai (#135), un clavier appris décalé est annoncé (#139), des touches de 48 px téléphone couché (#140), la bonne touche se fête (#141), onglets entiers à 200 % (#154) ; revue : `docs/revues/lot-47.md` | livré |
 | 48 | Promesses et repères : en gris, Do et Sol n’ont plus la même hauteur sur une ligne (#147), une écriture refusée se dit (#153), six promesses tenues par un test qui rougit (#155) ; revue : `docs/revues/lot-48.md` | livré |
+| 49 | Au lecteur d’écran, la note à jouer se dit (#156) et les jeux d’oreille ne soufflent plus la réponse (#157) ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 50 | Un titre de page par écran, le focus au titre puis au résultat (#158) ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 51 | CI en parts (cinq Chromium, quatre WebKit), faux micro piloté par le test, promesses anciennes tenues par un test ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 52 | Accordeur : la question du jouet après trois doutes, prudence après un grand saut, « Si vous êtes perdu » replié ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 53 | Accords, essai et contrôle en gros texte ou couché ; grande étoile de la ronde, qui s’arrête après cinq minutes sans geste ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 54 | Étoile refusée dite sur « Bravo ! », fichier effacé réparé, navigateur qui ne garde rien, synthé qui abandonne un contexte figé ; revue : `docs/revues/lot-49-a-54.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -90,10 +96,6 @@ L'ordre joué : 7, 8, 11, 12, puis 9, 10, 13, 14 selon le temps.
 
 Dettes notées au fil des lots :
 
-- Lot 11, vérification des tests : aucun test ne regarde que la partition
-  elle-même prend les couleurs choisies (les touches et les phrases, oui), ni
-  que la fiche de mesures ne part pas sur le réseau ; `PART_DU_CHEMIN` et
-  `PAS_MAX` ne sont pas tenus à leur valeur exacte.
 - Lot 7 : une corde montée jusqu'à la note de sa voisine peut encore être
   cochée sous le nom de celle-ci ; depuis le lot 19, il faut la repincer, et
   l'écran fait vérifier l'autre aussitôt.
@@ -124,8 +126,7 @@ Dettes notées au fil des lots :
   recontrôle est reconnu de travers (seule la ligne « j'entends la touche… »
   le montre) ; « Tout remettre à zéro » garde couleurs et clavier appris (ce
   sont des réglages de l'instrument, pas des progrès) ; les accords de
-  genre (« une gommette gris ») ne sont pas faits ; les couleurs choisies sur
-  l'écran des accords et le manche n'ont pas de parcours.
+  genre (« une gommette gris ») ne sont pas faits.
 - Lot 12 : les jeux d'oreille tirent au hasard dans l'écran (`Math.random`) ;
   les parcours lisent la réponse dans la ligne « Pour le parent ». Les notes
   graves de l'ours (à partir de 110 Hz) ne sont pas essayées sur la petite
@@ -156,43 +157,38 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
-- Lot 48, CI : la porte dure 34 minutes et WebKit 27 ; les limites passent à 60 et 45. Partager les parcours entre plusieurs machines la raccourcirait.
-- Lot 48 : « contrôle : la même note sept fois » (`piano.spec.ts`) a dépassé son délai une fois sur WebKit, puis est passé : le faux micro joue à heures fixes, une machine lente le manque.
-- Lot 48 : L'écran « Bravo ! » ne dit pas que l'étoile est refusée : l'alerte vient au retour à la liste (revue du lot 48).
+- Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.
+- Lot 50 : « Ouvrir la séance N » fait défiler la page sans rien dire au lecteur d'écran ; les trois jeux d'oreille ont le même titre à l'écran ; les étoiles d'un morceau ne sont pas dites avec « Bravo ! » (Inès).
+- Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.
+- Lot 52, accordeur : trois pincements douteux et 400 ms sont choisis, pas mesurés ; une vraie guitare dans un fort ronflement peut voir la question du jouet (#43).
+- Lot 52, accordeur : à 200 %, et dès 150 % à 320 × 568, la ligne du micro est au-dessus de l'écran et la fin du geste (« arrêtez ») demande de faire défiler (Mamie Odile, Gaspard).
+- Lot 52, accordeur : téléphone couché, avant le premier pincement, « Pincez la corde N » est sous l'écran.
+- Lot 53, accords sur tablette couchée (600 à 800 px de haut) : la consigne passe sous l'écran, dès 100 % à 600 px ; deux colonnes sont à concevoir (Mamie Odile).
+- Lot 53, accords : guitare à 130 % sur 360 × 640, il manque environ 20 px de la consigne ; téléphone couché, elle commence encore bas.
+- Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
+- Lot 53, contrôle à 568 × 320 : les signes des touches ne font que 7 à 9 px (Noé).
+- Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
+- Lot 54 : si le code de l'application est effacé du téléphone et qu'il n'y a pas de réseau, l'écran est blanc : la réparation part de la page, qui ne démarre pas (Mamie Odile).
+- Lot 54 : l'installation ne vérifie pas les empreintes, seulement la réparation ; deux versions lues pendant une publication pourraient se mêler (relecture adverse, déduit).
+- Lot 54 : un seul son manquant hors ligne et toutes les notes passent en note simple (existait au lot 42) ; deux onglets : si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
+- Lot 54 : le refus de garder l'application n'est vérifié que sur Chromium, et le son figé jamais sur un vrai iPhone (#43).
 - Lot 48 : Le repère de hauteur vaut par ligne : il repart de zéro à chaque ligne (revue du lot 48, Noé).
 - Lot 48 : Entre deux notes voisines, le rond ne monte que de 2 px : en gris, l'écart se voit peu (revue du lot 48).
 - Lot 48 : À la guitare, « haut » veut dire aigu alors que la corde aiguë est en bas du manche dessiné (revue du lot 48).
-- Lot 48 : Deux onglets : si l'appareil ne contenait encore aucune étoile, que l'autre onglet en gagne puis remet tout à zéro, l'étoile refusée ici peut revenir ; rien ne distingue cet appareil de celui d'avant (lot 48).
-- Lot 47 : Accords, téléphone couché, texte à 150 ou 200 % : les noms des accords s'empilent lettre par lettre (Mamie Odile, existait avant).
-- Lot 47 : Essai en famille, texte agrandi : il faut encore faire défiler pour tout voir (Mamie Odile).
-- Lot 47 : L'étoile de la ronde est petite (28 px), loin du doigt et sans son (Petit Loup).
 - Lot 47 : Pas de fête à la guitare pendant la ronde : le diagramme ne se touche pas.
-- Lot 46 : Contrôle couché à 640 × 360 : quand le doute s'affiche, la touche demandée est coupée en haut.
-- Lot 46 : L'aide du clavier non appris (« Contrôlez le clavier ») fait encore glisser la page sans revenir : à 640 × 360, la note à jouer sort en partie par le haut.
 - Lot 46 : Sous les ronds du contrôle, un nom de note (« Sol♯ ») ne grossit pas au-delà de la largeur de sa colonne : environ 16 px à 360 px de large.
 - Lot 46 : La dérive de 6 centièmes, qui fixe le seuil d'apprentissage, vient d'un seul exemple.
 - Lot 45 : La règle d'effort des morceaux (#145) est un calcul, pas l'avis d'un
   professeur de musique.
-- Lot 45 : Séances 7 et 8 avec une vraie guitare : « Il vous faut » dit « Le clavier »,
-  sans « ou l'écran ».
-- Lot 45 : « Pourquoi magiques ? » dit encore que ces accords accompagnent des centaines
-  de chansons, sans preuve dans l'application.
 - Lot 45 : L'écho : une tape pendant le modèle ne produit rien ; à observer avec un
   enfant.
 - Lot 45 : L'air connu de la séance du jour peut se répéter une fois au passage à la
   nouvelle version, l'ordre des morceaux ayant changé.
-- Lot 44 : la ronde garde l'écran allumé jusqu'à « Stop », sans limite de temps.
-- Lot 44 : si le téléphone efface un fichier de l'application, elle se dit « pas encore prête », mais ne se répare qu'à la version suivante.
 - Lot 44 : les libellés de Chrome sur Android, ouverts depuis l'icône de la barre d'adresse, sont à confirmer sur la tablette.
-- Lot 44 : un navigateur qui a les service workers mais les refuse (cookies bloqués) affiche encore « gardez-la ouverte un moment » ; ce refus ressemble à celui d'une page de connexion au wifi.
 - Lot 44 : la mise en veille et la piste muette n'ont jamais été vues sur un vrai téléphone (#43).
 - Lot 43, accordeur : le doute, l'extinction et le saut de 150 centièmes ne sont réglés que sur des sons de synthèse ; jamais essayés sur une vraie guitare, ni ce que change un quart de tour (#43).
 - Lot 43, accordeur : une deuxième corde pincée très doucement (0,15 à 0,3 fois le volume de la première au départ) peut rester cachée par le verdict établi : 13 cas sur 120 en synthèse.
 - Lot 43, accordeur : un fort ronflement (0,006) fait encore dire « Deux sons ? » à la place d'un bon verdict, 6 cordes sur 40 en synthèse.
-- Lot 43, accordeur : après plus d'un quart de tour d'un coup (plus de 150 centièmes), l'écran ne dit pas « ça monte » et la consigne est d'arrêter ; le pincement suivant repart de là.
-- Lot 43, accordeur : un jouet qui donnerait toujours « Deux sons ? » ne ferait jamais apparaître « Est-ce une guitare-jouet ? » dans le verdict ; la carte du bas reste (Tonton Marc).
-- Lot 43, accordeur : la ligne qui dit ce que le micro entend n'est pas essayée en gros texte (Mamie Odile).
-- Revue du lot 40 : trois liens du piano (bilan, touche fausse) disent d'où l'on vient sans qu'un test le tienne.
 - Lot 41 : « Ce choix n’a pas pu être gardé » reste dans la carte des repères ; il se cache si on la replie à la main.
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
 - De #109, écarté : Do et Sol gardent le même rond, ce sont les dessins du piano de la famille ; le coin des parents le dit.
@@ -200,7 +196,6 @@ Dettes notées au fil des lots :
 - Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
-- Lot 42, les accords : à la guitare, la consigne reste en partie sous l’écran à 360 × 640 ; au clavier aussi en texte agrandi à 130 %, et sur un écran de moins de 600 px de haut. Un seul son manquant hors ligne : toutes les notes passent en note simple.
 
 - Restes du lot 9b : corrigés au lot 16, sauf « Écouter » au micro sur un téléphone couché, sous l'écran (la note entendue passe avant).
 - Revue du lot 20 : ce qui reste à replier ou à raccourcir est listé dans `docs/revues/lot-20.md`.

@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
-import { creerVeille, ECART_MAXIMAL_REPRISE, ECART_MINIMAL, ECART_REPRISE, installer } from '../../src/miseAJour'
+import { creerVeille, ECART_MAXIMAL_REPRISE, ECART_MINIMAL, ECART_REPRISE, installer, type SansReseau } from '../../src/miseAJour'
 
 /** Un faux conteneur de service workers : on déclenche la prise de main à la demande. */
 function faux(controleur: object | null) {
   const ecouteurs: (() => void)[] = []
+  const oreilles: ((e: { data: unknown }) => void)[] = []
   const update = vi.fn(() => Promise.resolve())
   return {
     conteneur: {
       controller: controleur,
-      addEventListener: (_: 'controllerchange', f: () => void) => void ecouteurs.push(f),
+      addEventListener: (nom: 'controllerchange' | 'message', f: (e: { data: unknown }) => void) => void (nom === 'message' ? oreilles.push(f) : ecouteurs.push(f as () => void)),
       register: vi.fn(() => Promise.resolve({ update })),
     },
     prendreLaMain: () => ecouteurs.forEach((f) => f()),
+    /** Le travailleur parle à la page. */
+    dire: (data: string) => oreilles.forEach((f) => f({ data })),
     update,
   }
 }
@@ -282,7 +285,7 @@ describe('la veille des nouveautés', () => {
       const f = faux(null)
       let installee: (i: { active: ReturnType<typeof travailleur> }) => void = () => {}
       const veille = creerVeille({ ...f.conteneur, ready: new Promise((ok) => (installee = ok)) })
-      const dit: boolean[] = []
+      const dit: SansReseau[] = []
       const quitter = veille.suivreSansReseau((p) => dit.push(p))
       expect(dit).toEqual([false])
       installee({ active: travailleur(true) })
@@ -292,7 +295,7 @@ describe('la veille des nouveautés', () => {
 
     it('un travailleur en place ne suffit pas : des fichiers manquent, on ne la dit pas prête', async () => {
       const veille = creerVeille({ ...faux({}).conteneur, ready: Promise.resolve({ active: travailleur(false) }) })
-      const dit: boolean[] = []
+      const dit: SansReseau[] = []
       veille.suivreSansReseau((p) => dit.push(p))
       await vi.waitFor(() => expect(dit).toEqual([false]))
     })
@@ -303,7 +306,7 @@ describe('la veille des nouveautés', () => {
         const f = faux({})
         const inscription = { active: travailleur() }
         const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve(inscription) })
-        const dit: boolean[] = []
+        const dit: SansReseau[] = []
         veille.suivreSansReseau((p) => dit.push(p))
         await vi.advanceTimersByTimeAsync(3_000)
         expect(dit).toEqual([false])
@@ -322,7 +325,7 @@ describe('la veille des nouveautés', () => {
         const f = faux({})
         const inscription = { active: travailleur() }
         const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve(inscription) })
-        const dit: boolean[] = []
+        const dit: SansReseau[] = []
         veille.suivreSansReseau((p) => dit.push(p))
         await vi.advanceTimersByTimeAsync(1_000)
         inscription.active = travailleur(true)
@@ -338,7 +341,7 @@ describe('la veille des nouveautés', () => {
     })
 
     it('sans service worker (navigation privée), jamais prête, et rien à attendre', async () => {
-      const dit: boolean[] = []
+      const dit: SansReseau[] = []
       const veille = creerVeille(undefined)
       veille.suivreSansReseau((p) => dit.push(p))
       expect(dit).toEqual([false])
@@ -351,6 +354,109 @@ describe('la veille des nouveautés', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+  })
+
+  describe('un fichier effacé par le téléphone (lot 54)', () => {
+    const installee = async (heure: () => number) => {
+      const f = faux({})
+      const postMessage = vi.fn()
+      const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) }, heure)
+      await veille.inscrire('./sw.js')
+      await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1))
+      return { ...f, veille, postMessage }
+    }
+
+    it('reste à réparer faute de réseau : dès son retour on redemande, sans attendre dix minutes, même sans nouvelle version joignable', async () => {
+      let heure = 0
+      const f = await installee(() => heure)
+      f.dire('a-reparer')
+      f.update.mockImplementation(() => Promise.reject(new Error('serveur en panne')))
+      heure = ECART_REPRISE
+      await f.veille.chercher()
+      await vi.waitFor(() => expect(f.postMessage.mock.calls).toEqual([['sons'], ['sons']]))
+      // Ce passage n'a rien signalé : retour au rythme normal.
+      heure += ECART_REPRISE
+      await f.veille.chercher()
+      await new Promise((r) => setTimeout(r, 5))
+      expect(f.postMessage).toHaveBeenCalledTimes(2)
+    })
+
+    it('le réseau revient trop tôt et va et vient : un seul rendez-vous, jamais perdu, puis plus rien', async () => {
+      vi.useFakeTimers()
+      try {
+        const f = faux({})
+        const postMessage = vi.fn()
+        const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active: { postMessage } }) })
+        await veille.inscrire('./sw.js')
+        await vi.advanceTimersByTimeAsync(0)
+        f.dire('a-reparer')
+        for (let i = 0; i < 10; i++) await veille.chercher()
+        expect(postMessage).toHaveBeenCalledTimes(1)
+        expect(vi.getTimerCount()).toBe(1)
+        await vi.advanceTimersByTimeAsync(ECART_REPRISE)
+        expect(postMessage).toHaveBeenCalledTimes(2)
+        // Toujours pas de réseau : sans signe de son retour, on ne s'acharne pas.
+        f.dire('a-reparer')
+        await vi.advanceTimersByTimeAsync(60 * 60_000)
+        expect(postMessage).toHaveBeenCalledTimes(2)
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('réparée : « prête sans réseau » est redemandé aussitôt', async () => {
+      const f = faux({})
+      let entiere = false
+      const active = { postMessage: (m: string, ports?: Transferable[]) => void (m === 'prete' && (ports![0] as MessagePort).postMessage(entiere)) }
+      const veille = creerVeille({ ...f.conteneur, ready: Promise.resolve({ active }) })
+      const dit: unknown[] = []
+      veille.suivreSansReseau((p) => dit.push(p))
+      await vi.waitFor(() => expect(dit).toEqual([false]))
+      entiere = true
+      f.dire('reparee')
+      await vi.waitFor(() => expect(dit).toEqual([false, true]))
+    })
+  })
+
+  describe('un navigateur qui refuse de garder l’application (lot 54)', () => {
+    const jamais = new Promise<never>(() => undefined)
+    const refuse = () => {
+      const f = faux(null)
+      f.conteneur.register.mockImplementation(() => Promise.reject(new DOMException('non', 'SecurityError')))
+      return { ...f.conteneur, ready: jamais }
+    }
+
+    it('cookies bloqués : même la réserve de fichiers est refusée, on le dit, à qui écoute déjà et à qui arrive après', async () => {
+      const veille = creerVeille(refuse(), Date.now, () => Promise.reject(new DOMException('non', 'SecurityError')))
+      const dit: unknown[] = []
+      veille.suivreSansReseau((p) => dit.push(p))
+      await veille.inscrire('./sw.js').catch(() => undefined)
+      await vi.waitFor(() => expect(dit).toEqual([false, 'refuse']))
+      const apres: unknown[] = []
+      veille.suivreSansReseau((p) => apres.push(p))
+      expect(apres).toEqual(['refuse'])
+    })
+
+    it('cookies autorisés ensuite, et l’inscription passe : plus rien ne parle de refus', async () => {
+      const f = refuse()
+      const veille = creerVeille(f, Date.now, () => Promise.reject(new DOMException('non', 'SecurityError')))
+      await veille.inscrire('./sw.js').catch(() => undefined)
+      f.register.mockImplementation(() => Promise.resolve({ update: vi.fn(() => Promise.resolve()) }))
+      await veille.inscrire('./sw.js')
+      const dit: SansReseau[] = []
+      veille.suivreSansReseau((p) => dit.push(p))
+      expect(dit).toEqual([false])
+    })
+
+    it('page de connexion au wifi : la même erreur, mais la réserve s’ouvre ; ce n’est pas un refus', async () => {
+      const veille = creerVeille(refuse(), Date.now, () => Promise.resolve([]))
+      const dit: unknown[] = []
+      veille.suivreSansReseau((p) => dit.push(p))
+      await veille.inscrire('./sw.js').catch(() => undefined)
+      await new Promise((r) => setTimeout(r, 5))
+      expect(dit).toEqual([false])
     })
   })
 

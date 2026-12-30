@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.38.0] — 2026-12-30 — L’application se fait entendre
+
+- Lecteur d’écran : la note à jouer se dit, et chaque écran annonce son titre.
+- La ronde : une grande étoile, et un arrêt après cinq minutes sans un geste.
+- Hors ligne : un fichier effacé par le téléphone se répare au retour du réseau.
+
 ## [0.37.0] — 2026-12-29 — Ce qui n’est pas gardé se dit
 
 - Mémoire pleine : l’écran ne dit plus « C’est noté » quand la séance n’est pas gardée.

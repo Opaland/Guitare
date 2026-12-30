@@ -39,8 +39,12 @@ Tout tourne dans le navigateur : pas de serveur, pas de compte, pas de clé.
 npm run dev       # développement
 npm test          # tests unitaires (vitest)
 npm run e2e       # parcours Playwright sur la build (faux micro)
-npm run porte     # tout ce que fait la CI, dans l'ordre
+npm run porte     # tout ce que la porte de la CI exige, dans l'ordre
 ```
+
+La CI joue les mêmes parcours en parts, sur plusieurs machines, et une seconde
+fois sous WebKit ; `porte` et `webkit` disent si toutes les parts ont réussi
+(`tests/unit/ci.test.ts`).
 
 Sur un poste sans accès au CDN de Playwright :
 `CHROME=/usr/bin/google-chrome npm run e2e`.

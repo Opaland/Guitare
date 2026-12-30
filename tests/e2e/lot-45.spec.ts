@@ -77,7 +77,7 @@ test('l’écho : pendant le modèle, les touches sont muettes et en attente ; e
   await page.getByRole('button', { name: 'Réécouter' }).click()
   await cacher(page, true)
   await cacher(page, false)
-  expect(await aspect(page)).toEqual(libre)
+  await expect.poll(() => aspect(page)).toEqual(libre)
   const combien = (await notes()).length
   await re.click()
   expect(await notes()).toHaveLength(combien + 1)
@@ -86,7 +86,7 @@ test('l’écho : pendant le modèle, les touches sont muettes et en attente ; e
   await page.getByRole('button', { name: 'Commencer : écouter' }).click()
   await page.getByRole('link', { name: /L'ours/ }).click()
   await page.getByRole('link', { name: /L'écho/ }).click()
-  expect(await aspect(page)).toEqual(libre)
+  await expect.poll(() => aspect(page)).toEqual(libre)
 })
 
 test('l’écho : après une suite raccourcie et réussie, la suivante n’est pas plus longue (#142)', async ({ page }) => {

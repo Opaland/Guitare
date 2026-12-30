@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
+import { useTitreDePage } from '../focus'
 import { lien, useOrigine } from '../route'
 import { Barre, type Ici } from './Barre'
 
 interface Props {
   titre: string
+  /** Ce qui distingue cet écran d'un autre de même titre, dans le titre de la page. */
+  precision?: string
   /** Faux sur la page de la séance elle-même : pas de lien vers la page où l'on est. */
   retourSeance?: boolean
   /** Où mène « Retour », sauf si le lien suivi a dit d'où l'on vient. */
@@ -93,8 +96,9 @@ export function venuDeLaDerniereActivite(numero: number, aujourdhui: string): bo
 }
 export const venuDuConcert = (): boolean => venuDe('concert')
 
-export function Page({ titre, retour = '', retourSeance = true, barre, children }: Props) {
+export function Page({ titre, precision, retour = '', retourSeance = true, barre, children }: Props) {
   const origine = useOrigine()
+  useTitreDePage(titre, precision)
   return (
     <main className="page">
       <header className="entete">

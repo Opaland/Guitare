@@ -1,6 +1,7 @@
 import { deplier, expect, test, vraieGuitare } from './banc'
 import { etatDuFauxMicro, fauxMicro } from './faux-micro'
 import { choisirLesGommettes } from './gommettes'
+import { appuyerSurLesTouches, decalees } from './touches'
 
 test.beforeEach(({ page }) => vraieGuitare(page))
 
@@ -25,7 +26,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   const proposition = page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })
   await expect(proposition).toBeInViewport({ ratio: 1 })
   await proposition.click()
-  await expect(issue.getByRole('button')).toBeInViewport({ ratio: 1 })
+  for (const nom of ['C\'est une guitare-jouet : ne plus l\'accorder', 'Non, continuer']) await expect(issue.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
   await expect(issue).toContainText('Ne forcez pas, une corde peut casser')
 
   await issue.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
@@ -92,12 +93,12 @@ test('vérifier le piano : le chemin vers « mon piano a déjà ses couleurs » 
 
 test('guitare-jouet : un clavier un peu haut ne demande pas d’accorder la guitare dessus', async ({ page }) => {
   test.setTimeout(60_000)
-  const gamme = [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi: midi + 0.3, debut: 0.3 + i * 1.6, duree: 1 }))
-  await fauxMicro(page, gamme)
+  await fauxMicro(page, [])
   await page.goto('./')
   await page.evaluate(() => localStorage.setItem('doremi.guitare', 'jouet'))
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  await appuyerSurLesTouches(page, decalees(0.3))
   const bilan = page.getByTestId('bilan')
   await expect(bilan).toContainText('un peu trop haut partout', { timeout: 20_000 })
   await expect(bilan).toContainText('Seul, le clavier sonne bien.')

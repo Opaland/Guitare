@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { estPanne, MESSAGES_MICRO, type Ecoute, type Panne } from '../audio/micro'
+import { useSuite } from '../focus'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
 import { AIDE_ECOUTE, estAppareilApple, navigateurPourLeMicro } from '../core/aide'
@@ -23,6 +24,7 @@ export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }
   // On montre l'alerte une fois, quand elle arrive ; ensuite la page ne bouge plus toute seule :
   // l'enfant continue à l'écran, la note sous les yeux. Plus haute que l'écran, elle se lit par son début.
   const alerte = useRef<HTMLElement>(null)
+  const suite = useSuite()
   useEffect(() => {
     const a = alerte.current
     a?.scrollIntoView({ block: a.offsetHeight > window.innerHeight ? 'start' : 'nearest' })
@@ -30,7 +32,7 @@ export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }
   const geste = gestes?.[estInstallee() ? 'installee' : navigateurPourLeMicro(navigator.userAgent, navigator.maxTouchPoints)]
   return (
     <section className="carte alerte" role="alert" ref={alerte}>
-      <h2>{titre}</h2>
+      <h2 ref={suite}>{titre}</h2>
       <p>{insecable(aide)}</p>
       {geste && (
         <ol>
@@ -51,6 +53,8 @@ export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }
 
 /** Porte d'entrée du micro : demande, refus expliqué en français, puis l'écran d'écoute. */
 export function Micro({ ecoute, inviter, avant, children }: Props) {
+  const suite = useSuite()
+  const demande = ecoute.etat === 'demande'
   if (ecoute.etat === 'ecoute') return <>{children}</>
   if (estPanne(ecoute.etat)) {
     return <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />
@@ -59,12 +63,13 @@ export function Micro({ ecoute, inviter, avant, children }: Props) {
     <>
       {avant}
       <div className="boutons centre">
-        <button className="bouton grand" disabled={ecoute.etat === 'demande'} onClick={() => void ecoute.demarrer()}>
+        {/* Pas `disabled` : le bouton touché perdrait le focus (#158). Après « Réessayer », il vient ici. */}
+        <button ref={demande ? suite : undefined} className="bouton grand" aria-disabled={demande || undefined} onClick={() => { if (!demande) void ecoute.demarrer() }}>
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
             <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
             <path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          {ecoute.etat === 'demande' ? 'Autorisez le micro…' : inviter}
+          {demande ? 'Autorisez le micro…' : inviter}
         </button>
       </div>
       <p className="discret centre-texte">Le son est écouté sur cet appareil, jamais enregistré ni envoyé.</p>

@@ -17,6 +17,8 @@ export type Entendu = number | 'doute' | null
 export class Pincements {
   /** L'écart (centièmes) du pincement d'avant, ou null s'il n'y en a pas eu. */
   avant: number | null = null
+  /** … et celui d'encore avant : après un grand saut, le repincement qui confirme s'y compare (lot 52). */
+  avantDAvant: number | null = null
   /** L'écart au début du pincement en cours, ou du dernier. */
   actuel: number | null = null
   private silenceDepuis: number | null = null
@@ -47,6 +49,7 @@ export class Pincements {
     if (volume > Math.max(this.volumeBas * 1.8, 0.02)) this.attaqueDepuis ??= maintenant
     if (this.attaqueDepuis !== null && maintenant - this.attaqueDepuis >= REPRISE) this.nouveau = true
     if (entendu === 'doute' || !this.nouveau) return
+    this.avantDAvant = this.avant
     this.avant = this.actuel
     this.actuel = entendu
     this.nouveau = false
@@ -56,7 +59,7 @@ export class Pincements {
 }
 
 /** Autant de temps sans doute (ms) pour qu'un verdict soit établi : plus que l'attaque et la lecture stable. */
-const ETABLI = 400
+export const ETABLI = 400
 /** Une corde qui s'éteint ne remonte pas : au-delà, quelque chose d'autre s'est mis à sonner. */
 const REMONTE = 1.2
 /** … et de plus que ce qui passe pour du silence : la fin d'une corde bat avec un ronflement, sans que rien ne s'ajoute. */
