@@ -159,14 +159,14 @@ for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) for (const p
   })
 }
 
-for (const [essai, remede] of ['', '', '', '', '', '* { overflow-anchor: none !important }', '* { overflow-anchor: none !important }', '* { overflow-anchor: none !important }', '* { overflow-anchor: none !important }', '* { overflow-anchor: none !important }', '.pluie { animation: none !important }', '.pluie { animation: none !important }', '.pluie { animation: none !important }', '.pluie { animation: none !important }', '.pluie { animation: none !important }'].entries()) for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touche']] as const) {
-  test(`(${essai} ${remede}) « Bravo ! » en 360 × 640 à ${taille} %, joué au ${ou} : l’alerte ne déplace pas la fête, et se voit au retour à la liste`, async ({ page }) => {
+for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touche']] as const) {
+  test(`« Bravo ! » en 360 × 640 à ${taille} %, joué au ${ou} : l’alerte ne déplace pas la fête, et se voit au retour à la liste`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     const fete = async (refusee: boolean) => {
       // Page neuve : rechargée, elle retrouverait un moment plus tard le défilement de la fête d'avant.
       await page.goto('about:blank')
       await page.goto('./#/morceaux/coucou')
-      await page.addStyleTag({ content: `html { font-size: ${taille}% !important } ${remede}` })
+      await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
       if (refusee) await remplir(page)
       const touche = page.locator('.touche.en-avant')
       let doigt = { x: 0, y: 0 }
@@ -178,7 +178,7 @@ for (const [essai, remede] of ['', '', '', '', '', '* { overflow-anchor: none !i
       await expect(page.getByTestId('bravo')).toBeVisible()
       await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
       // Sur WebKit, la page glisse encore quand la fête paraît : on la mesure quand elle ne bouge plus.
-      // Une seconde entière : sur une machine chargée, deux mesures égales peuvent tomber avant le dernier glissement (vu une fois, 10 et 17 px, lot 61).
+      // Une seconde entière : deux mesures égales peuvent tomber entre deux glissements.
       let avant = NaN
       let calmes = 0
       await expect.poll(async () => {
@@ -192,7 +192,7 @@ for (const [essai, remede] of ['', '', '', '', '', '* { overflow-anchor: none !i
     }
     const gardee = await fete(false)
     const refusee = await fete(true)
-    // Le dernier bouton de la fête est entier à l'écran : c'est lui que la page est venue montrer.
+    // Le dernier bouton de la fête est entier à l'écran : Safari recalait la page après coup et en coupait jusqu'à 33 px.
     for (const f of [gardee, refusee]) expect(f.dernier.y + f.dernier.height, JSON.stringify({ gardee, refusee })).toBeLessThanOrEqual(641)
     // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
     expect(Math.abs(refusee.boite.y - gardee.boite.y), JSON.stringify({ gardee, refusee })).toBeLessThan(10)

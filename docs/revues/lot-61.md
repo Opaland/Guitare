@@ -24,3 +24,10 @@ vérification des tests, sous Chromium, les 18 morceaux sur 14 écrans.
 ## Reporté
 
 - Très petits écrans couchés, grands écrans, mots près de la rangée suivante : #188.
+
+## Après la fusion (0.40.1)
+
+- La CI rougissait par moments sous WebKit, dès le lot 60 : à 200 %, le moteur
+  recalait la page pendant « Bravo ! » et coupait jusqu'à 33 px du dernier
+  bouton. Mesuré avec trois variantes : le recalage coupé, cinq essais sur cinq
+  sont justes ; sinon, aucun sur dix.

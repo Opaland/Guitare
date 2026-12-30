@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.40.1] — 2026-12-30 — « Bravo ! » entier sur iPhone
+
+- iPhone, texte très agrandi : à « Bravo ! », le dernier bouton n’est plus coupé.
+- La fête reste en place quand l’appareil refuse de garder l’étoile.
+- Rien ne change ailleurs : morceaux, étoiles et réglages restent les mêmes.
+
 ## [0.40.0] — 2026-12-30 — Des notes qui montent et descendent
 
 - Morceaux : la même note est à la même hauteur sur toutes les lignes.
