@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.40.0] — 2026-12-30 — Des notes qui montent et descendent
+
+- Morceaux : la même note est à la même hauteur sur toutes les lignes.
+- Sans les couleurs, deux notes voisines se distinguent par leur hauteur.
+- Sur les téléphones hauts, les ronds restent gros et « Écouter » se voit.
+
 ## [0.39.0] — 2026-12-30 — Les étoiles des jeux se gardent
 
 - Jeux d’oreille : les étoiles gagnées se retrouvent à la visite suivante.

@@ -71,6 +71,7 @@ suivant ; le reste est noté ici.
 | 58 | Les accords en deux colonnes sur tablette couchée, même en gros texte ; à la guitare, la consigne à côté du dessin sur téléphone couché (#177) ; revue : `docs/revues/lot-58.md` | livré |
 | 59 | En gros texte, l’essai, le contrôle, « Rien n’avance ? » et l’accordeur gardent à l’écran ce qu’il faut faire, sur petits et grands téléphones (#173) ; revue : `docs/revues/lot-59.md` | livré |
 | 60 | Les étoiles des jeux d’oreille se gardent d’une visite à l’autre ; dix petites en font une grande ; une oreille répond à la tape venue trop tôt (#178) ; revue : `docs/revues/lot-60.md` | livré |
+| 61 | Dans un morceau, la même note est à la même hauteur sur toutes les lignes, et deux voisines se distinguent sans les couleurs (#179) ; revue : `docs/revues/lot-61.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -172,8 +173,7 @@ Dettes notées au fil des lots :
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
 - Lot 54 : deux onglets, si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
 - Lot 54 : le refus de garder l'application n'est vérifié que sur Chromium, et le son figé jamais sur un vrai iPhone (#43).
-- Lot 48 : Le repère de hauteur vaut par ligne : il repart de zéro à chaque ligne (revue du lot 48, Noé).
-- Lot 48 : Entre deux notes voisines, le rond ne monte que de 2 px : en gris, l'écart se voit peu (revue du lot 48).
+- Lot 61, morceaux : très petits écrans couchés, ronds encore serrés (#188).
 - Lot 48 : À la guitare, « haut » veut dire aigu alors que la corde aiguë est en bas du manche dessiné (revue du lot 48).
 - Lot 47 : Pas de fête à la guitare pendant la ronde : le diagramme ne se touche pas.
 - Lot 46 : Sous les ronds du contrôle, un nom de note (« Sol♯ ») ne grossit pas au-delà de la largeur de sa colonne : environ 16 px à 360 px de large.
@@ -193,7 +193,7 @@ Dettes notées au fil des lots :
 - Du lot 29 : clavier appris et contrôle sur sept touches seulement ; Do et Sol ont la même forme (rond).
 - De #109, écarté : Do et Sol gardent le même rond, ce sont les dessins du piano de la famille ; le coin des parents le dit.
 
-- Revue du lot 13 : chaque ligne d'un morceau a sa propre échelle, un rond ne se compare qu'à ceux de sa ligne ; à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
+- Revue du lot 13 : à 640 × 360, les petits ronds de « J'ai du bon tabac » font 27 px.
 
 - Lot 9a, promesses sans preuve : « l’iPhone peut effacer les étoiles après une semaine » et « l’application installée ne reprend pas celles de Safari » (README, coin des parents) ne se vérifient pas sur ce banc.
 
