@@ -158,7 +158,7 @@ test('clavier appris : quand rien n’avance, l’aide se dit, sans « j’enten
   await fauxMicro(page, [{ midi: 67.2, duree: 6 }])
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 12_000 })
   await expect.poll(async () => (await dites()).slice(-2)).toEqual(['J’écoute. À jouer : Sol', 'Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.'])
 })
 
@@ -183,18 +183,18 @@ test('clavier appris : la touche à côté est reconnue, « Pas celle-là » se 
 })
 
 for (const [morceau, bouton, phrase] of [
-  ['coucou', 'Jouer sur le vrai clavier', 'Rien n’avance ? Contrôlez le clavier : décalé ou jouet, l’application peut l’apprendre.'],
-  ['grosse-voix-petite-voix', 'Jouer sur la vraie guitare', 'Rien n’avance ? Vérifiez la guitare, ou dites que c’est un jouet.'],
+  ['coucou', 'Jouer sur le vrai clavier', 'Rien n’avance ? Vérifiez le clavier, ou jouez à l’écran.'],
+  ['grosse-voix-petite-voix', 'Jouer sur la vraie guitare', 'Rien n’avance ? Vérifiez la guitare, ou jouez à l’écran.'],
 ] as const) test(`${morceau}, instrument non appris : quand rien n’avance, l’aide se dit, une fois`, async ({ page }) => {
   await vraieGuitare(page)
   const { dites } = await ecouterLesAnnonces(page)
   await fauxMicro(page, [])
   await page.goto(`./#/morceaux/${morceau}`)
   await page.getByRole('button', { name: bouton }).click()
-  await expect(page.locator('.aide-bloque')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 12_000 })
   await expect.poll(async () => (await dites()).filter((d) => d.startsWith('Rien'))).toEqual([phrase])
   // Le paragraphe naît avec son texte : ce n'est pas lui qui parle.
-  await expect(page.locator('.aide-bloque[role], .aide-bloque[aria-live]')).toHaveCount(0)
+  await expect(page.locator('.deux-issues[role], .deux-issues[aria-live]')).toHaveCount(0)
 })
 
 test('Frère Jacques, « ding, daing, dong » : le Sol grave se dit autrement que l’aigu', async ({ page }) => {

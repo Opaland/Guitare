@@ -57,17 +57,17 @@ test('morceau de guitare au micro : si rien n’avance, le parent a une issue ve
   await vraieGuitare(page)
   await fauxMicro(page, [{ midi: 64.4, debut: 0.5, duree: 3 }])
   await page.goto('./#/morceaux/petit-train')
-  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0)
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
-  const aide = page.getByTestId('vers-accordeur')
+  const aide = page.getByTestId('rien-n-avance')
   // Pas tout de suite : la note à jouer garde sa place tant que rien ne bloque.
   await expect(page.getByTestId('entendu')).toBeVisible()
   await expect(aide).toHaveCount(0)
   await expect(aide).toBeVisible({ timeout: 12_000 })
-  await expect(aide).toContainText("ou dites que c'est un jouet")
+  await expect(aide.getByRole('button', { name: 'Jouer à l’écran' })).toBeVisible()
   // Visible sans chercher : avant tout clic, qui ferait défiler tout seul (revue du lot 26).
   await expect(aide).toBeInViewport({ ratio: 1 })
-  await aide.getByRole('link', { name: 'Vérifiez la guitare' }).click()
+  await aide.getByRole('link', { name: 'Vérifier la guitare' }).click()
   await expect(page).toHaveURL(/#\/guitare\?de=morceaux%2Fpetit-train$/)
 })
 
@@ -110,13 +110,13 @@ test('un morceau de guitare fini au micro ne dit plus que rien n’avance', asyn
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
   // Rien n'est joué : l'aide apparaît, puis le morceau se joue.
-  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 20_000 })
   for (const [i, n] of notes.entries()) {
     await jouer(page, { midi: n.midi })
     if (i < notes.length - 1) await expect(page.locator('.ronde-faite')).toHaveCount(i + 1)
   }
   await expect(page.getByTestId('bravo')).toBeVisible()
-  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0)
 })
 
 // Vérification des tests du lot 26 : ce que rien ne tenait encore.
@@ -124,8 +124,8 @@ test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async
   await fauxMicro(page, [])
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('vers-controle')).toBeVisible({ timeout: 12_000 })
-  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance').getByRole('link')).toHaveText('Vérifier le clavier')
 })
 
 test('texte agrandi : après « Stop », le dessin reste devant les choix, rien ne saute', async ({ page }) => {
@@ -184,7 +184,7 @@ for (const taille of [100, 150]) {
     await fauxMicro(page, [])
     await ouvrir(page, 'morceaux/coucou', taille, 360, 640)
     await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-    const aide = page.getByTestId('vers-controle')
+    const aide = page.getByTestId('rien-n-avance')
     await expect(page.getByTestId('entendu')).toBeVisible()
     await expect(aide).toHaveCount(0)
     await expect(aide).toBeVisible({ timeout: 12_000 })
@@ -192,7 +192,7 @@ for (const taille of [100, 150]) {
     await expect(aide).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Écouter' })).toBeInViewport({ ratio: 0.98 })
     expect((await aide.getByRole('link').boundingBox())!.height).toBeGreaterThanOrEqual(48)
-    await aide.getByRole('link', { name: 'Contrôlez le clavier' }).click()
+    await aide.getByRole('link', { name: 'Vérifier le clavier' }).click()
     await expect(page).toHaveURL(/#\/piano\/controle\?de=morceaux%2Fcoucou$/)
   })
 }
@@ -203,8 +203,8 @@ test('l’aide s’efface dès que l’enfant avance', async ({ page }) => {
   await fauxMicro(page, [{ midi: premiere.midi, debut: 11, duree: 0.8 }])
   await page.goto('./#/morceaux/petit-train')
   await page.getByRole('button', { name: 'Jouer sur la vraie guitare' }).click()
-  await expect(page.getByTestId('vers-accordeur')).toBeVisible({ timeout: 10_500 })
-  await expect(page.getByTestId('vers-accordeur')).toHaveCount(0, { timeout: 8_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 10_500 })
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0, { timeout: 8_000 })
 })
 
 test('pendant « Écouter », le temps ne compte pas : pas d’aide', async ({ page }) => {
@@ -214,7 +214,7 @@ test('pendant « Écouter », le temps ne compte pas : pas d’aide', async ({ p
   await page.getByRole('button', { name: 'Écouter' }).click()
   await page.waitForTimeout(10_000)
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
-  await expect(page.getByTestId('vers-controle')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0)
 })
 
 test('un clavier déjà appris : quand rien n’avance, on propose de refaire le contrôle, plus de l’apprendre (#137)', async ({ page }) => {
@@ -223,8 +223,8 @@ test('un clavier déjà appris : quand rien n’avance, on propose de refaire le
   await page.evaluate(() => localStorage.setItem('doremi.clavier', '{"hz":[277.2,307.6,343.2,370,420.1,468.9,520.3]}'))
   await page.reload()
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
-  await expect(page.getByTestId('vers-controle')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance').getByRole('link')).toHaveText('Refaire le contrôle')
 })
 
 for (const [route, onglets] of [['piano', 2], ['piano/controle', 2], ['oreille', 3], ['accords', 4], ['parents/essai', 15], ['instruments', 3], ['parents', 3], ['', 3]] as const) for (const police of ['celle du poste', 'DejaVu Sans']) {

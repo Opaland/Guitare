@@ -339,13 +339,13 @@ button.touche:active { filter: brightness(0.9); }
 .ronde.ours, .gommette.ours { isolation: isolate; }
 .oreille .entendu { grid-column: 1 / -1; }
 .oreille .propos { display: contents; }
-/* Clavier appris : la phrase et l'aide ont la même place, réservée d'avance ; quand l'une cède à l'autre, rien ne bouge (#137). */
-.page:has(> .partition) > .oreille.apprise { grid-template-columns: minmax(0, 1fr); }
-.oreille.apprise .propos { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 4px 12px; }
-.oreille.apprise > * { grid-area: 1 / 1; min-width: 0; }
+/* La phrase et l'aide ont la même place, réservée d'avance ; quand l'une cède à l'autre, rien ne bouge (#137). */
+.page:has(> .partition) > .oreille.partagee { grid-template-columns: minmax(0, 1fr); }
+.oreille.partagee .propos { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 4px 12px; min-height: calc(1.25em + 53px); }
+.oreille.partagee > * { grid-area: 1 / 1; min-width: 0; }
 .oreille .cede { visibility: hidden; }
 .deux-issues { display: grid; gap: 4px; }
-.oreille.apprise .deux-issues { align-self: start; }
+.oreille.partagee .deux-issues { align-self: start; }
 .oreille .deux-issues p { line-height: 1.25; }
 .oreille .deux-issues .bouton { min-height: 48px; padding: 2px 4px; line-height: 1.1; }
 
@@ -438,7 +438,6 @@ button.onglet { font-weight: 700; }
 /* Un lien au milieu d'une phrase se touche aussi : 48 px (règle 7). */
 p a:not(.bouton) { display: inline-block; padding-block: 13px; margin-block: -13px; font-weight: 800; }
 /* 48 px, et un peu d'air : Safari arrondit au 64e. */
-p.aide-bloque a:not(.bouton) { padding-block: 16px; margin-block: -16px; }
 /* Jeux d'oreille, téléphone couché : le bouton à gauche, ce qu'on touche à droite, tout à l'écran (revue du lot 12). */
 @media (orientation: landscape) and (max-height: 500px) {
   .page:has(.jeu-oreille) { max-width: none; gap: 8px; --haut: 8px; }
@@ -496,8 +495,6 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   /* Au micro, ce que le parent lit passe avant « Écouter » (revue du lot 9b). */
   .page:has(> .partition) > .oreille { grid-column: 2; grid-row: 3; padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
   .page:has(> .partition) > .oreille ~ .boutons.centre { grid-row: 4; }
-  /* « Rien n'avance ? » sous la partition, à côté d'« Écouter » : la page glisse à peine, la note à jouer reste (lot 53). */
-  .page:has(> .partition) > .aide-bloque { grid-column: 1; grid-row: 4; padding: 4px 10px; font-size: 0.9rem; line-height: 1.2; }
   .page:has(> .partition) > .bravo { grid-row: 2 / span 2; padding: 10px; gap: 6px; }
   .page:has(> .partition) > .bravo h2 { font-size: 1.6rem; }
 }
@@ -535,11 +532,10 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 38px; }
   .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
 }
-@media (max-height: 700px) and (orientation: portrait) { .page:has(> .partition) > .aide-bloque { padding: 6px 12px 10px; } }
 @media (max-height: 600px) and (orientation: portrait) {
   .page:has(> .partition):has(> .oreille) { gap: 6px; }
   /* La place de l'aide, même quand la phrase est courte : « Écouter » reste entier dessous (#137). */
-  .page:has(> .partition) > .oreille.apprise { min-height: 76px; padding-block: 2px; }
+  .page:has(> .partition) > .oreille.partagee { min-height: 76px; padding-block: 2px; }
   .oreille .deux-issues { gap: 2px; }
   .page:has(> .partition) > .oreille .onde { display: none; }
   /* La consigne redit ce que l'écran entoure déjà : ici, seule la note entendue garde sa place, et il
@@ -549,33 +545,21 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 34px; }
   .page:has(> .partition) > .manche:not(:has(button)) .fil .gommette { width: 30px; }
 }
-/* Texte agrandi : quand « Rien n'avance ? » arrive, ce que lit le parent se resserre, et la note à jouer reste à l'écran (#173). À taille ordinaire, rien ne change. */
-.page:has(> .aide-bloque) > .aide-bloque { font-size: min(1rem, max(16px, 1.65vw + 1.65vh)); scroll-margin-bottom: clamp(0px, 1rem - 16px, 4px); }
-.page > .aide-bloque { padding: clamp(6px, 34px - 1rem, 18px) clamp(12px, 34px - 1rem, 18px); }
-.page:has(> .aide-bloque) > .oreille { font-size: min(1rem, max(16px, 1.6vw + 1.6vh)); }
-.page:has(> .aide-bloque) > .oreille p { line-height: max(1.25em, 1.5em - (1rem - 16px)); }
-.page:has(> .aide-bloque) > .oreille .entendu { font-size: min(0.95rem, max(15.2px, 1.6vw + 1.6vh)); }
-.page:has(> .partition):has(> .aide-bloque) > .rangees > .clavier { height: calc(clamp(72px, 13vh, 110px) - min(20px, (1rem - 16px) * 2.5)); }
+/* Texte agrandi, au micro : ce que lit le parent se resserre d'avance, pour que « Rien n'avance ? » arrive sans rien pousser
+   et que la note à jouer reste à l'écran (#173, lot 64). À taille ordinaire, rien ne change. */
+.page:has(> .partition) > .oreille { font-size: min(1rem, max(16px, 1.6vw + 1.6vh)); }
+.oreille .deux-issues .bouton { font-size: min(1rem, max(16px, 1.65vw + 1.65vh)); }
+.page:has(> .partition):has(> .oreille) > .rangees > .clavier { height: calc(clamp(72px, 13vh, 110px) - min(20px, (1rem - 16px) * 2.5)); }
 @media (min-height: 701px) and (max-height: 1000px) and (orientation: portrait) {
-  .page:has(> .partition):has(> .aide-bloque) { gap: clamp(10px, 32px - 1rem, 16px); }
-  .page:has(> .aide-bloque) > .clavier:not(:has(button)) { height: clamp(110px, 132px - (1rem - 16px) * 1.5, 132px); }
+  .page:has(> .partition):has(> .oreille) { gap: clamp(10px, 32px - 1rem, 16px); }
+  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: clamp(110px, 132px - (1rem - 16px) * 1.5, 132px); }
 }
 @media (max-height: 700px) {
-  .page:has(> .aide-bloque) > .aide-bloque { font-size: min(0.9rem, max(14.4px, 1.65vw + 1.65vh)); line-height: 1.25; scroll-margin-bottom: clamp(0px, 1rem - 16px, 4px); }
-  .page:has(> .aide-bloque) > .oreille { font-size: min(0.9rem, max(14.4px, 1.6vw + 1.6vh)); line-height: 1.25; }
-  .page:has(> .aide-bloque) > .oreille p { line-height: max(1.25em, 1.5em - (1rem - 16px)); }
-  .page:has(> .aide-bloque) > .oreille .entendu { font-size: min(0.95rem, max(15.2px, 1.6vw + 1.6vh)); }
+  .page:has(> .partition) > .oreille { font-size: min(0.9rem, max(14.4px, 1.6vw + 1.6vh)); }
 }
 @media (max-height: 600px) and (orientation: portrait) {
-  .page:has(> .aide-bloque) > .clavier:not(:has(button)) { height: clamp(88px, 116px - (1rem - 16px) * 4, 116px); }
-}
-/* Très bas : l'aide prend la place de la phrase, comme sur un clavier appris (#137), et la redit en court. Rien ne bouge. */
-.entendu-court { display: none; white-space: nowrap; }
-@media (orientation: landscape) and (max-height: 340px) {
-  .page:has(> .partition) > .aide-bloque { grid-column: 2; grid-row: 3; align-self: start; }
-  .page:has(> .aide-bloque) > .oreille { visibility: hidden; }
-  .aide-bloque .entendu-court { display: block; }
-  .page > .aide-bloque a:not(.bouton) { padding-block: 18px; margin-block: -18px; }
+  .page:has(> .partition) > .oreille { font-size: min(0.85rem, max(13.6px, 1.6vw + 1.6vh)); }
+  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: clamp(88px, 116px - (1rem - 16px) * 4, 116px); }
 }
 /* Très petit téléphone couché : l'instrument prend plus de place que la partition, ses touches font 48 px. */
 @media (orientation: landscape) and (max-width: 600px) and (max-height: 620px) {
@@ -853,7 +837,6 @@ body { overflow-wrap: anywhere; }
   .battements span { width: 10px; height: 10px; }
   .rang-de-la-ronde { column-gap: 6px; }
   .rang-de-la-ronde .pluie + .pluie { margin-left: -15px; }
-  .page:has(> .partition) > .aide-bloque { padding-block: 1px; font-size: min(0.85rem, max(13.6px, 1.65vw + 1.65vh)); line-height: 1.15; }
 }
 
 /* —— Lot 29 : le piano de la famille —— */

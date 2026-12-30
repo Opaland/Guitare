@@ -74,6 +74,7 @@ suivant ; le reste est noté ici.
 | 61 | Dans un morceau, la même note est à la même hauteur sur toutes les lignes, et deux voisines se distinguent sans les couleurs (#179) ; revue : `docs/revues/lot-61.md` | livré |
 | 62 | Maquettes des cinq écrans qui manquaient à la refonte (`docs/design/audit.md`), et le premier : « Vrai clavier » ou « Vraie guitare » à côté d’« Écouter » ; revue : `docs/revues/lot-62.md` | livré |
 | 63 | Micro refusé sur un morceau : une phrase rassure, les gestes se déplient, la partie reste à l’écran ; revue : `docs/revues/lot-63.md` | livré |
+| 64 | « Rien n’avance ? » : une seule aide partout, deux boutons à la place de « J’écoute… » ; revue : `docs/revues/lot-64.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

@@ -81,7 +81,7 @@ for (const [ecran, taille] of CAS_ET_HAUTS) {
 
 /** Ce que le micro entend se lit une fois, à l'œil comme au lecteur d'écran : la phrase, ou son court quand l'aide a pris sa place. */
 async function entenduUneFois(page: Page, note: RegExp) {
-  const vus = page.locator('.oreille .entendu, .entendu-court').filter({ visible: true })
+  const vus = page.locator('.oreille .entendu, .deux-issues [data-testid="entendu"]').filter({ visible: true })
   await expect(vus).toHaveCount(1)
   await expect(vus).toContainText(note, { timeout: 15_000 })
   await expect(vus).toBeInViewport({ ratio: 1 })
@@ -96,7 +96,7 @@ for (const [route, cas] of [
   test(`#/${route}, ${nommer(ecran, taille, POLICE)} : « Rien n’avance ? » arrive, la note à jouer reste à l’écran`, async ({ page }) => {
     await ouvrir(page, route, ecran, taille, POLICE)
     await page.getByRole('button', { name: /^Jouer sur (le vrai clavier|la vraie guitare)$/ }).click()
-    const aide = page.locator('.aide-bloque')
+    const aide = page.getByTestId('rien-n-avance')
     await expect(aide).toBeVisible({ timeout: 15_000 })
     for (const vu of [aide, page.locator('.ronde-active'), page.locator('.touche.en-avant, .fil.en-avant')]) await expect(vu).toBeInViewport({ ratio: 1 })
     await entenduUneFois(page, /aucune note/i)
@@ -115,13 +115,13 @@ for (const ecran of PETITS) {
     /** Dans la page, pas dans l'écran : elle peut glisser pour montrer l'aide. */
     const places = () => page.evaluate(() => ['.partition', '.clavier', '.boutons.centre .bouton'].map((s) => document.querySelector(s)!.getBoundingClientRect().top + window.scrollY))
     const avant = await places()
-    await expect(page.locator('.aide-bloque')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 15_000 })
     for (const [i, y] of (await places()).entries()) expect(Math.abs(y - avant[i]!)).toBeLessThanOrEqual(1)
     await entenduUneFois(page, /aucune note/i)
     // Une autre note que celle à jouer : c'est ce que le parent cherche.
     await jouer(page, { midi: 69 })
     await entenduUneFois(page, /j’entends (le )?La/i)
-    await expect(page.locator('.aide-bloque')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('rien-n-avance')).toBeInViewport({ ratio: 1 })
   })
 }
 
