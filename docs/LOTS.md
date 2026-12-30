@@ -19,7 +19,7 @@ suivant ; le reste est noté ici.
 | 9a | Détails de texte — issues #24, #25, #29, #31, #32, #35, #37, #38, #39 ; revue : `docs/revues/lot-9a.md` | livré |
 | 9b | Écrans des morceaux — issues #27, #28, #47 à #52, #58 ; revue : `docs/revues/lot-9b.md` | livré |
 | 9c | Détails d'écran restants — issues #26, #30, #33, #34, #36 ; revue : `docs/revues/lot-9c.md`. Couleur des ronds d'accord : tranchée, le rond plein prend la couleur de la note qu'il fait sonner (pas celle de la gommette de la corde) | livré |
-| 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Restent les crochets et permissions de `.claude/settings.json` (issue #41), à décider par Cédric | livré en partie |
+| 10 | Détails d'outillage et de preuve : promesses sans test, crochets, mutation — issues #40 à #42 ; première vague de mutation : `docs/MUTATION.md`. Crochets au lot 33, permissions de `.claude/settings.json` choisies par Cédric le 30/12/2026 (issue #41) | livré |
 | 15 | Restes des revues et audit de main (issues #69 à #73 : mise à jour, ronde, clavier, contexte du synthé) ; salves de vibration répétées (à 200 %, les noms d’accords, mesurés le 27/12, ne sont plus coupés) | livré |
 | 11 | **Mon piano tel qu'il est** : couleurs du piano au choix, clavier appris touche par touche, fiche de mesures à copier (issue #45) ; revue : `docs/revues/lot-8.md` | livré |
 | 11 bis | **Et si la guitare est un jouet ?** : l'accordeur propose d'arrêter après trois cordes très loin de leur note, séances, morceaux et accords suivent ; premières trouvailles de Noé et de Tonton Marc : `docs/revues/nouvelles-personas-27-12.md` | livré |

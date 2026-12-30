@@ -130,6 +130,37 @@ describe('le garde-fou des commandes git', () => {
   })
 })
 
+describe('les autorisations de Claude, choisies par Cédric (issue 41)', () => {
+  const { permissions } = JSON.parse(lire('.claude/settings.json')) as { permissions: Record<'deny' | 'ask' | 'allow', string[]> }
+
+  // Les règles de Claude Code (code.claude.com/docs/en/permissions) : interdit,
+  // puis à demander, puis autorisé ; « * » vaut tout texte, et « x * » seul vaut aussi « x ».
+  const correspond = (regle: string, commande: string) => {
+    const motif = /^Bash\((.*)\)$/.exec(regle)?.[1]
+    if (motif === undefined) return false
+    if (motif.endsWith(' *') && motif.indexOf('*') === motif.length - 1 && commande === motif.slice(0, -2)) return true
+    return new RegExp(`^${motif.split('*').map((m) => m.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 's').test(commande)
+  }
+  const verdict = (commande: string) => (['deny', 'ask', 'allow'] as const).find((l) => permissions[l].some((r) => correspond(r, commande))) ?? 'mode'
+
+  it.each([
+    ...['npm run lint', 'npm run typecheck', 'npm test', 'npm run build', 'npm run e2e -- --trace off', 'npm run porte', 'npx playwright test --trace off', 'npm ci'].map((c) => [c, 'allow']),
+    ...['git switch -c claude/x', 'git add -A', 'git commit -m "Lot 62"', 'git push -u origin claude/x', 'git push origin claude/main-menu'].map((c) => [c, 'allow']),
+    ...['npm install tone', 'npm i -D tone', 'npm add tone'].map((c) => [c, 'ask']),
+    ...['git push -f', 'git push -f origin claude/x', 'git push origin claude/x -f', 'git push --force-with-lease origin claude/x', 'git push origin claude/x --force'].map((c) => [c, 'deny']),
+    ...['git push origin main', 'git push -u origin main', 'git push origin claude/x:main', 'git push origin HEAD:refs/heads/main'].map((c) => [c, 'deny']),
+    ...['git commit --no-verify -m x', 'git commit -m x --no-verify', 'git push --no-verify origin claude/x', 'npm publish', 'npm publish --access public'].map((c) => [c, 'deny']),
+    ...['gh repo delete Opaland/Guitare --yes', 'gh api -X DELETE repos/Opaland/Guitare', 'gh api repos/Opaland/Guitare --method DELETE'].map((c) => [c, 'deny']),
+    ...['git push', 'git push origin autre', 'npm run mutation', 'gh api -X PUT repos/Opaland/Guitare/pulls/1/merge', 'gh api -X DELETE repos/Opaland/Guitare/git/refs/heads/claude/x'].map((c) => [c, 'mode']),
+  ])('« %s » : %s', (commande, attendu) => {
+    expect(verdict(commande!)).toBe(attendu)
+  })
+
+  it('demande avant de toucher aux réglages et aux crochets de Claude', () => {
+    expect(permissions.ask).toEqual(expect.arrayContaining(['Edit(/.claude/settings.json)', 'Edit(/.claude/hooks/**)']))
+  })
+})
+
 describe('le démarrage d’une session dans le nuage', () => {
   const demarrer = (distant: string) => {
     const d = mkdtempSync(join(tmpdir(), 'demarrage-'))
