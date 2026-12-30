@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
@@ -52,6 +52,12 @@ function direOreille(oreille: Oreille, mesure: boolean): string {
   if (oreille === 'bruit') return SANS_NOTE
   return mesure ? REPINCEZ : 'J’écoute'
 }
+
+/** Ce que prend un bouton au-dessus du geste, en lettres de ce geste. */
+const LETTRES_DU_BOUTON = 90
+/** En très gros texte, le geste grandit selon sa longueur : deux fois plus de lettres, deux fois plus de surface (styles.css, #173). */
+const placeDuGeste = (geste: string, bouton: boolean) =>
+  ({ '--geste': (1 / Math.sqrt(geste.length + (bouton ? LETTRES_DU_BOUTON : 0))).toFixed(4) }) as CSSProperties
 
 /** Sur la guitare de la famille, les six cordes ont la même grosseur : c'est à cela qu'on reconnaît le jouet (#134). */
 const SIX_PAREILLES = 'Si les six sont de la même grosseur, c’est un jouet : il ne s’accorde pas.'
@@ -273,6 +279,9 @@ export function Accordeur() {
   const toutEstJuste = accordees.size === CORDES.length
   const affiche = verdict ?? dernier
   const question = trois || (sansNoteNette && affiche?.etat === 'melange')
+  const geste = affiche ? (doute ? gesteDansLeDoute(affiche, corde, doute) : gesteAvecProgres(affiche, corde, avant, debut ?? undefined, avantDAvant)) : ''
+  /** Celle que le parent peut dire qu'il pince. */
+  const designable = affiche?.entendue && !accordees.has(affiche.entendue.numero) && designees.get(corde.numero) !== affiche.entendue.numero ? affiche.entendue : undefined
   const oreille: Oreille = ecoute.sourd ? 'sourd' : verdict ? 'note' : bruit ? 'bruit' : 'silence'
 
   // Le premier verdict, puis « Juste ! » et « Stop ! », viennent à l'écran (#104). Un nouveau pincement aussi : la phrase
@@ -291,16 +300,18 @@ export function Accordeur() {
   const etatAffiche = affiche?.etat
   const etatDAvant = useRef(etatAffiche)
   const debutDAvant = useRef(debut)
-  const questionDAvant = useRef(question)
+  /** La question, ou « C'est la corde N que je pince ». */
+  const sousUnBouton = question || designable !== undefined
+  const boutonDAvant = useRef(sousUnBouton)
   useEffect(() => {
     const repince = debut !== debutDAvant.current
     debutDAvant.current = debut
-    // La question se glisse au-dessus du geste, et le pousse.
-    const posee = question && !questionDAvant.current
-    questionDAvant.current = question
+    // Le bouton se glisse au-dessus du geste, et le pousse.
+    const posee = sousUnBouton && !boutonDAvant.current
+    boutonDAvant.current = sousUnBouton
     if (etatAffiche && (repince || posee || etatDAvant.current === undefined || etatAffiche === 'juste' || etatAffiche === 'danger')) montrerLeVerdict()
     etatDAvant.current = etatAffiche
-  }, [etatAffiche, debut, question])
+  }, [etatAffiche, debut, sousUnBouton])
 
   // Couché ou en gros texte, « Pincez la corde 6 » naissait sous l'écran : la page l'amène dès que le micro écoute (lot 55).
   const enEcoute = ecoute.etat === 'ecoute'
@@ -460,14 +471,14 @@ export function Accordeur() {
                     Est-ce une guitare-jouet ?
                   </button>
                 </div>
-              ) : affiche.entendue && !accordees.has(affiche.entendue.numero) && designees.get(corde.numero) !== affiche.entendue.numero && (
+              ) : designable && (
                 <div key="designee" className="boutons centre">
-                  <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!, corde)}>
-                    C'est la corde {affiche.entendue.numero} que je pince
+                  <button className="bouton secondaire" onClick={() => choisir(designable, corde)}>
+                    C'est la corde {designable.numero} que je pince
                   </button>
                 </div>
               )}
-              <p className="verdict-geste">{doute ? gesteDansLeDoute(affiche, corde, doute) : gesteAvecProgres(affiche, corde, avant, debut ?? undefined, avantDAvant)}</p>
+              <p className="verdict-geste" style={placeDuGeste(geste, sousUnBouton)}>{geste}</p>
             </>
           ) : (
             <>
