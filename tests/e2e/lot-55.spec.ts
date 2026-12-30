@@ -1,0 +1,58 @@
+import { deplier, expect, test, vraieGuitare } from './banc'
+import { fauxMicro } from './faux-micro'
+
+/** Lot 55 : les restes des lots 50, 52 et 53 (docs/LOTS.md, « Reporté »). */
+
+test('« Ouvrir la séance 3 » : le focus va au titre de la séance ouverte (Inès)', async ({ page }) => {
+  await page.goto('./#/parents')
+  await deplier(page, 'seances')
+  const bouton = page.getByRole('button', { name: /^Ouvrir la séance 3,/ })
+  await bouton.click()
+  await expect(page.locator('#t-seance')).toBeFocused()
+  // La même séance demandée deux fois : le focus y retourne.
+  await bouton.click()
+  await expect(page.locator('#t-seance')).toBeFocused()
+})
+
+test('les étoiles d’un morceau se disent avec « Bravo ! » (Inès)', async ({ page }) => {
+  await vraieGuitare(page)
+  await page.goto('./#/morceaux/coucou')
+  const toucher = page.getByRole('group', { name: "Le clavier à l'écran" })
+  const bravo = page.getByRole('heading', { name: 'Bravo !' })
+  while (!(await bravo.isVisible())) {
+    const etiquette = await page.getByTestId('partition').locator('[aria-current="step"]').getAttribute('aria-label')
+    await toucher.getByRole('button', { name: new RegExp(`^${etiquette!.split(',')[0]},`) }).first().click()
+  }
+  await expect(bravo).toHaveAccessibleDescription('1 étoile pour ce morceau')
+})
+
+for (const [route, jeu] of [['oreille', "L'ours et l'oiseau"], ['oreille/echo', "L'écho"], ['oreille/tambour', 'Le tambour']] as const) {
+  test(`#/${route} : le titre « Jeux d’oreille » dit de quel jeu il s’agit (Inès)`, async ({ page }) => {
+    await page.goto(`./#/${route}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(jeu)
+  })
+}
+
+for (const [largeur, hauteur] of [[568, 320], [640, 360], [844, 390]] as const) for (const taille of [150, 200]) {
+  test(`accordeur, téléphone couché ${largeur} × ${hauteur} à ${taille} % : « Pincez la corde 6 » est à l’écran dès que le micro écoute`, async ({ page }) => {
+    await vraieGuitare(page)
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await fauxMicro(page, [])
+    await page.goto('./#/guitare')
+    await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
+    await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+    await expect(page.locator('.verdict-titre')).toHaveText('Pincez la corde 6')
+    await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('contrôle du clavier à 568 × 320 : chaque signe d’une touche fait au moins 12 px (Noé)', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 })
+  await fauxMicro(page, [])
+  await page.goto('./#/piano/controle')
+  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+  const signes = page.locator('.clavier .gommette .signe')
+  await expect(signes.first()).toBeVisible()
+  const tailles = await signes.evaluateAll((s) => s.map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10))
+  expect(Math.min(...tailles), tailles.join(' ')).toBeGreaterThanOrEqual(12)
+})

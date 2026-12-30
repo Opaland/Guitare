@@ -317,9 +317,10 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           <div className="pluie" aria-hidden="true">
             <Etoile taille={72} />
           </div>
-          <h2 ref={poserBravo}>Bravo !</h2>
+          {/* Le titre reçoit le focus : les étoiles se disent avec lui (Inès, revue du lot 50). */}
+          <h2 ref={poserBravo} aria-describedby={ligne ? undefined : 'etoiles-du-morceau'}>Bravo !</h2>
           {!ligne && (
-            <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
+            <p id="etoiles-du-morceau" className="etoiles" role="img" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
               {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
                 <Etoile key={i} taille={32} />
               ))}

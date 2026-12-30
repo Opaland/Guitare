@@ -302,6 +302,12 @@ export function Accordeur() {
     etatDAvant.current = etatAffiche
   }, [etatAffiche, debut, question])
 
+  // Couché ou en gros texte, « Pincez la corde 6 » naissait sous l'écran : la page l'amène dès que le micro écoute (lot 55).
+  const enEcoute = ecoute.etat === 'ecoute'
+  useEffect(() => {
+    if (enEcoute) montrerLeVerdict()
+  }, [enEcoute])
+
   const direJouet = (oui: boolean) => {
     setPasGarde(!ecrireGuitareJouet(oui))
     if (oui) ecoute.arreter()

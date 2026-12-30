@@ -230,6 +230,12 @@ button.touche:active { filter: brightness(0.9); }
   .consigne-controle .doute { gap: 8px; }
   .consigne-controle .doute p { line-height: 1.3; }
 }
+/* Très étroit (touches de 23 px à 568 px) : à 70 %, les signes tombaient à 7 px. Le clavier prend plus de place que la consigne,
+   et les signes gardent leur taille, de 18 à 12,6 px, dans un rond qui montre encore sa couleur (Noé). */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
+  .page:has(> .consigne-controle) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 8px; }
+  .page:has(> .consigne-controle) > .clavier .gommette .signe { width: auto; max-width: none; }
+}
 /* Les phrases possibles l'une sur l'autre, une seule visible : ce qui suit ne bouge pas sous le doigt. */
 .une-des-phrases { display: grid; }
 .une-des-phrases > * { grid-area: 1 / 1; margin: 0; }

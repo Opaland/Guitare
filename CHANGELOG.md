@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.38.1] — 2026-12-30 — Plus lisible couché ou au lecteur d’écran
+
+- Accordeur, téléphone couché ou gros texte : « Pincez la corde » vient à l’écran.
+- Contrôle du piano sur petit écran couché : les signes des touches sont plus gros.
+- Lecteur d’écran : la séance ouverte, le jeu d’oreille et les étoiles se disent.
+
 ## [0.38.0] — 2026-12-30 — L’application se fait entendre
 
 - Lecteur d’écran : la note à jouer se dit, et chaque écran annonce son titre.

@@ -65,6 +65,7 @@ suivant ; le reste est noté ici.
 | 52 | Accordeur : la question du jouet après trois doutes, prudence après un grand saut, « Si vous êtes perdu » replié ; revue : `docs/revues/lot-49-a-54.md` | livré |
 | 53 | Accords, essai et contrôle en gros texte ou couché ; grande étoile de la ronde, qui s’arrête après cinq minutes sans geste ; revue : `docs/revues/lot-49-a-54.md` | livré |
 | 54 | Étoile refusée dite sur « Bravo ! », fichier effacé réparé, navigateur qui ne garde rien, synthé qui abandonne un contexte figé ; revue : `docs/revues/lot-49-a-54.md` | livré |
+| 55 | Restes des lots 50, 52 et 53 : focus sur la séance ouverte (#168), étoiles dites avec « Bravo ! » (#169), jeux d’oreille distingués (#170), « Pincez la corde » à l’écran dès l’écoute (#171), signes du contrôle à 568 × 320 (#172) ; revue : `docs/revues/lot-55.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -157,16 +158,15 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 55 : au micro, quand « Bravo ! » est dit par la voix de l’écran, les étoiles ne le sont pas.
+- Restes à l’écran : #173 ; hors ligne : #174.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.
-- Lot 50 : « Ouvrir la séance N » fait défiler la page sans rien dire au lecteur d'écran ; les trois jeux d'oreille ont le même titre à l'écran ; les étoiles d'un morceau ne sont pas dites avec « Bravo ! » (Inès).
 - Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.
 - Lot 52, accordeur : trois pincements douteux et 400 ms sont choisis, pas mesurés ; une vraie guitare dans un fort ronflement peut voir la question du jouet (#43).
 - Lot 52, accordeur : à 200 %, et dès 150 % à 320 × 568, la ligne du micro est au-dessus de l'écran et la fin du geste (« arrêtez ») demande de faire défiler (Mamie Odile, Gaspard).
-- Lot 52, accordeur : téléphone couché, avant le premier pincement, « Pincez la corde N » est sous l'écran.
 - Lot 53, accords sur tablette couchée (600 à 800 px de haut) : la consigne passe sous l'écran, dès 100 % à 600 px ; deux colonnes sont à concevoir (Mamie Odile).
 - Lot 53, accords : guitare à 130 % sur 360 × 640, il manque environ 20 px de la consigne ; téléphone couché, elle commence encore bas.
 - Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
-- Lot 53, contrôle à 568 × 320 : les signes des touches ne font que 7 à 9 px (Noé).
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
 - Lot 54 : si le code de l'application est effacé du téléphone et qu'il n'y a pas de réseau, l'écran est blanc : la réparation part de la page, qui ne démarre pas (Mamie Odile).
 - Lot 54 : l'installation ne vérifie pas les empreintes, seulement la réparation ; deux versions lues pendant une publication pourraient se mêler (relecture adverse, déduit).
