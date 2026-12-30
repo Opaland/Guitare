@@ -235,6 +235,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const toucheApprise = clavierAppris && auMicro && ecoute.hz !== null ? reconnaitreTouche(clavierAppris, ecoute.hz) : null
   const entendue = !auMicro || ecoute.hz === null ? null : clavierAppris ? (toucheApprise === null ? null : 60 + toucheApprise) : noteLaPlusProche(ecoute.hz, la).midi
   const sonInconnu = clavierAppris !== null && auMicro && ecoute.hz !== null && toucheApprise === null
+  /** Ce que le micro entend, là où l'aide a pris la place de la phrase. */
+  const enCourt = sonInconnu ? 'Son inconnu.' : entendue === null ? 'Aucune note.' : `J’entends le ${nom(entendue)}.`
 
   // Où commence chaque ligne, et laquelle est en cours.
   const debuts = morceau.lignes.map((_, l) => morceau.lignes.slice(0, l).reduce((a, ligne) => a + ligne.length, 0))
@@ -400,7 +402,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                 <div className="deux-issues" data-testid="refaire-controle" ref={aide}>
                   <p>
                     <strong>Rien n'avance{'\u00a0'}?</strong>{' '}
-                    <span data-testid="entendu">{sonInconnu ? 'Son inconnu.' : entendue === null ? 'Aucune note.' : `J’entends le ${nom(entendue)}.`}</span>
+                    <span data-testid="entendu">{enCourt}</span>
                   </p>
                   <div className="boutons compacts">
                     <a className="bouton secondaire" href={lien('piano/controle', ici)}>
@@ -440,7 +442,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                 <span data-testid="vers-controle">
                   Rien n'avance{'\u00a0'}? <a href={lien('piano/controle', ici)}>Contrôlez le clavier</a>{'\u00a0'}: décalé ou jouet, l'application peut l'apprendre.
                 </span>
-              )}
+              )}{' '}
+              {/* Montré seulement quand l'écran est trop bas pour garder la phrase : jamais les deux (#173). */}
+              <span className="entendu-court" data-testid="entendu-court">{enCourt}</span>
             </p>
           )}
         </>
