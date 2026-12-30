@@ -251,22 +251,28 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   // Téléphone couché : la partition à gauche, l'instrument à droite (revue du lot 6).
   const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
   const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
-  // Placé d'après le morceau entier, même quand on n'en joue qu'une ligne : une note garde sa hauteur et sa taille (#179).
-  const { echelle, hauteur, decalage, ecarts } = useMemo(
-    () => placerLeMorceau(entier.lignes, place, grossi, placePourUneRangee(fenetre.hauteur)),
-    [entier, place, grossi, fenetre.hauteur],
+  // Placé d'après le morceau entier, même quand on n'en joue qu'une ligne : une note garde sa hauteur (#179).
+  const { echelles, hauteur, decalage, ecarts } = useMemo(
+    () => placerLeMorceau(entier.lignes, place, grossi, placePourUneRangee(fenetre.largeur, fenetre.hauteur, !!entier.paroles)),
+    [entier, place, grossi, fenetre.largeur, fenetre.hauteur],
   )
-  const ecartDe = useCallback((l: number) => ecarts[ligne ? ligne - 1 : l]!, [ecarts, ligne])
+  const mesures = useCallback((l: number) => ({ echelle: echelles[ligne ? ligne - 1 : l]!, ecart: ecarts[ligne ? ligne - 1 : l]! }), [echelles, ecarts, ligne])
   // Toutes les rangées ont la même hauteur ; une ligne chantée ajoute l'anneau et le mot : l'instrument ne bouge pas
   // sous le doigt (relecture du lot 22).
   const hauteurDeLigne = hauteur + (morceau.paroles ? 32 : 0)
   const taillesDesMots = useMemo(
-    () => morceau.lignes.map((notes, l) => morceau.paroles && tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centresDesNotes(notes, echelle, ecartDe(l)))),
-    [morceau, echelle, ecartDe],
+    () =>
+      morceau.lignes.map((notes, l) => {
+        if (!morceau.paroles) return undefined
+        const { echelle, ecart } = mesures(l)
+        return tailleDesMots(mesurerLesMots(syllabes(morceau.paroles[l]!)), centresDesNotes(notes, echelle, ecart))
+      }),
+    [morceau, mesures],
   )
-  const styleDeLigne = (l: number) => ({ gap: ecartDe(l), minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
+  const styleDeLigne = (l: number) => ({ gap: mesures(l).ecart, minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
+    const { echelle } = mesures(l)
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i

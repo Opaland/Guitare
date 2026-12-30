@@ -555,8 +555,9 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) 296px; }
 }
 /* Des ronds qui montent de 5 à 6 px par touche prennent de la hauteur : elle vient des vides et du bas des touches,
-   jamais des mots ni de la note à jouer (#179). */
-@media (max-height: 1000px) and (orientation: portrait), (orientation: landscape) and (max-height: 620px) {
+   jamais des mots ni de la note à jouer (#179). `placePourUneRangee` (partition.ts) compte ces places : changer l'un,
+   c'est mesurer l'autre. */
+@media (max-height: 1000px) {
   .page:has(> .partition) > .partition { gap: 4px; padding-block: 14px 6px; }
   .page:has(> .partition) > .partition:not(.chantee) .lignes { row-gap: 14px; }
   .page:has(> .partition) > .partition:not(.chantee) .ligne.partie { bottom: calc(100% + 14px); }
@@ -564,15 +565,31 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .partition.chantee .ligne.partie { bottom: calc(100% + 6px); }
 }
 @media (orientation: landscape) and (max-height: 620px) { .page:has(> .partition) > .partition { gap: 2px; padding-block: 12px 6px; } }
-@media (max-height: 1000px) and (orientation: portrait) { .page:has(> .partition) > .clavier:not(:has(button)) { height: 112px; } }
-@media (max-height: 700px) and (orientation: portrait) {
-  .page:has(> .partition):has(> .oreille) { gap: 8px; }
-  .page:has(> .partition) > .clavier:has(button) { height: 164px; }
+@media (max-height: 1000px) and (min-height: 621px) { .page:has(> .partition) > .clavier:not(:has(button)) { height: 112px; } }
+/* Au micro, au-delà des petits téléphones (déjà réglés plus haut), la carte d'écoute se tasse aussi : « Écouter » reste dessous. */
+@media (max-height: 900px) and (min-height: 701px) {
+  .page:has(> .partition):has(> .oreille) { gap: 10px; }
+  .page:has(> .partition) > .oreille { padding: 6px 10px; font-size: 0.9rem; line-height: 1.25; }
   .page:has(> .partition) > .clavier:not(:has(button)) { height: 98px; }
+  .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
 }
-@media (max-height: 600px) and (orientation: portrait) {
-  .page:has(> .partition):has(> .oreille) { gap: 6px; }
-  .page:has(> .partition) > .clavier:has(button) { height: 156px; }
+/* Une colonne, jusqu'à 720 px de haut : les mêmes places partout, pour qu'un pixel d'écran de plus ne rapetisse rien. */
+@media (max-height: 720px) and (orientation: portrait), (max-height: 720px) and (min-height: 621px) {
+  .page:has(> .partition), .page:has(> .partition):has(> .oreille) { gap: 6px; --haut: 8px; }
+  .page:has(> .partition) > .partition { padding-block: 12px 4px; }
+  .page:has(> .partition) > .partition.chantee .lignes { row-gap: 4px; }
+  .page:has(> .partition) > .partition.chantee .ligne.partie { bottom: calc(100% + 4px); }
+  .page:has(> .partition) > .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
+  .page:has(> .partition) > .clavier:has(button) { height: clamp(144px, 28vh - 15px, 164px); }
+  .page:has(> .partition) > .clavier:not(:has(button)) { height: 84px; }
+  .page:has(> .partition) > .bravo { padding: 8px; gap: 6px; }
+}
+/* Téléphone couché très bas : la ligne suivante garde ses mots à l'écran. */
+@media (orientation: landscape) and (max-height: 380px) {
+  .page:has(> .partition) > .partition.chantee { padding-block: 10px 4px; gap: 0; }
+  .page:has(> .partition) > .partition.chantee .lignes { row-gap: 2px; padding-top: 2px; }
+  .page:has(> .partition) > .partition.chantee .ligne.partie { bottom: calc(100% + 2px); }
+  .page:has(> .partition) > .partition.chantee .lignes-faites svg { width: 14px; height: 14px; }
 }
 /* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
 :where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }

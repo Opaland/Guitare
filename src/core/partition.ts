@@ -83,50 +83,55 @@ export function monteesDe(notes: readonly { midi: number }[], pas = PAS_DE_MONTE
   }))
 }
 
-/**
- * La hauteur qu'une rangée de ronds peut prendre, sans ses mots : sur un petit téléphone, la note à jouer, sa touche
- * et « Écouter » doivent rester ensemble à l'écran. Ailleurs, la place ne manque pas.
- */
-export function placePourUneRangee(hauteurEcran: number): number {
-  if (hauteurEcran <= 340) return 64
-  if (hauteurEcran <= 600) return 70
-  if (hauteurEcran > 900) return Infinity
-  // À trois lignes, chacune a moins de place.
-  return lignesVisibles(hauteurEcran) > 2 ? 70 : 78
-}
+/** Même quand la hauteur manque, un rond qui avait la place d'être gros garde 48 px : l'enfant s'y repère. */
+export const PLANCHER = 48 / 56
 
-/** Ce que prennent, au-dessus et au-dessous de la note la plus grave, des ronds montés d'autant. */
-function encombrement(notes: readonly NoteDessinee[], montees: Map<number, number>, echelle: number): { dessus: number; dessous: number } {
-  const demie = (n: NoteDessinee) => (hauteurRonde(n.midi, n.temps) * echelle) / 2
-  return {
-    dessus: Math.max(...notes.map((n) => montees.get(n.midi)! + demie(n))),
-    dessous: Math.max(...notes.map((n) => demie(n) - montees.get(n.midi)!)),
-  }
+/**
+ * La hauteur qu'une rangée de ronds peut prendre, sans ses mots : la note à jouer, sa touche et « Écouter » restent
+ * ensemble à l'écran. C'est la place réelle, partagée entre les lignes montrées : tout ce qui n'est pas une rangée a été
+ * mesuré dans une police large (`styles.css`, #179). Une ligne sans paroles récupère la place des mots.
+ */
+export function placePourUneRangee(largeur: number, hauteur: number, chantee: boolean): number {
+  const sansMots = chantee ? 0 : 20
+  // Couché, l'instrument est à côté : seule la partition doit tenir.
+  if (estCouche(largeur, hauteur)) return 77 + (hauteur - 320) / 2 + sansMots
+  // Jusqu'à 720 px, le clavier rend 28 % de ce que l'écran perd.
+  if (hauteur <= 720) return 83 + 0.36 * (hauteur - 568) + sansMots
+  return (hauteur - (hauteur <= 1000 ? 466 : 490)) / lignesVisibles(hauteur) - 32 + sansMots
 }
 
 /**
- * La place du morceau entier. Une seule taille de rond et une seule échelle de hauteurs pour toutes ses lignes : une note
- * se compare d'une ligne à l'autre, et reste la même quand on ne joue qu'une ligne (#179). `hauteur` : celle d'une rangée ;
- * `decalage` : de combien descendre un rond depuis le milieu de sa rangée ; `ecarts` : l'espace entre les ronds, par ligne.
+ * La place du morceau entier. Une seule échelle de hauteurs pour toutes ses lignes : le centre d'une note est à la même
+ * hauteur d'une ligne à l'autre, et quand on ne joue qu'une ligne (#179). La taille des ronds, elle, est celle de chaque
+ * ligne : la plus longue ne rapetisse pas les autres, l'enfant se repère à la couleur et au signe. `hauteur` : celle d'une
+ * rangée ; `decalage` : de combien descendre un rond depuis le milieu de sa rangée ; `echelles` et `ecarts` (l'espace
+ * entre les ronds) : par ligne.
  */
-export function placerLeMorceau(lignes: readonly (readonly NoteDessinee[])[], disponible = 288, grossi = 1, hauteurMax = Infinity): { echelle: number; hauteur: number; decalage: (midi: number) => number; ecarts: number[] } {
-  const notes = lignes.flat()
-  const mesurer = (pas: number, echelle: number) => {
-    const montees = new Map([...monteesDe(notes, pas)].map(([midi, m]) => [midi, m * grossi]))
-    const { dessus, dessous } = encombrement(notes, montees, echelle)
-    return { hauteur: dessus + dessous, decalage: (midi: number) => (dessus - dessous) / 2 - montees.get(midi)! }
+export function placerLeMorceau(lignes: readonly (readonly NoteDessinee[])[], disponible = 288, grossi = 1, hauteurMax = Infinity): { echelles: number[]; hauteur: number; decalage: (midi: number) => number; ecarts: number[] } {
+  const naturelles = lignes.map((l) => echelleDeLigne(l, disponible, grossi))
+  const mesurer = (pas: number, plafond: number) => {
+    const montees = new Map([...monteesDe(lignes.flat(), pas)].map(([midi, m]) => [midi, m * grossi]))
+    const echelles = naturelles.map((e) => Math.min(e, plafond))
+    const ronds = lignes.flatMap((ligne, l) => ligne.map((n) => ({ montee: montees.get(n.midi)!, demie: (hauteurRonde(n.midi, n.temps) * echelles[l]!) / 2 })))
+    // Ce que les ronds prennent au-dessus et au-dessous de la note la plus grave.
+    const dessus = Math.max(...ronds.map((r) => r.montee + r.demie))
+    const dessous = Math.max(...ronds.map((r) => r.demie - r.montee))
+    return { echelles, hauteur: dessus + dessous, decalage: (midi: number) => (dessus - dessous) / 2 - montees.get(midi)! }
   }
-  // La ligne la plus longue décide pour toutes. Trop haut ? On serre d'abord la montée, puis les ronds.
-  let echelle = Math.min(...lignes.map((l) => echelleDeLigne(l, disponible, grossi)))
-  const pas = mesurer(PAS_DE_MONTEE, echelle).hauteur <= hauteurMax ? PAS_DE_MONTEE : PAS_SERRE
-  while (echelle > 0.4 && mesurer(pas, echelle).hauteur > hauteurMax) echelle -= 0.01
-  // Une ligne courte garde la largeur qu'elle avait : ses mots aussi.
-  const ecarts = lignes.map((l) => {
+  // Trop haut ? On serre d'abord la montée, puis les plus gros ronds seulement, jusqu'au plancher.
+  let plafond = Math.max(...naturelles)
+  const pas = mesurer(PAS_DE_MONTEE, plafond).hauteur <= hauteurMax ? PAS_DE_MONTEE : PAS_SERRE
+  // Si même le plancher ne suffit pas, inutile de rapetisser un rond qui ne gagne rien.
+  const visee = Math.max(hauteurMax, mesurer(pas, PLANCHER).hauteur)
+  while (plafond > PLANCHER && mesurer(pas, plafond).hauteur > visee) plafond = Math.max(PLANCHER, plafond - 0.01)
+  const place = mesurer(pas, plafond)
+  // Une ligne aux ronds serrés garde la largeur qu'elle avait : ses mots aussi.
+  const ecarts = lignes.map((l, i) => {
     const ronds = l.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0)
-    const largeur = (ronds + (l.length - 1) * ECART) * echelleDeLigne(l, disponible, grossi)
-    return l.length > 1 ? (largeur - ronds * echelle) / (l.length - 1) : 0
+    const largeur = (ronds + (l.length - 1) * ECART) * naturelles[i]!
+    return l.length > 1 ? (largeur - ronds * place.echelles[i]!) / (l.length - 1) : 0
   })
-  return { echelle, ecarts, ...mesurer(pas, echelle) }
+  return { ...place, ecarts }
 }
 
 /** Réduit une ligne trop longue pour qu'elle tienne sur un petit téléphone sans passer à la ligne. */

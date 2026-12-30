@@ -16,11 +16,12 @@ const rangees = (page: Page) => page.getByTestId('partition').locator('.ligne:no
 }))
 
 /** Vérifie des rangées contre les hauteurs déjà vues du morceau, et les y ajoute. */
-function comparer(m: Morceau, vues: Awaited<ReturnType<typeof rangees>>, premiere: number, hauteurs: Map<number, number>, tailles: Map<string, number>) {
+function comparer(m: Morceau, vues: Awaited<ReturnType<typeof rangees>>, premiere: number, hauteurs: Map<number, number>) {
   vues.forEach((ronds, l) => {
     const ligne = m.lignes[premiere + l]!
     const ou = `${m.id}, ligne ${premiere + l + 1}`
     expect(ronds, ou).toHaveLength(ligne.length)
+    const tailles = new Map<string, number>()
     ronds.forEach((r, i) => {
       const { midi, temps } = ligne[i]!
       const deja = hauteurs.get(midi) ?? r.milieu
@@ -47,22 +48,21 @@ const PAR_SIX = [0, 6, 12].map((i) => MORCEAUX.slice(i, i + 6))
 if (PAR_SIX.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
 
 for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) for (const groupe of PAR_SIX) {
-  test(`${largeur} × ${hauteur}, ${groupe[0]!.id} et la suite : une note garde sa hauteur et sa taille sur toutes les lignes, même jouées seules ; deux voisines s’écartent`, async ({ page }) => {
+  test(`${largeur} × ${hauteur}, ${groupe[0]!.id} et la suite : une note garde sa hauteur sur toutes les lignes, même jouées seules ; deux voisines s’écartent`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const m of groupe) {
       const hauteurs = new Map<number, number>()
-      const tailles = new Map<string, number>()
       await page.goto(`./#/morceaux/${m.id}`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.titre)
       const vues = await rangees(page)
       expect(vues, m.id).toHaveLength(Math.min(2, m.lignes.length))
-      comparer(m, vues, 0, hauteurs, tailles)
+      comparer(m, vues, 0, hauteurs)
       for (const ligne of lignesDifferentes(m)) {
         await page.goto(`./#/morceaux/${m.id}/ligne/${ligne}`)
         await expect(page.getByTestId('partition').locator('.ronde')).toHaveCount(m.lignes[ligne - 1]!.length)
         await expect(page.getByText(`la ligne ${ligne} sur ${m.lignes.length}`)).toBeVisible()
-        comparer(m, await rangees(page), ligne - 1, hauteurs, tailles)
+        comparer(m, await rangees(page), ligne - 1, hauteurs)
       }
       expect(hauteurs.size, m.id).toBeGreaterThanOrEqual(2)
       ecarts(m, hauteurs)
@@ -70,8 +70,8 @@ for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) 
   })
 }
 
-for (const [largeur, hauteur, taille] of [[360, 640, 100], [360, 640, 150], [320, 568, 100], [640, 360, 100], [412, 823, 100]] as const) for (const police of ['', 'DejaVu Sans']) {
-  test(`${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`} : tous les morceaux montrent ensemble la note, la touche et « Écouter »`, async ({ page }) => {
+for (const [largeur, hauteur, taille] of [[360, 640, 100], [360, 640, 150], [320, 568, 100], [640, 360, 100], [412, 823, 100], [393, 851, 100]] as const) for (const police of ['', 'DejaVu Sans']) {
+  test(`${largeur} × ${hauteur} à ${taille} %${police && `, ${police}`} : tous les morceaux montrent ensemble la note${taille === 100 ? ', la touche et « Écouter »' : ' et la touche'}`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
     await page.goto('./#/')
@@ -88,22 +88,33 @@ for (const [largeur, hauteur, taille] of [[360, 640, 100], [360, 640, 150], [320
   })
 }
 
-for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) {
-  test(`au micro, ${largeur} × ${hauteur} : le morceau qui a le plus de hauteurs garde sa note et sa touche à l’écran`, async ({ page }) => {
+// Droit (320 et 360 px de large), le parcours du lot 16 le vérifie déjà, « Écouter » compris (morceaux.spec.ts).
+test('au micro, 640 × 360 : la note, sa touche et ce qu’on entend restent à l’écran, même quand le morceau monte haut', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await fauxMicro(page, [])
+  for (const id of ['ah-vous-dirai-je-maman', 'frere-jacques', 'il-etait-une-bergere']) {
+    await page.goto('about:blank')
+    await page.goto(`./#/morceaux/${id}`)
+    await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans' !important }" })
+    await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+    await expect(page.getByTestId('entendu'), id).toBeVisible()
+    await expect(page.locator('.ronde-active'), id).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.touche.en-avant'), id).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('entendu'), id).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test('« Je descends l’escalier » : la ligne longue rapetisse seule, les autres gardent leurs gros ronds (revue du lot 61)', async ({ page }) => {
+  for (const [largeur, hauteur] of [[360, 640], [1280, 800]] as const) {
     await page.setViewportSize({ width: largeur, height: hauteur })
-    await fauxMicro(page, [])
-    for (const id of ['ah-vous-dirai-je-maman', 'frere-jacques', 'il-etait-une-bergere']) {
-      await page.goto('about:blank')
-      await page.goto(`./#/morceaux/${id}`)
-      await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans' !important }" })
-      await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-      await expect(page.getByTestId('entendu'), id).toBeVisible()
-      await expect(page.locator('.ronde-active'), id).toBeInViewport({ ratio: 1 })
-      await expect(page.locator('.touche.en-avant'), id).toBeInViewport({ ratio: 1 })
-      await expect(page.getByTestId('entendu'), id).toBeInViewport({ ratio: 1 })
+    // La troisième : huit notes courtes, 72 % d'un rond de 40 px.
+    for (const [ligne, taille] of [[1, 56], [3, 29]] as const) {
+      await page.goto(`./#/morceaux/mi-re-do/ligne/${ligne}`)
+      await expect(page.getByText(`la ligne ${ligne} sur 4`)).toBeVisible()
+      expect(Math.max(...(await rangees(page))[0]!.map((r) => r.taille)), `${largeur} × ${hauteur}, ligne ${ligne}`).toBe(taille)
     }
-  })
-}
+  }
+})
 
 for (const largeur of [320, 360, 412]) {
   test(`liste des morceaux, ${largeur} px : sur l’aperçu aussi, deux notes voisines s’écartent d’au moins 5 px, sur une rangée`, async ({ page }) => {

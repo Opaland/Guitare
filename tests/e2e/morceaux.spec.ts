@@ -297,9 +297,12 @@ test('Frère Jacques sur un petit téléphone : la note à jouer et sa touche ti
     }
     await clavier.getByRole('button', { name: touche }).click()
   }
-  // La cinquième ligne a six notes : elle tient sur une seule rangée. Un rond, la montée du Sol grave au La (#179) et son mot font 109 px.
-  const rangee = (await page.getByTestId('partition').locator('.ligne').first().boundingBox())!
-  expect(rangee.height).toBeLessThan(115)
+  // La cinquième ligne a six notes : elle tient sur une seule rangée. Un rond, la montée du Sol grave au La (#179) et son mot
+  // font 122 px ; repliée, elle en ferait au moins 157. La ligne qui vient de partir (`.partie`) n'est pas celle qu'on mesure.
+  const jouee = page.getByTestId('partition').locator('.ligne:not(.partie)').first()
+  await expect(jouee.locator('.ronde')).toHaveCount(6)
+  await expect(jouee.locator('.ronde-active')).toHaveCount(1)
+  expect((await jouee.boundingBox())!.height).toBeLessThan(140)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
@@ -643,6 +646,7 @@ for (const [largeur, hauteur] of [[320, 568], [360, 640]] as const) {
       await page.getByRole('button', { name: bouton }).click()
       await expect(page.getByTestId('entendu')).toBeVisible()
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+      await expect(active(page), id).toBeInViewport({ ratio: 1 })
       await expect(page.getByTestId('entendu'), id).toBeInViewport({ ratio: 1 })
       await expect(page.locator('.touche.en-avant, .fil.en-avant'), id).toBeInViewport({ ratio: 1 })
       await expect(page.getByRole('button', { name: 'Écouter' }), id).toBeInViewport({ ratio: 1 })
