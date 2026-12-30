@@ -34,11 +34,22 @@ for (const [id, nom, texte] of MORCEAUX) {
     })
   }
 
-  test(`${id}, texte à 200 % : aucun mot coupé, rien ne déborde`, async ({ page }) => {
+  for (const taille of [100, 115, 130, 150, 175, 200]) test(`${id}, texte à ${taille} % : aucun mot coupé, rien ne déborde`, async ({ page }) => {
     await vraieGuitare(page)
-    for (const [l, h] of [[320, 568], [360, 640], [640, 360]] as const) {
-      await ouvrir(page, id, l, h, 200)
+    for (const [l, h] of [[320, 568], [360, 640], [390, 844], [412, 915], [568, 320], [640, 360]] as const) {
+      await ouvrir(page, id, l, h, taille)
       const bouton = page.getByRole('button', { name: nom })
+      // `body` permet de couper un mot trop long : rien ne déborde alors, il faut compter les lignes de chaque mot.
+      const coupes = await bouton.evaluate((e) => {
+        const texte = [...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE)!
+        return [...texte.textContent!.matchAll(/\S+/g)].filter((m) => {
+          const mot = document.createRange()
+          mot.setStart(texte, m.index)
+          mot.setEnd(texte, m.index + m[0].length)
+          return new Set([...mot.getClientRects()].map((r) => Math.round(r.top))).size > 1
+        }).map((m) => m[0])
+      })
+      expect(coupes, `${l} × ${h}`).toEqual([])
       expect(await bouton.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
       const { x: gauche, width } = (await bouton.boundingBox())!
       expect(gauche).toBeGreaterThanOrEqual(0)
@@ -56,10 +67,27 @@ test('dès la première note, « Au début » prend la place ; le bouton du micr
   await expect(rangee.getByRole('button', { name: 'Au début' })).toBeVisible()
   await expect(rangee.locator(vraiBouton(page))).toHaveCount(0)
   await expect(vraiBouton(page)).toHaveCount(1)
-  await page.getByRole('button', { name: 'Au début' }).click()
-  await expect(rangee.locator(vraiBouton(page))).toHaveCount(1)
-  await expect(vraiBouton(page)).toHaveCount(1)
 })
+
+for (const [id] of MORCEAUX) for (const [largeur, hauteur] of [[320, 568], [360, 640], [390, 844], [844, 390]] as const) {
+  test(`${id}, ${largeur} × ${hauteur} : « Au début » touché deux fois au même endroit n’ouvre pas le micro`, async ({ page }) => {
+    await vraieGuitare(page)
+    await page.addInitScript(() => {
+      MediaDevices.prototype.getUserMedia = () => {
+        (window as { demandes?: number }).demandes = 1
+        return new Promise(() => undefined)
+      }
+    })
+    await ouvrir(page, id, largeur, hauteur)
+    await page.locator('.touche.en-avant, .fil.en-avant').first().dispatchEvent('pointerdown')
+    const { x, y, width, height } = await boite(page, 'Au début')
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await expect(page.getByRole('button', { name: 'Au début' })).toHaveCount(0)
+    expect(await page.evaluate(() => (window as { demandes?: number }).demandes)).toBeUndefined()
+    await expect(vraiBouton(page)).toHaveCount(1)
+  })
+}
 
 test('« Écouter » devient « Stop » sans bouger sous le doigt, et le micro ne s’ouvre pas pendant ce temps', async ({ page }) => {
   await ouvrir(page, 'coucou', 360, 640)

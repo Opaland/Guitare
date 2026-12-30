@@ -15,6 +15,11 @@ Lire `README.md`, puis `docs/LOTS.md` (où en est-on) avant de reprendre.
   dépendances et `CHROME` ; avant une commande git, ni push forcé, ni push
   sur `main`, ni `--no-verify`, et pas de commit si le lint ou les types
   cassent.
+- Autorisations (`.claude/settings.json`, choisies par Cédric) : la porte,
+  `npm ci`, les commits et le push d'une branche `claude/…` passent sans
+  question ; une dépendance (`npm install`) ou un changement des réglages et
+  des crochets se demande ; push forcé, push sur `main`, `--no-verify`,
+  `npm publish` et suppression du dépôt sont interdits.
 - Avant toute PR : `npm run porte`.
 - Après une revue de personas : ranger le rapport dans
   `docs/revues/lot-N.md`, corriger le bloquant et le gênant dans le lot

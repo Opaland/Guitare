@@ -507,7 +507,12 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 /* « Vrai clavier » à côté d'« Écouter » (lot 62) : il se plie sur deux lignes avant de passer dessous. */
 .page:has(> .partition) > .boutons.duo { gap: 8px; }
 .page:has(> .partition) > .boutons.duo .bouton.grand { flex: 0 0 auto; padding-inline: clamp(8px, 4vw, 24px); }
-.page:has(> .partition) > .boutons.duo .bouton.vrai { flex: 1 1 min-content; max-width: max-content; gap: 6px; font-size: 1.05rem; line-height: 1.15; padding-inline: clamp(8px, 3vw, 16px); text-align: left; }
+.page:has(> .partition) > .boutons.duo .bouton.vrai { flex: 1 1 min-content; max-width: max-content; overflow-wrap: normal; gap: 6px; font-size: 1.05rem; line-height: 1.15; padding-inline: clamp(8px, 3vw, 16px); text-align: left; }
+/* Couché, la colonne est étroite : les marges cèdent avant les mots. */
+@media (orientation: landscape) and (max-height: 620px) {
+  .page:has(> .partition) > .boutons.duo .bouton.grand { padding-inline: 10px; }
+  .page:has(> .partition) > .boutons.duo .bouton.vrai { padding-inline: 8px; }
+}
 .vrai svg { flex: none; }
 /* Écran très court : tout se resserre pour que « Écouter » et « Le suivant » restent visibles. */
 /* Petit téléphone : les ronds aigus montent (#147), « Écouter » garde sa marge au bas de l'écran. */
