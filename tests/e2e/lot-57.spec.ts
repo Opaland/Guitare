@@ -100,7 +100,8 @@ for (const sons of ['les enregistrements', 'les notes simples'] as const) {
     expect(max).toBeLessThan(haut)
     // La note part 20 ms après le toucher ; un compresseur la retiendrait 6 ms de plus.
     expect(debut).toBeGreaterThan(0.0199)
-    expect(debut).toBeLessThan(0.0205)
+    // WebKit décode l'enregistrement avec 3,6 ms de silence devant.
+    expect(debut).toBeLessThan(sons === 'les enregistrements' ? 0.025 : 0.0205)
   })
 
   for (const son of ['piano', 'guitare']) test(`dix doigts, trois fois de suite, au jeu libre (${son}), ${sons} : jamais au niveau maximal`, async ({ page }) => {
