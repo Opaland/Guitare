@@ -66,6 +66,7 @@ suivant ; le reste est noté ici.
 | 53 | Accords, essai et contrôle en gros texte ou couché ; grande étoile de la ronde, qui s’arrête après cinq minutes sans geste ; revue : `docs/revues/lot-49-a-54.md` | livré |
 | 54 | Étoile refusée dite sur « Bravo ! », fichier effacé réparé, navigateur qui ne garde rien, synthé qui abandonne un contexte figé ; revue : `docs/revues/lot-49-a-54.md` | livré |
 | 55 | Restes des lots 50, 52 et 53 : focus sur la séance ouverte (#168), étoiles dites avec « Bravo ! » (#169), jeux d’oreille distingués (#170), « Pincez la corde » à l’écran dès l’écoute (#171), signes du contrôle à 568 × 320 (#172) ; revue : `docs/revues/lot-55.md` | livré |
+| 56 | Code de l’application effacé et pas de réseau : un message au lieu d’un écran blanc, même si le réseau reste muet ; une version ne s’installe que complète (#174) ; revue : `docs/revues/lot-56.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -159,7 +160,7 @@ Dettes notées au fil des lots :
 ## Reporté
 
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
-- Restes à l’écran : #173 ; hors ligne : #174.
+- Restes à l’écran : #173 ; hors ligne (lot 56) : #180.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.
 - Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.
 - Lot 52, accordeur : trois pincements douteux et 400 ms sont choisis, pas mesurés ; une vraie guitare dans un fort ronflement peut voir la question du jouet (#43).
@@ -168,8 +169,6 @@ Dettes notées au fil des lots :
 - Lot 53, accords : guitare à 130 % sur 360 × 640, il manque environ 20 px de la consigne ; téléphone couché, elle commence encore bas.
 - Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
-- Lot 54 : si le code de l'application est effacé du téléphone et qu'il n'y a pas de réseau, l'écran est blanc : la réparation part de la page, qui ne démarre pas (Mamie Odile).
-- Lot 54 : l'installation ne vérifie pas les empreintes, seulement la réparation ; deux versions lues pendant une publication pourraient se mêler (relecture adverse, déduit).
 - Lot 54 : un seul son manquant hors ligne et toutes les notes passent en note simple (existait au lot 42) ; deux onglets : si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.
 - Lot 54 : le refus de garder l'application n'est vérifié que sur Chromium, et le son figé jamais sur un vrai iPhone (#43).
 - Lot 48 : Le repère de hauteur vaut par ligne : il repart de zéro à chaque ligne (revue du lot 48, Noé).

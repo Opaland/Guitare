@@ -1,5 +1,5 @@
 /* Service worker de Do Ré Mi Couleurs — généré au build (vite.config.ts). */
-/* global self, caches, crypto, fetch, setTimeout, AbortController, AbortSignal, Request, Response, TextDecoder, URL */
+/* global self, caches, crypto, fetch, setTimeout, clearTimeout, AbortController, AbortSignal, Request, Response, TextDecoder, URL */
 const CACHE = 'doremi-__VERSION__'
 /** L'application : gardée d'abord, tout ou rien. */
 const FICHIERS = '__FICHIERS__'
@@ -101,12 +101,23 @@ async function garderTout() {
 }
 
 /**
+ * Un réseau connecté qui ne répond jamais laisserait l'écran blanc, sans un mot : au-delà, c'est un échec, et la page
+ * montre son message. Seul le début de la réponse est compté : un réseau lent garde tout son temps pour la suite.
+ */
+const SILENCE = 10_000
+function sansSilence(demande) {
+  const c = new AbortController()
+  const minuteur = setTimeout(() => c.abort(), SILENCE)
+  return fetch(demande, { signal: c.signal }).finally(() => clearTimeout(minuteur))
+}
+
+/**
  * Code effacé (#174) : la page gardée nomme des fichiers que le serveur n'a peut-être plus. Celle du serveur nomme
  * les siens. Rien si le code est là, sans réseau, ou si le serveur ne rend pas une page.
  */
 async function pageDuServeur(request) {
   if ((await Promise.all(CODE.map(lire))).every(Boolean)) return undefined
-  const reponse = await fetch(new Request(request.url, { cache: 'no-cache' })).catch(() => undefined)
+  const reponse = await sansSilence(new Request(request.url, { cache: 'no-cache' })).catch(() => undefined)
   // Une réponse redirigée serait refusée par le navigateur.
   return reponse?.ok && !reponse.redirected ? reponse : undefined
 }
@@ -151,13 +162,14 @@ self.addEventListener('fetch', (e) => {
   const { request } = e
   const adresse = new URL(request.url)
   if (request.method !== 'GET' || adresse.origin !== self.location.origin) return
-  const son = Object.keys(SONS).find((s) => new URL(s, self.location).pathname === adresse.pathname)
+  const demande = (f) => new URL(f, self.location).pathname === adresse.pathname
+  const son = Object.keys(SONS).find(demande)
   e.respondWith(
     lire(request).then(
       async (enCache) =>
         (enCache && request.mode === 'navigate' && (await pageDuServeur(request))) ||
         enCache ||
-        (son ? demander(son) : fetch(request)).catch(async () => (request.mode === 'navigate' && ((await lire('./')) ?? (await lire('index.html')))) || Response.error()),
+        (son ? demander(son) : CODE.some(demande) ? sansSilence(request) : fetch(request)).catch(async () => (request.mode === 'navigate' && ((await lire('./')) ?? (await lire('index.html')))) || Response.error()),
     ),
   )
 })

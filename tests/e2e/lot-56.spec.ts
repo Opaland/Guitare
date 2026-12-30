@@ -14,6 +14,8 @@ const NUMERO = '99.0.0'
 let serveur: Server
 let site = ''
 let coupe = false
+/** Connecté, mais rien ne répond jamais. */
+let muet = false
 /** La version suivante est publiée : son code a un autre nom, l'ancien n'existe plus. */
 let deuxieme = false
 /** Le travailleur de la version suivante n'arrive pas : elle ne s'installe pas. */
@@ -50,10 +52,11 @@ function servir(chemin: string): Buffer | string | null {
 }
 
 test.beforeEach(async () => {
-  coupe = deuxieme = sansTravailleur = retouche = false
+  coupe = muet = deuxieme = sansTravailleur = retouche = false
   lenteur = pages = 0
   serveur = createServer((q, r) => {
     if (coupe) return void q.socket.destroy()
+    if (muet) return
     const chemin = new URL(q.url!, 'http://x').pathname.slice(1) || 'index.html'
     if (chemin === 'index.html') pages++
     const octets = servir(chemin)
@@ -116,6 +119,20 @@ for (const [quoi, fins] of [['le code', ['.js']], ['les styles', ['.css']], ['le
     await expect(message(page)).toHaveCount(0)
   })
 }
+
+test('code effacé et réseau qui ne répond jamais : le message finit par venir ; réseau revenu, l’application s’ouvre', async ({ page }) => {
+  test.slow()
+  await effacer(page, '.js')
+  muet = true
+  // Dix secondes pour la page, dix pour le code.
+  await page.goto(`${site}?muette`, { waitUntil: 'commit', timeout: 30_000 })
+  await expect(message(page)).toBeVisible({ timeout: 30_000 })
+  muet = false
+  await reessayer(page).click()
+  await expect(accueil(page)).toBeVisible(LE_TEMPS)
+  await expect(message(page)).toHaveCount(0)
+  expect(await etoiles(page)).toBe(ETOILES)
+})
 
 test('« Réessayer » : sans réseau le message revient ; avec, l’application s’ouvre', async ({ page }) => {
   await effacer(page, '.js')
