@@ -29,13 +29,10 @@ for (const largeur of [360, 390]) {
 
 test('accueil : aucune tuile ne prend la couleur d’une note', async ({ page }) => {
   await page.goto('./')
-  const lire = () => page.locator('.tuile, .outil').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))
+  const lire = () => page.locator('.tuile').evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor))
   await page.locator('.tuile').first().waitFor()
   const fonds = await lire()
-  await page.goto('./#/instruments')
-  await page.locator('.outil').first().waitFor()
-  fonds.push(...(await lire()))
-  expect(fonds).toHaveLength(6)
+  expect(fonds).toHaveLength(4)
   const notes = Object.values(PALETTE).map((c) => rgb(c.fond))
   expect(fonds.filter((f) => notes.includes(f))).toEqual([])
 })

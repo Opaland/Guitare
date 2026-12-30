@@ -66,6 +66,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pastille-active { transform: scale(1.12); box-shadow: 0 0 0 5px var(--carte), 0 0 0 9px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); }
 .pastille-faite { opacity: 0.35; }
 
+.instruments { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+/* Une carte par instrument : le dessin et ce qu'on en fait, puis le geste, sur toute la largeur (lot 66). */
+.carte.instrument, .tete-jouet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.instrument > svg { flex: none; width: 84px; height: 84px; }
+/* Texte agrandi : sous le dessin plutôt qu'en bouts de mots à côté. */
+.instrument > div, .tete-jouet > div { flex: 1 1 9em; display: grid; gap: 4px; }
+.instrument p { line-height: 1.35; }
+.tete-jouet ~ .boutons .bouton { padding-inline: clamp(8px, 4vw, 24px); }
+.instrument .bouton { flex: 1 0 100%; }
 .tuiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
 .tuile { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 124px; padding: 12px 14px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 6px 0 rgb(43 33 64 / 0.12); }
 .tuile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(43 33 64 / 0.12); }
@@ -632,12 +641,6 @@ body { overflow-wrap: anywhere; }
 .onglet { min-width: 0; }
 
 /* —— Lot 12 : jouer sans instrument juste —— */
-.outils { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
-.outil { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; border-radius: var(--rayon); text-decoration: none; color: var(--encre); box-shadow: 0 4px 0 rgb(43 33 64 / 0.12); }
-.outil svg { flex: none; width: 34px; height: 34px; }
-.outil span { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.outil strong { font-size: 1rem; line-height: 1.15; }
-.outil small { font-size: 0.82rem; line-height: 1.2; opacity: 0.8; }
 
 .jeu-libre .clavier:has(button) { height: min(46vh, 320px); }
 /* Plusieurs doigts à la fois : ils jouent, ils n'agrandissent pas la page. */

@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.45.0] — 2026-12-30 — Une carte par instrument
+
+- Instruments : une carte pour la guitare, une pour le piano, et ce qu’on peut en faire.
+- La guitare-jouet a enfin son bouton : « Jouer avec », et trois gestes à faire ensemble.
+- Un doute, jouet ou vraie guitare ? La réponse se déplie, avec le bouton pour l’accorder.
+
 ## [0.44.0] — 2026-12-30 — « Il vous faut », en dessins
 
 - « Il vous faut » se voit : guitare, clavier, téléphone, et les vraies gommettes à coller.

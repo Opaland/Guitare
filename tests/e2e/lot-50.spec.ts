@@ -153,6 +153,7 @@ for (const geste of ['au clavier', 'au doigt'] as const) {
     const lire = await ecouterLeFocus(page)
     await fauxMicro(page, [{ midi: 40, debut: 0.6, duree: 1.6 }])
     await page.goto('./#/guitare')
+    await page.locator('summary', { hasText: 'Un doute' }).click()
     await activer(page, /^C'est une vraie guitare/)
     await expect(enFocus(page)).toHaveText('Pas besoin d\'avoir l\'oreille')
     await expect(page).toHaveTitle(`Accorder la guitare · ${APPLI}`)

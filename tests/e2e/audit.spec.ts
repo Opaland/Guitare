@@ -27,6 +27,7 @@ test('stockage interdit par le navigateur : l’application s’ouvre et se joue
   }
   // Sans stockage, la guitare est jouet ; « c’est une vraie » tient le temps de la page, et l’écran le dit.
   await page.goto('./#/guitare')
+  await page.locator('summary', { hasText: 'Un doute' }).click()
   await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accorder la guitare')
   await expect(page.getByRole('alert')).toContainText('il faudra le redire à la prochaine ouverture')
