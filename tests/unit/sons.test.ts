@@ -35,14 +35,14 @@ describe('un enregistrement manque (#176)', () => {
     const tous = ENREGISTREMENTS.clavier.map(midiDeLEnregistrement)
     for (const manque of tous.slice(1, -1)) {
       const reste = tous.filter((m) => m !== manque)
-      for (let midi = tous[0]!; midi <= tous.at(-1)!; midi++) expect(jouable(midi, reste), `sans ${manque}, note ${midi}`).toBe(true)
+      for (let midi = tous[0]!; midi <= tous.at(-1)!; midi++) expect(jouable(midi, reste, 'clavier'), `sans ${manque}, note ${midi}`).toBe(true)
     }
   })
 
   it('deux côte à côte : seules les notes à plus de trois demi-tons passent en note simple', () => {
     const reste = ENREGISTREMENTS.clavier.map(midiDeLEnregistrement).filter((m) => m !== 60 && m !== 63)
-    expect(Array.from({ length: 49 }, (_, i) => 36 + i).filter((m) => !jouable(m, reste))).toEqual([61, 62])
-    expect(jouable(60, [])).toBe(false)
+    expect(Array.from({ length: 49 }, (_, i) => 36 + i).filter((m) => !jouable(m, reste, 'clavier'))).toEqual([61, 62])
+    expect(jouable(60, [], 'clavier')).toBe(false)
   })
 })
 
