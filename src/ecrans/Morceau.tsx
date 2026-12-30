@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { estPanne, useEcoute } from '../audio/micro'
 import { useSilenceEnPartant } from '../audio/silence'
 import { couperLeSon, jouerNote } from '../audio/synthe'
@@ -7,7 +7,7 @@ import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { Cordes } from '../composants/Cordes'
 import { Ronde } from '../composants/Ronde'
-import { PanneDuMicro, surAppareilApple } from '../composants/Micro'
+import { DessinMicro, PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { RienGarde } from '../composants/RienGarde'
 import { montrerLeResultat, montrerSansDeranger } from '../composants/montrerLeResultat'
 import { AIDE_ECOUTE } from '../core/aide'
@@ -108,7 +108,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     else if (suivi.current.fausse) signalerUneFausse()
   }, [ecoute.trame, ecoute.hz, ecoute.volume, ecoute.sourd, auMicro, lecture, avancer, signalerUneFausse])
 
-  // Le bouton « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
+  // Une fois le morceau commencé, « Jouer sur le vrai instrument » est en bas, chez le parent : dès que le
   // micro écoute, on remonte pour que l'enfant voie la note à jouer (revue globale, P2).
   useEffect(() => {
     if (!auMicro) return
@@ -293,6 +293,24 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     })
   }
 
+  /** Rien n'est encore joué : le choix de l'instrument est à côté d'« Écouter ». Ensuite, il descend chez le parent, loin des doigts (lot 62). */
+  // Une fois le morceau entamé, il ne remonte plus : « Au début » touché deux fois de suite ouvrirait le micro (relecture du lot 62).
+  const [entame, setEntame] = useState(false)
+  if (position > 0 && !entame) setEntame(true)
+  const choixEnHaut = !guitareJouet && !auMicro && !fini && !entame && position === 0
+  const auVrai = (classe: string, contenu: ReactNode) => (
+    <button
+      className={`bouton secondaire ${classe}`}
+      aria-label={`Jouer sur ${morceau.instrument === 'guitare' ? 'la vraie guitare' : 'le vrai clavier'}`}
+      aria-disabled={ecoute.etat === 'demande' || undefined}
+      // Pendant « Écouter », la place reste : « Stop » ne doit pas bouger sous le doigt.
+      style={lecture !== null ? { visibility: 'hidden' } : undefined}
+      onClick={() => { if (ecoute.etat !== 'demande') void ecoute.demarrer() }}
+    >
+      {contenu}
+    </button>
+  )
+
   return (
     <Page titre={morceau.titre} precision={ligne ? `Ligne ${ligne}` : undefined} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
       <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
@@ -421,7 +439,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             </section>
           )}
 
-          <div className="boutons centre">
+          <div className={`boutons centre${choixEnHaut ? ' duo' : ''}`}>
             <button className="bouton grand" onClick={lecture === null ? ecouter : arreterLecture}>
               <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
                 {lecture === null ? <path d="M7 4l13 8-13 8z" fill="currentColor" /> : <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />}
@@ -433,6 +451,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                 Au début
               </button>
             )}
+            {choixEnHaut && auVrai('grand vrai', (
+              <>
+                <DessinMicro taille={24} />
+                {morceau.instrument === 'guitare' ? 'Vraie guitare' : 'Vrai clavier'}
+              </>
+            ))}
           </div>
           {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
               et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
@@ -489,13 +513,11 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               Votre guitare est notée comme un jouet : ce morceau se joue sur les cordes de l'écran. <a href={lien('guitare', ici)}>C'est une vraie guitare ?</a>
             </p>
           ) : auMicro ? (
-            <button className="bouton secondaire" onClick={ecoute.arreter}>
+            <button ref={suite} className="bouton secondaire" onClick={ecoute.arreter}>
               Revenir à l'instrument à l'écran
             </button>
           ) : (
-            <button className="bouton secondaire" aria-disabled={ecoute.etat === 'demande' || undefined} onClick={() => { if (ecoute.etat !== 'demande') void ecoute.demarrer() }}>
-              Jouer sur {morceau.instrument === 'guitare' ? 'la vraie guitare' : 'le vrai clavier'}
-            </button>
+            !choixEnHaut && auVrai('', `Jouer sur ${morceau.instrument === 'guitare' ? 'la vraie guitare' : 'le vrai clavier'}`)
           )}
         </div>
         {!guitareJouet && (

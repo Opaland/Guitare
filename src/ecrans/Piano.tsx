@@ -378,7 +378,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
           {aApprendre && appris && (
             <div data-testid="clavier-appris">
               <p ref={suite}>
-                <strong>C'est noté : ce clavier est appris tel qu'il est.</strong> Dans les morceaux, « Jouer sur le vrai clavier » reconnaît
+                <strong>C'est noté : ce clavier est appris tel qu'il est.</strong> Dans les morceaux, « Vrai clavier » reconnaît
                 maintenant ses touches.
                 {/* Accordée sur ce clavier, l'application joue à sa hauteur, et la guitare aussi. */}
                 {accordeSur === null && (

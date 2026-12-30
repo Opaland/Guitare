@@ -57,7 +57,7 @@ export const SEANCES: readonly Seance[] = [
     etapes: [
       { texte: 'Collez ensemble les gommettes sur les touches blanches, du Do au Si : il colle, vous montrez la touche. Si le piano a déjà ses pastilles, montrez-les plutôt à l’application.', route: 'parents/gommettes', bouton: 'Voir où coller' },
       { texte: 'Jouez à « trouve le {Sol} », « trouve le {Do} » sur le vrai clavier.' },
-      { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Jouer sur le vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+      { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
     ],
     avecLePiano: {
       titre: 'Les dessins du piano',
@@ -66,7 +66,7 @@ export const SEANCES: readonly Seance[] = [
       etapes: [
         { texte: 'Regardez ensemble les dessins au-dessus des touches blanches, et à l’écran : il montre, vous dites le nom.', route: 'parents/gommettes', bouton: 'Voir les dessins' },
         { texte: 'Jouez à « trouve le {Sol} », « trouve le {Do} » sur le vrai clavier.' },
-        { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Jouer sur le vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
+        { texte: 'Refaites « Coucou ! », cette fois sur le vrai clavier : bouton « Vrai clavier ».', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
       ],
     },
   },

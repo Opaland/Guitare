@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.41.0] — 2026-12-30 — Le vrai instrument à portée de main
+
+- Morceaux : « Vrai clavier » ou « Vraie guitare » se voit d’emblée, près d’« Écouter ».
+- Dès la première note, ce bouton descend plus bas, loin des petits doigts.
+- Guitare-jouet : rien ne change, ses morceaux se jouent sur les cordes de l’écran.
+
 ## [0.40.1] — 2026-12-30 — « Bravo ! » entier sur iPhone
 
 - iPhone, texte très agrandi : à « Bravo ! », le dernier bouton n’est plus coupé.

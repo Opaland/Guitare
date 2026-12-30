@@ -72,6 +72,7 @@ suivant ; le reste est noté ici.
 | 59 | En gros texte, l’essai, le contrôle, « Rien n’avance ? » et l’accordeur gardent à l’écran ce qu’il faut faire, sur petits et grands téléphones (#173) ; revue : `docs/revues/lot-59.md` | livré |
 | 60 | Les étoiles des jeux d’oreille se gardent d’une visite à l’autre ; dix petites en font une grande ; une oreille répond à la tape venue trop tôt (#178) ; revue : `docs/revues/lot-60.md` | livré |
 | 61 | Dans un morceau, la même note est à la même hauteur sur toutes les lignes, et deux voisines se distinguent sans les couleurs (#179) ; revue : `docs/revues/lot-61.md` | livré |
+| 62 | Maquettes des cinq écrans qui manquaient à la refonte (`docs/design/audit.md`), et le premier : « Vrai clavier » ou « Vraie guitare » à côté d’« Écouter » ; revue : `docs/revues/lot-62.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
