@@ -177,11 +177,20 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
       }
       await expect(page.getByTestId('bravo')).toBeVisible()
       await expect(page.getByTestId('rien-garde')).toHaveCount(refusee ? 1 : 0)
+      // Sur WebKit, la page glisse encore quand la fête paraît : on la mesure quand elle ne bouge plus.
+      let avant = NaN
+      await expect.poll(async () => {
+        const y = (await page.getByTestId('bravo').boundingBox())!.y
+        const bouge = y !== avant
+        avant = y
+        return bouge
+      }, { intervals: [250] }).toBe(false)
       return { doigt, boite: (await page.getByTestId('bravo').boundingBox())!, encore: (await page.getByTestId('bravo').getByRole('button', { name: 'Encore' }).boundingBox())! }
     }
     const gardee = await fete(false)
     const refusee = await fete(true)
-    expect(refusee.boite.y).toBe(gardee.boite.y)
+    // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
+    expect(Math.abs(refusee.boite.y - gardee.boite.y)).toBeLessThan(10)
     expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
     if (taille === 100) {
       // Il retape au même endroit : la fête reste.
