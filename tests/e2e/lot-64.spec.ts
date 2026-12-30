@@ -26,12 +26,15 @@ for (const [cas, id, profil, texte, route] of CAS) for (const [largeur, hauteur]
   test(`${cas}, ${largeur} × ${hauteur} : l’aide prend la place de la phrase, « Écouter » ne bouge pas, les deux boutons se touchent`, async ({ page }) => {
     await ouvrirAuMicro(page, id, profil, largeur, hauteur)
     const ecouter = page.getByRole('button', { name: 'Écouter' })
-    const place = () => ecouter.evaluate((e) => e.getBoundingClientRect().top + window.scrollY)
+    /** « Écouter », la partition et l'instrument, dans la page. */
+    const places = () => page.evaluate(() => ['.boutons.centre .bouton', '.partition', '.touche.en-avant, .fil.en-avant'].map((s) => document.querySelector(s)!.getBoundingClientRect().top + window.scrollY))
     await expect(page.getByTestId('entendu')).toBeVisible()
-    const avant = await place()
+    // Deux rangées de touches, ou 360 px de haut : il dépassait déjà avant ce lot.
+    if (id !== 'il-etait-une-bergere' && hauteur !== 360) await expect(ecouter).toBeInViewport({ ratio: 1 })
+    const avant = await places()
     const aide = page.getByTestId('rien-n-avance')
     await expect(aide).toBeVisible({ timeout: 12_000 })
-    expect(Math.abs((await place()) - avant)).toBeLessThanOrEqual(1)
+    for (const [i, y] of (await places()).entries()) expect(Math.abs(y - avant[i]!)).toBeLessThanOrEqual(1)
     await expect(aide).toContainText('Aucune note.')
     const verifier = aide.getByRole('link', { name: texte })
     const aLEcran = aide.getByRole('button', { name: 'Jouer à l’écran' })
@@ -48,6 +51,16 @@ for (const [cas, id, profil, texte, route] of CAS) for (const [largeur, hauteur]
     await expect(aide).toHaveCount(0)
     expect(await etatDuFauxMicro(page)).toBe('ended')
     await expect(page.locator('button.en-avant')).toBeVisible()
+  })
+}
+
+for (const [l, h] of [[320, 568], [360, 640], [640, 360]] as const) {
+  test(`texte à 200 %, ${l} × ${h} : « J’écoute… » et ce que le micro entend gardent la taille choisie, seule l’aide se resserre`, async ({ page }) => {
+    await ouvrirAuMicro(page, 'coucou', '', l, h, 200)
+    await expect(page.getByTestId('entendu')).toBeVisible()
+    for (const s of ['.oreille .invite', '.oreille .entendu']) {
+      expect(await page.locator(s).evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), s).toBeGreaterThanOrEqual(27)
+    }
   })
 }
 

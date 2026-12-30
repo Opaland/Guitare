@@ -341,6 +341,7 @@ button.touche:active { filter: brightness(0.9); }
 .oreille .propos { display: contents; }
 /* La phrase et l'aide ont la même place, réservée d'avance ; quand l'une cède à l'autre, rien ne bouge (#137). */
 .page:has(> .partition) > .oreille.partagee { grid-template-columns: minmax(0, 1fr); }
+@media (min-height: 1000px) { .page:has(> .partition) > .oreille.partagee { padding-block: 8px; } }
 .oreille.partagee .propos { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 4px 12px; min-height: calc(1.25em + 53px); }
 .oreille.partagee > * { grid-area: 1 / 1; min-width: 0; }
 .oreille .cede { visibility: hidden; }
@@ -540,32 +541,23 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 @media (max-height: 600px) and (orientation: portrait) {
   .page:has(> .partition):has(> .oreille) { gap: 6px; }
   /* La place de l'aide, même quand la phrase est courte : « Écouter » reste entier dessous (#137). */
-  .page:has(> .partition) > .oreille.partagee { min-height: 76px; padding-block: 2px; }
-  .oreille .deux-issues { gap: 2px; }
+  .page:has(> .partition) > .oreille.partagee { min-height: 74px; padding-block: 2px; }
+  .oreille .deux-issues { gap: 0; }
+  .oreille .deux-issues p { line-height: 1.1; }
+  /* La place de l'aide se prend sur « Écouter » et le bas des touches, qui restent à l'écran (relecture du lot 64). */
+  .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 49px; padding-block: 2px; }
+  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: 75px; }
   .page:has(> .partition) > .oreille .onde { display: none; }
   /* La consigne redit ce que l'écran entoure déjà : ici, seule la note entendue garde sa place, et il
      reste de la marge pour une police plus large que la nôtre (CI du lot 16). */
   .page:has(> .partition) > .oreille .invite { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .page:has(> .partition) > .oreille { grid-template-columns: minmax(0, 1fr); font-size: 0.85rem; }
-  .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 34px; }
+  .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 33px; }
   .page:has(> .partition) > .manche:not(:has(button)) .fil .gommette { width: 30px; }
 }
-/* Texte agrandi, au micro : ce que lit le parent se resserre d'avance, pour que « Rien n'avance ? » arrive sans rien pousser
-   et que la note à jouer reste à l'écran (#173, lot 64). À taille ordinaire, rien ne change. */
-.page:has(> .partition) > .oreille { font-size: min(1rem, max(16px, 1.6vw + 1.6vh)); }
+/* Texte agrandi : seule l'aide se resserre, pour que ses deux boutons restent à l'écran ; la phrase garde la taille choisie (#173, lot 64). */
+.oreille .deux-issues { font-size: min(1em, max(16px, 1.6vw + 1.6vh)); }
 .oreille .deux-issues .bouton { font-size: min(1rem, max(16px, 1.65vw + 1.65vh)); }
-.page:has(> .partition):has(> .oreille) > .rangees > .clavier { height: calc(clamp(72px, 13vh, 110px) - min(20px, (1rem - 16px) * 2.5)); }
-@media (min-height: 701px) and (max-height: 1000px) and (orientation: portrait) {
-  .page:has(> .partition):has(> .oreille) { gap: clamp(10px, 32px - 1rem, 16px); }
-  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: clamp(110px, 132px - (1rem - 16px) * 1.5, 132px); }
-}
-@media (max-height: 700px) {
-  .page:has(> .partition) > .oreille { font-size: min(0.9rem, max(14.4px, 1.6vw + 1.6vh)); }
-}
-@media (max-height: 600px) and (orientation: portrait) {
-  .page:has(> .partition) > .oreille { font-size: min(0.85rem, max(13.6px, 1.6vw + 1.6vh)); }
-  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: clamp(88px, 116px - (1rem - 16px) * 4, 116px); }
-}
 /* Très petit téléphone couché : l'instrument prend plus de place que la partition, ses touches font 48 px. */
 @media (orientation: landscape) and (max-width: 600px) and (max-height: 620px) {
   .page:has(> .partition) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) 296px; }
