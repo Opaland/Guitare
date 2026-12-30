@@ -142,5 +142,5 @@ for (const largeur of [320, 360, 412]) {
 
 test('le coin des parents dit ce que la hauteur des ronds veut dire', async ({ page }) => {
   await page.goto('./#/parents/gommettes')
-  await expect(page.getByText('La même note est à la même hauteur sur toutes les lignes.')).toBeVisible()
+  await expect(page.getByText(/Dans un morceau, plus le rond est haut.*La même note est à la même hauteur sur toutes les lignes/)).toBeVisible()
 })
