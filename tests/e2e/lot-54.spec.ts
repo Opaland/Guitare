@@ -163,8 +163,9 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
   test(`« Bravo ! » en 360 × 640 à ${taille} %, joué au ${ou} : l’alerte ne déplace pas la fête, et se voit au retour à la liste`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     const fete = async (refusee: boolean) => {
+      // Page neuve : rechargée, elle retrouverait un moment plus tard le défilement de la fête d'avant.
+      await page.goto('about:blank')
       await page.goto('./#/morceaux/coucou')
-      await page.reload()
       await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
       if (refusee) await remplir(page)
       const touche = page.locator('.touche.en-avant')

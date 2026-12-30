@@ -20,7 +20,8 @@ test('morceau à l’écran : la note à jouer se dit à l’ouverture puis à c
     await touche(page, nom).click()
   }
   // Le focus va à « Bravo ! » (#158), qui se lit : la voix de l'écran ne le redit pas.
-  await expect.poll(titres).toEqual(['Bravo !'])
+  // Safari, à la souris, reprend le focus à la fin de l'appui ; il est rendu aussitôt (`garder`, src/focus.ts), donc noté deux fois.
+  await expect.poll(async () => [...new Set(await titres())]).toEqual(['Bravo !'])
   await page.waitForTimeout(700)
   expect(await dites()).toEqual(aJouer(COUCOU))
   // « Encore ! » : la première note se redit.
