@@ -94,8 +94,10 @@ test('un son douteux qui traîne d’une corde à l’autre ne compte qu’une f
   await pasDeQuestion(page)
 })
 
-test('« Non, continuer » ramène au verdict et ne décide de rien (Cédric)', async ({ page }) => {
+for (const police of ['', 'DejaVu Sans']) test(`« Non, continuer » ramène au verdict et ne décide de rien (Cédric)${police && `, ${police}`}`, async ({ page }) => {
   await ecouter(page, [...douteux(1.5), ...douteux(4.5), ...douteux(7.5)])
+  // La police de la CI, plus large : la carte y dépasse l'écran, ses boutons d'abord.
+  if (police) await page.addStyleTag({ content: `body { font-family: '${police}' !important }` })
   await corde(page, 5).click()
   const issue = page.getByTestId('issue-jouet')
   const non = issue.getByRole('button', { name: 'Non, continuer' })

@@ -4,6 +4,7 @@ import { MORCEAUX } from '../../src/core/morceaux'
 import { deplier, expect, test, vraieGuitare } from './banc'
 import { fauxMicro, microRefuse } from './faux-micro'
 import { allongerLeSilence, ecouterLesAnnonces } from './lecteur'
+import { appuyerSurLesTouches } from './touches'
 
 const APPLI = 'Do Ré Mi Couleurs'
 const UNE_LIGNE = 'morceaux/frere-jacques/ligne/2'
@@ -194,11 +195,30 @@ for (const geste of ['au clavier', 'au doigt'] as const) {
   })
 }
 
+// Safari, à la fin de l'appui qui a fait disparaître la touche, rend le focus à la page. Imité ici pour les autres navigateurs.
+test('le navigateur reprend le focus à la fin de l’appui : il est rendu à « Bravo ! », une fois, et l’appui suivant est libre (#158)', async ({ page }) => {
+  await page.goto('./#/morceaux/coucou')
+  await page.evaluate(() => {
+    document.addEventListener('focusin', ({ target }) => queueMicrotask(() => (target as HTMLElement).blur()), { once: true })
+  })
+  const bravo = page.getByTestId('bravo')
+  // Le clic de synthèse ne donne pas le focus à la touche : le premier « focusin » est celui de « Bravo ! ».
+  for (let i = 0; i < 60 && !(await bravo.isVisible()); i++) {
+    await page.locator('.touche.en-avant').evaluate((t: HTMLElement) => {
+      t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }))
+    })
+  }
+  await expect(enFocus(page)).toHaveText('Bravo !')
+  await page.locator('h1').click()
+  await expect(enFocus(page)).toHaveCount(0)
+})
+
 test('contrôle du clavier : le focus va de la consigne au bilan, puis revient à la consigne (#158)', async ({ page }) => {
-  await fauxMicro(page, [60, 62, 64, 65, 67, 69, 71].map((midi, i) => ({ midi, debut: 0.4 + i * 0.9, duree: 0.6 })))
+  await fauxMicro(page, [])
   await page.goto('./#/piano/controle')
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await expect(page.locator('p.consigne')).toBeFocused()
+  await appuyerSurLesTouches(page)
   await expect(page.getByTestId('bilan').getByRole('heading', { level: 2 })).toBeFocused({ timeout: 15000 })
   await page.getByRole('button', { name: 'Recommencer' }).click()
   await expect(enFocus(page)).toHaveText('Sept touches, une minute')

@@ -127,6 +127,32 @@ export function allerA(element: HTMLElement, parLeSon = false): void {
   const zone = element.closest<HTMLElement>('[aria-live]:not([aria-live="off"]), [role="status"]:not([aria-live]), [role="alert"]:not([aria-live])')
   if (zone) faireTaire(zone, element, parLeSon || zone.dataset.voix !== undefined)
   element.focus({ preventScroll: true })
+  garder(element)
+}
+
+/**
+ * Safari donne le résultat dès l'appui, puis reprend le focus pour la page à la fin de ce même appui, sans rien demander :
+ * le bouton touché n'est plus là pour le recevoir. On le rend, une fois ; l'appui ou la touche suivante, eux, font ce qu'ils veulent.
+ */
+let lacher: () => void = () => undefined
+function garder(element: HTMLElement): void {
+  lacher()
+  const rendre = (e: FocusEvent) => {
+    lacher()
+    // Laisser l'appui finir avant de regarder où est passé le focus.
+    if (e.relatedTarget === null) window.setTimeout(() => {
+      if (element.isConnected && (document.activeElement === null || document.activeElement === document.body)) element.focus({ preventScroll: true })
+    })
+  }
+  const minuteur = window.setTimeout(() => lacher(), SILENCE_DE_LA_ZONE)
+  lacher = () => {
+    window.clearTimeout(minuteur)
+    element.removeEventListener('blur', rendre)
+    for (const geste of ['pointerdown', 'keydown']) window.removeEventListener(geste, lacher, true)
+    lacher = () => undefined
+  }
+  element.addEventListener('blur', rendre)
+  for (const geste of ['pointerdown', 'keydown']) window.addEventListener(geste, lacher, true)
 }
 
 /** Faux à l'ouverture de l'application : le focus y reste au navigateur. */

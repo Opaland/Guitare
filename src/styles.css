@@ -150,6 +150,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .verdict-titre.attente { font-size: 1.5rem; color: var(--encre-douce); }
 .verdict.juste .verdict-titre { color: var(--juste); }
 .verdict.danger .verdict-titre { color: var(--danger); }
+/* « Est-ce une guitare-jouet ? » y mène : les deux boutons entiers, avec un peu d'air. */
+.issue-jouet .boutons { scroll-margin: 12px; }
 /* La marge : amené à l'écran, le geste y tient en entier, pas au demi-pixel près. */
 .verdict-geste { font-size: 1.15rem; scroll-margin-bottom: 6px; }
 /* Ce que le micro entend en ce moment, près du verdict (#133). */

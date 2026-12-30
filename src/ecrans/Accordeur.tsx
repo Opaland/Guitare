@@ -447,6 +447,8 @@ export function Accordeur() {
                 <div key="jouet" className="boutons centre">
                   <button className="bouton secondaire" onClick={() => {
                     issue.current?.scrollIntoView({ block: 'center' })
+                    // Carte plus haute que l'écran : ses deux boutons d'abord.
+                    issue.current?.querySelector('.boutons')?.scrollIntoView({ block: 'nearest' })
                     if (titreIssue.current) allerA(titreIssue.current)
                   }}>
                     Est-ce une guitare-jouet ?
@@ -527,7 +529,7 @@ export function Accordeur() {
       </Micro>
 
       {/* Hors du micro : on peut le dire sans écouter, ou si le micro est refusé (revue du lot 11 bis). */}
-      <section className={`carte${sansIssue ? ' alerte' : ''}`} ref={issue} data-testid="issue-jouet">
+      <section className={`carte issue-jouet${sansIssue ? ' alerte' : ''}`} ref={issue} data-testid="issue-jouet">
         {/* Pas une zone annoncée : le verdict pose déjà la question, et deux voix parleraient ensemble. */}
         <h2 ref={titreIssue}>{sansIssue ? 'Est-ce une guitare-jouet ?' : 'Une guitare-jouet ?'}</h2>
         <p>
