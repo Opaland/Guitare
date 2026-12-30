@@ -286,7 +286,10 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   }
 
   /** Rien n'est encore joué : le choix de l'instrument est à côté d'« Écouter ». Ensuite, il descend chez le parent, loin des doigts (lot 62). */
-  const choixEnHaut = !guitareJouet && !auMicro && !fini && position === 0
+  // Une fois le morceau entamé, il ne remonte plus : « Au début » touché deux fois de suite ouvrirait le micro (relecture du lot 62).
+  const [entame, setEntame] = useState(false)
+  if (position > 0 && !entame) setEntame(true)
+  const choixEnHaut = !guitareJouet && !auMicro && !fini && !entame && position === 0
   const auVrai = (classe: string, contenu: ReactNode) => (
     <button
       className={`bouton secondaire ${classe}`}
