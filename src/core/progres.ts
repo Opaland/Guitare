@@ -5,6 +5,10 @@ import { STOCKAGE, type Stockage } from './stockage'
 const CLE = 'doremi.etoiles'
 /** La dernière ligne jouée de chaque morceau appris une ligne à la fois (séance du jour, lot 21). */
 const CLE_LIGNES = 'doremi.lignes'
+/** Celles des jeux d'oreille, à part : la séance du jour lit les autres pour savoir quels morceaux sont sus (#178). */
+const CLE_JEUX = 'doremi.etoiles-jeux'
+
+export type JeuDOreille = 'voix' | 'echo' | 'tambour'
 
 function lireComptes(cle: string, stockage: Stockage | undefined): Record<string, number> {
   try {
@@ -29,26 +33,28 @@ export function retenirLigne(m: Morceau, ligne: number, stockage: Stockage | und
   }
 }
 
-export function ajouterEtoile(id: string, stockage: Stockage | undefined = STOCKAGE): number {
-  const etoiles = lireEtoiles(stockage)
+export const lireEtoilesDuJeu = (jeu: JeuDOreille, stockage: Stockage | undefined = STOCKAGE): number => lireComptes(CLE_JEUX, stockage)[jeu] ?? 0
+
+function ajouter(cle: string, id: string, stockage: Stockage | undefined): number {
+  const etoiles = lireComptes(cle, stockage)
   etoiles[id] = (etoiles[id] ?? 0) + 1
   try {
-    stockage?.setItem(CLE, JSON.stringify(etoiles))
+    stockage?.setItem(cle, JSON.stringify(etoiles))
   } catch {
     /* navigation privée : l'étoile ne tient que le temps de la page */
   }
   return etoiles[id]
 }
 
+export const ajouterEtoile = (id: string, stockage: Stockage | undefined = STOCKAGE): number => ajouter(CLE, id, stockage)
+export const ajouterEtoileDuJeu = (jeu: JeuDOreille, stockage: Stockage | undefined = STOCKAGE): number => ajouter(CLE_JEUX, jeu, stockage)
+
 export function effacerEtoiles(stockage: Stockage | undefined = STOCKAGE): void {
-  try {
-    stockage?.removeItem(CLE)
-  } catch {
-    /* rien à effacer */
-  }
-  try {
-    stockage?.removeItem(CLE_LIGNES)
-  } catch {
-    /* rien à effacer */
+  for (const cle of [CLE, CLE_LIGNES, CLE_JEUX]) {
+    try {
+      stockage?.removeItem(cle)
+    } catch {
+      /* rien à effacer */
+    }
   }
 }

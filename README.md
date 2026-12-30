@@ -23,7 +23,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer
   ce que l'écran vient de jouer), le tambour (retaper un rythme) — sans
-  instrument ni micro.
+  instrument ni micro. Les étoiles gagnées à chaque jeu se retrouvent en
+  revenant.
 - **Accords magiques** : Do, Sol, La mineur, Fa, en version enfant et en
   version parent, avec une ronde qui tourne toute seule.
 - **Coin des parents** : les repères du piano de la famille (ronds et lapins
@@ -54,7 +55,9 @@ Mieux vaut installer avant de commencer : installée, l'application garde les
 les effacer après une semaine sans visite, et l'application installée ne
 reprend pas celles gagnées dans Safari. Si l'appareil refuse de les garder
 (mémoire pleine, par exemple), l'accueil, l'écran « Bravo ! », la liste des
-morceaux et le coin des parents le disent.
+morceaux, les jeux d'oreille et le coin des parents le disent.
+« Tout remettre à zéro », au coin des parents, efface toutes les étoiles et
+les séances cochées.
 
 Le micro n'est utilisé que pour écouter la note jouée, sur l'appareil :
 rien n'est enregistré ni envoyé.

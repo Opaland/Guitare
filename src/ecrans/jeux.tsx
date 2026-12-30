@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
 import { jouerNote } from '../audio/synthe'
+import { ajouterEtoileDuJeu, lireEtoilesDuJeu, type JeuDOreille } from '../core/progres'
 import { lireLa } from '../core/reglages'
+import { suivreLeStockage } from '../core/stockage'
 import { Etoile } from './Morceaux'
 
 /** Ce que les trois jeux d'oreille ont en commun. */
@@ -33,14 +35,83 @@ export function fanfare() {
   ;[0, 4, 7].forEach((intervalle, i) => jouerNote(72 + intervalle, 0.4, 'clavier', i * 0.1, la))
 }
 
+/** Les étoiles de ce jeu, gardées dans l'appareil comme celles des morceaux (#178). */
+export function useEtoiles(jeu: JeuDOreille) {
+  const [nombre, setNombre] = useState(() => lireEtoilesDuJeu(jeu))
+  useEffect(() => {
+    const relire = () => setNombre(lireEtoilesDuJeu(jeu))
+    const quitter = suivreLeStockage(relire)
+    // Un autre onglet en gagne, ou remet tout à zéro.
+    window.addEventListener('storage', relire)
+    return () => {
+      quitter()
+      window.removeEventListener('storage', relire)
+    }
+  }, [jeu])
+  return { nombre, gagner: () => setNombre(ajouterEtoileDuJeu(jeu)) }
+}
+
+/** Au-delà de cent, les grandes ne s'ajoutent plus ; les petites, si. */
+const GRANDES_AU_PLUS = 10
+
+/** Dix petites en font une grande : l'enfant voit son trésor grandir sans lire un nombre, sur une place qui ne change jamais (#178). */
 export function Etoiles({ nombre }: { nombre: number }) {
-  return (
-    <p className="rang-etoiles" role="img" aria-label={`${nombre} étoile${nombre > 1 ? 's' : ''}`} data-testid="etoiles">
-      {Array.from({ length: Math.min(nombre, 10) }, (_, i) => (
-        <Etoile key={i} taille={30} />
+  const rangee = (classe: string, combien: number) => (
+    <span className={classe}>
+      {Array.from({ length: combien }, (_, i) => (
+        <span key={i}>
+          <Etoile />
+        </span>
       ))}
-      {nombre > 10 && <strong> +{nombre - 10}</strong>}
+    </span>
+  )
+  return (
+    <p className="rang-etoiles" role="img" aria-label={compter(nombre)} data-testid="etoiles">
+      {rangee('grandes', Math.min(Math.floor(nombre / 10), GRANDES_AU_PLUS))}
+      {rangee('petites', nombre % 10)}
     </p>
+  )
+}
+
+const compter = (nombre: number) => `${nombre} étoile${nombre > 1 ? 's' : ''}`
+
+/** Le nombre exact, pour le parent. */
+export function EtoilesPourLeParent({ nombre }: { nombre: number }) {
+  if (nombre === 0) return null
+  return (
+    <p className="discret" data-testid="etoiles-en-clair">
+      Votre enfant a {compter(nombre)} à ce jeu{nombre < 10 ? '.' : '\u00a0: une grande en vaut dix.'}
+    </p>
+  )
+}
+
+/** Le temps que l'oreille reste, après une tape. */
+const RAPPEL = 1200
+
+/** Il tape pendant le modèle : une oreille le lui rappelle, sans un son ni une erreur (#178). */
+export function useRappel() {
+  const [rappel, setRappel] = useState({ fois: 0, visible: false })
+  const fin = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(fin.current), [])
+  const rappeler = () => {
+    window.clearTimeout(fin.current)
+    setRappel((r) => ({ fois: r.fois + 1, visible: true }))
+    fin.current = window.setTimeout(() => setRappel((r) => ({ ...r, visible: false })), RAPPEL)
+  }
+  return { rappel, rappeler }
+}
+
+/** Le doigt : à toi. L'oreille, à la même place : on écoute encore. */
+export function AQuiLeTour({ aLui, rappel }: { aLui: boolean; rappel: { fois: number; visible: boolean } }) {
+  const oreille = rappel.visible && !aLui
+  return (
+    <span className="a-qui" aria-hidden="true">
+      <span className={`a-toi${aLui ? ' oui' : ''}${oreille ? ' cache' : ''}`}>👇</span>
+      {/* La clé : une tape de plus la fait bouger de nouveau. */}
+      <span key={rappel.fois} className={`ecoute-encore${oreille ? '' : ' cache'}`} data-testid="ecoute-encore">
+        👂
+      </span>
+    </span>
   )
 }
 
