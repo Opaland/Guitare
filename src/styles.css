@@ -638,7 +638,10 @@ body { overflow-wrap: anywhere; }
 /* Petit téléphone : la consigne d'abord. Le titre redit celui de la page, le signe se range à côté du nom de l'accord (lot 53). */
 @media (max-height: 700px) and (orientation: portrait) {
   #t-ronde { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .page:has(.ronde-magique) .diagramme { width: min(100%, 184px); }
+  /* En gros texte, le dessin cède quelques pixels et les lignes se serrent : la consigne reste entière à 130 % (#177). */
+  .page:has(.ronde-magique) .diagramme { width: clamp(160px, 184px - (1rem - 16px) * 2, 100%); }
+  .page:has(.ronde-magique) .centre-diagramme { padding-block: 4px; }
+  .a-jouer:has(.diagramme) .chef p { line-height: 1.25; }
   .page:has(.ronde-magique) .chef { padding-block: 6px; gap: 2px 8px; }
   .chef > div { display: contents; }
   .chef > div > p:last-child { grid-column: 1 / -1; }
@@ -650,13 +653,48 @@ body { overflow-wrap: anywhere; }
   .ronde-magique .accord { padding: 0; white-space: nowrap; font-size: min(1.15rem, 0.95rem + 0.5vw); }
   section[aria-labelledby='t-ronde'] { padding-inline: 8px; }
 }
-/* Téléphone couché : les accords à gauche, ce qu'on touche à droite, dès l'ouverture pour que « Stop » ne saute pas. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .page:has(.ronde-magique) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+/* Le dessin, le mot de l'arrêt et la consigne : dans le fil de la page, sauf couché. */
+.a-jouer { display: contents; }
+/* Couché, téléphone, tablette ou ordinateur : les accords, « Stop » et les choix à gauche ; le dessin et sa consigne à droite,
+   dès l'ouverture pour que « Stop » ne saute pas (#177). La dernière rangée prend le reste : rien à droite n'écarte les choix des accords. */
+@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (min-width: 700px) {
+  .page:has(.ronde-magique) { max-width: 1180px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 8px, 100% - 500px); grid-template-rows: auto auto 1fr; align-items: start; }
   .page:has(.ronde-magique) > * { grid-column: 1 / -1; }
   .page:has(.ronde-magique) > .entete { grid-row: 1; }
   .page:has(.ronde-magique) > section[aria-labelledby='t-ronde'] { grid-column: 1; grid-row: 2; }
-  .page:has(.ronde-magique) > .clavier-large, .page:has(.ronde-magique) > .centre-diagramme { grid-column: 2; grid-row: 2; margin: 0; }
+  .page:has(.ronde-magique) > .choix { grid-column: 1; grid-row: 3; }
+  .page:has(.ronde-magique) > .a-jouer { grid-column: 2; grid-row: 2 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
+  .page:has(.ronde-magique) .clavier-large { margin: 0; }
+  .chef { padding: 12px 14px; }
+  .chef p { line-height: 1.35; }
+}
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 501px) {
+  /* Un nom reste sur sa ligne : les colonnes grandissent avec le texte, sur deux rangées s'il le faut. */
+  .ronde-magique { grid-template-columns: repeat(auto-fit, minmax(calc(3.35rem + 8px), 1fr)); }
+  .ronde-magique .accord { padding: 0; white-space: nowrap; }
+  /* La page s'élargit, pas les lignes à lire. */
+  .page:has(.ronde-magique) > .discret, section[aria-labelledby='t-conseil'] p { max-width: 48rem; }
+}
+/* Tablette couchée, basse ou en gros texte : le dessin et la consigne se serrent un peu (#177). */
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 700px) {
+  .page:has(.ronde-magique) { --haut: 8px; gap: 10px; }
+  .page:has(.ronde-magique) .centre-diagramme { padding-block: 8px; }
+}
+/* Téléphone couché : tout l'écran, et moins haut. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(.ronde-magique) { max-width: none; gap: 8px; --haut: 8px; }
+  .page:has(.ronde-magique) .clavier { height: clamp(150px, 100vh - 236px, 190px); }
+  /* À la guitare, la consigne à côté du dessin, dès le haut ; dessous quand le texte agrandi n'y aurait plus que des bouts de ligne. */
+  .page:has(.ronde-magique) > .a-jouer:has(.diagramme) { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .a-jouer:has(.diagramme) > * { flex: 1 1 9rem; min-width: 0; }
+  .page:has(.ronde-magique) .centre-diagramme { flex: 0.8 1 124px; padding: 4px; }
+  .page:has(.ronde-magique) .diagramme { width: min(100%, 160px); }
+  /* Le signe à côté du nom de l'accord, la consigne sur toute la largeur. */
+  .page:has(.ronde-magique) .chef { padding: 4px 10px; gap: 2px 8px; }
+  .page:has(.ronde-magique) .chef p { line-height: 1.25; }
+  .chef > div { display: contents; }
+  .chef > div > p:last-child { grid-column: 1 / -1; }
+  .chef .pastille { zoom: 0.36; }
   /* Texte agrandi : les colonnes s'élargissent, sur deux rangées s'il le faut, et un nom reste sur sa ligne (lot 53). */
   .page:has(.ronde-magique) .ronde-magique { grid-template-columns: repeat(auto-fit, minmax(max(48px, min(4rem - 16px, 10.4vw)), 1fr)); gap: 4px; }
   .ronde-magique .accord { padding: 0; white-space: nowrap; font-size: min(1.15rem, 1.5rem - 24px + 2.34vw, 3.4vw); }
@@ -668,19 +706,14 @@ body { overflow-wrap: anywhere; }
   .battements { gap: 5px; }
   .battements span { width: 12px; height: 12px; }
   .rang-de-la-ronde { column-gap: 8px; }
-  /* Sept touches de 48 px d'abord (#140) ; les accords prennent le reste, sur deux rangées s'il le faut. ; 4 px de marge, Safari arrondit au 64e. */
-  .page:has(.ronde-magique):has(.clavier-large) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 4px); }
+  /* Sept touches de 48 px d'abord (#140), et rien ne bouge en passant à la guitare ; les accords prennent le reste, sur deux rangées s'il le faut. ; 4 px de marge, Safari arrondit au 64e. */
+  .page:has(.ronde-magique) { --cote: 8px; grid-template-columns: minmax(0, 1fr) max(340px, 50% - 4px); }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  /* Le mot de l'arrêt sous le dessin, à côté des accords : ni l'un ni les autres ne bougent. */
-  .page:has(> .arretee-seule) { grid-template-rows: auto auto 1fr; }
-  .page:has(> .arretee-seule) > section[aria-labelledby='t-ronde'] { grid-row: 2 / span 2; }
-  .page:has(.ronde-magique) > .arretee-seule { grid-column: 2; grid-row: 3; padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; }
-}
+@media (orientation: landscape) and (max-height: 500px) { .arretee-seule { padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; } }
 
 /* Là où les battements sont à côté du bouton, ou le dessin à côté des accords, il n'y a pas de place à garder. */
-@media (max-height: 860px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .rang-de-la-ronde:empty { display: none; } }
+@media (max-height: 860px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (min-width: 700px) { .rang-de-la-ronde:empty { display: none; } }
 
 /* Très petit téléphone couché : les accords sur deux rangées, « Stop » et les étoiles tiennent (#140). */
 @media (orientation: landscape) and (max-height: 340px) {

@@ -129,9 +129,9 @@ test('le conseil d’accorder ne s’affiche pas sur un morceau de piano', async
 })
 
 test('texte agrandi : après « Stop », le dessin reste devant les choix, rien ne saute', async ({ page }) => {
-  // À la guitare : depuis le lot 53, à 360 × 640, le clavier et les accords tiennent ensemble sans changer l'ordre.
-  await ouvrir(page, 'accords/do/guitare', 200)
-  const ordre = () => page.locator('.page > .choix, .page > .centre-diagramme').evaluateAll((l) => l.map((e) => e.className.split(' ').pop()))
+  // À la guitare, à 360 × 612 : depuis les lots 53 et 58, à 360 × 640, le dessin et les accords tiennent ensemble sans changer l'ordre.
+  await ouvrir(page, 'accords/do/guitare', 200, 360, 612)
+  const ordre = () => page.locator('.page .choix, .page .centre-diagramme').evaluateAll((l) => l.map((e) => e.className.split(' ').pop()))
   expect(await ordre()).toEqual(['choix', 'centre-diagramme'])
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   await page.getByRole('button', { name: 'Stop' }).click()

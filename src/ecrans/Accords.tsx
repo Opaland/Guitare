@@ -113,8 +113,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     if (!dessin || !accords) return
     const bas = dessin.getBoundingClientRect().bottom
     const haut = accords.getBoundingClientRect().top - 8
-    // Les choix ne cèdent leur place que si les accords et le dessin ne tiennent pas ensemble autrement.
-    if (!dessinDevant && bas - haut > window.innerHeight) return setDessinDevant(true)
+    // Les choix ne cèdent leur place que si les accords et le dessin ne tiennent pas ensemble autrement. Côte à côte, il n'y a rien à céder.
+    if (!dessinDevant && dessin.getBoundingClientRect().left < accords.getBoundingClientRect().right && bas - haut > window.innerHeight) return setDessinDevant(true)
     // Jamais au point de cacher les accords, quitte à remonter : « Stop » et l'accord en cours restent à l'écran.
     const pas = Math.min(Math.max(bas - window.innerHeight, 0), haut)
     if (pas !== 0) window.scrollBy(0, pas)
@@ -223,7 +223,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   )
   const dessin =
     instrument === 'clavier' ? (
-      <div key="dessin" ref={instrumentALEcran} className="clavier-large">
+      <div ref={instrumentALEcran} className="clavier-large">
         <Clavier blanches={7} enAvant={new Set(jouees)} fetee={fetee} onJouer={toucher} etiquette="Les touches de l'accord" />
         {/* Sur le haut de la touche gagnante : ni sous le doigt, ni devant un rond. */}
         {gagnee && (
@@ -239,12 +239,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         )}
       </div>
     ) : (
-      <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
+      <div ref={instrumentALEcran} className="carte centre-diagramme">
         <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
       </div>
     )
   const consigne = (
-    <section key="chef" ref={consigneALEcran} className="carte chef" aria-live={ronde ? 'off' : 'polite'} data-testid="chef">
+    <section ref={consigneALEcran} className="carte chef" aria-live={ronde ? 'off' : 'polite'} data-testid="chef">
       <Pastille midi={a.fondamentale} taille={96} />
       <div>
         <p className="consigne">{a.nomComplet}</p>
@@ -265,12 +265,21 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     </section>
   )
 
-  // Sous le dessin (à côté, couché), jamais au-dessus : les touches restent sous le doigt. Née avec son texte, elle ne se
+  // Sous le dessin, jamais au-dessus : les touches restent sous le doigt. Née avec son texte, elle ne se
   // dirait pas : c'est « Annonce » qui la dit.
   const arret = arreteeSeule && (
-    <p key="arret" className="carte arretee-seule" data-testid="arretee-seule">
+    <p className="carte arretee-seule" data-testid="arretee-seule">
       Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
     </p>
+  )
+
+  // Ensemble : couché, une colonne à eux trois, sans rien devoir à la hauteur des accords d'à côté (#177).
+  const aJouer = (
+    <div key="a-jouer" className="a-jouer">
+      {dessin}
+      {arret}
+      {consigne}
+    </div>
   )
 
   return (
@@ -330,7 +339,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
 
       {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
           Si la place manque, le dessin et la consigne passent devant : la touche à jouer et le geste restent avec l'accord (#91). */}
-      {dessinDevant ? [dessin, arret, consigne, choix] : [choix, dessin, arret, consigne]}
+      {dessinDevant ? [aJouer, choix] : [choix, aJouer]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">

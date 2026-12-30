@@ -68,6 +68,7 @@ suivant ; le reste est noté ici.
 | 55 | Restes des lots 50, 52 et 53 : focus sur la séance ouverte (#168), étoiles dites avec « Bravo ! » (#169), jeux d’oreille distingués (#170), « Pincez la corde » à l’écran dès l’écoute (#171), signes du contrôle à 568 × 320 (#172) ; revue : `docs/revues/lot-55.md` | livré |
 | 56 | Code de l’application effacé et pas de réseau : un message au lieu d’un écran blanc, même si le réseau reste muet ; une version ne s’installe que complète (#174) ; revue : `docs/revues/lot-56.md` | livré |
 | 57 | Un son manquant ne prive que de lui, il se redemande seul, et plusieurs notes ensemble ne saturent plus (#176) ; revue : `docs/revues/lot-57.md` | livré |
+| 58 | Les accords en deux colonnes sur tablette couchée, même en gros texte ; à la guitare, la consigne à côté du dessin sur téléphone couché (#177) ; revue : `docs/revues/lot-58.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -166,8 +167,7 @@ Dettes notées au fil des lots :
 - Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.
 - Lot 52, accordeur : trois pincements douteux et 400 ms sont choisis, pas mesurés ; une vraie guitare dans un fort ronflement peut voir la question du jouet (#43).
 - Lot 52, accordeur : à 200 %, et dès 150 % à 320 × 568, la ligne du micro est au-dessus de l'écran et la fin du geste (« arrêtez ») demande de faire défiler (Mamie Odile, Gaspard).
-- Lot 53, accords sur tablette couchée (600 à 800 px de haut) : la consigne passe sous l'écran, dès 100 % à 600 px ; deux colonnes sont à concevoir (Mamie Odile).
-- Lot 53, accords : guitare à 130 % sur 360 × 640, il manque environ 20 px de la consigne ; téléphone couché, elle commence encore bas.
+- Lot 58, accords : très petits téléphones couchés et fenêtres étroites (#184).
 - Lot 53, gros texte à 150 % et plus : l'alerte de la corde mesurée (essai), la touche demandée dans le doute (contrôle, téléphone droit) et la note quand l'aide arrive (morceaux) sortent encore.
 - Lot 53 : les cinq minutes de la ronde et le son de l'étoile n'ont été essayés avec aucun enfant.
 - Lot 54 : deux onglets, si le téléphone fige l'un d'eux, une étoile refusée peut encore revenir.

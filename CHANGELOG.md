@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.38.4] — 2026-12-30 — Les accords tiennent sur la tablette couchée
+
+- Tablette couchée : l’accord, le dessin et « Stop » se voient ensemble, sans glisser.
+- Même en gros texte : deux colonnes, et la consigne reste sous le dessin.
+- Téléphone couché, à la guitare : la consigne vient à côté du dessin.
+
 ## [0.38.3] — 2026-12-30 — Un son qui manque ne prive que de lui
 
 - Un son mal téléchargé : seule sa note change, les autres gardent leur vrai timbre.
