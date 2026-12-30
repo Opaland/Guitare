@@ -166,7 +166,7 @@ export interface QuestionEssai {
  * tourner, et une guitare déclarée jouet n'y a pas accès.
  */
 export const QUESTIONS_ESSAI: readonly QuestionEssai[] = [
-  { id: 'micro', court: 'Micro après un autre écran', texte: 'Lancez l’écoute dans « Quelle note je joue ? », puis ouvrez « Coucou ! » et touchez « Jouer sur le vrai clavier ». Le micro a-t-il démarré les deux fois ?', choix: ['Oui', 'Non', 'Pas essayé'], liens: [['piano', 'Quelle note je joue ?'], ['morceaux/coucou', 'Coucou !']] },
+  { id: 'micro', court: 'Micro après un autre écran', texte: 'Lancez l’écoute dans « Quelle note je joue ? », puis ouvrez « Coucou ! » et touchez « Vrai clavier ». Le micro a-t-il démarré les deux fois ?', choix: ['Oui', 'Non', 'Pas essayé'], liens: [['piano', 'Quelle note je joue ?'], ['morceaux/coucou', 'Coucou !']] },
   { id: 'exemple', court: 'Son quand le micro est ouvert', texte: 'Toujours dans « Coucou ! », pendant que le micro écoute, touchez « Écouter ». Entendez-vous le morceau ?', choix: ['Bien', 'Très faiblement', 'Pas du tout', 'Pas essayé'] },
   { id: 'redemande', court: 'Autorisation du micro, application installée', texte: 'Application posée sur l’écran d’accueil : fermez-la, rouvrez-la. Redemande-t-elle le micro ?', choix: ['À chaque fois', 'Une seule fois', 'Pas installée'] },
   { id: 'duree', enfant: true, court: 'Durée d’une séance', texte: 'Combien de temps votre enfant a-t-il eu envie de rester ?', choix: ['Moins de 5 minutes', '5 à 10 minutes', 'Plus de 10 minutes'] },

@@ -70,11 +70,11 @@ Déjà réglé dans l'application, rien à dessiner :
 - « C'est fait pour aujourd'hui ».
 - Les sept signes des gommettes : sur la partition, les touches et les cordes.
 
-Dessiné, à valider par Cédric avant de construire :
+Dessiné, validé par Cédric le 30/12/2026, construit aux lots 62 à 66 :
 
 | Sujet | Proposition |
 | --- | --- |
-| Jouer sur le vrai instrument | « Vrai clavier » / « Vraie guitare » à côté d'« Écouter », jusqu'à la première note ; pas de bouton pour une guitare-jouet |
+| Jouer sur le vrai instrument (lot 62) | « Vrai clavier » / « Vraie guitare » à côté d'« Écouter », jusqu'à la première note ; ensuite le bouton redescend chez le parent ; pas de bouton pour une guitare-jouet |
 | Micro refusé, sur un morceau | une carte repliée, le morceau reste jouable ; les gestes se déplient. L'accordeur ne change pas |
 | « Rien n'avance ? » | partout l'aide à deux boutons du clavier appris, à la place de « J'écoute… » |
 | « Il vous faut » | le matériel en dessins, dans la séance et sur la carte de l'accueil |

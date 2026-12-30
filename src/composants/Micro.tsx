@@ -18,6 +18,15 @@ interface Props {
   children: ReactNode
 }
 
+export function DessinMicro({ taille }: { taille: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={taille} height={taille} aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+      <path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** Le micro n'arrive pas : ce qui se passe, et les gestes un par un. Un refus se lève ailleurs selon que l'application est installée ou non. */
 export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }) {
   const { titre, aide, gestes } = MESSAGES_MICRO[panne]
@@ -65,10 +74,7 @@ export function Micro({ ecoute, inviter, avant, children }: Props) {
       <div className="boutons centre">
         {/* Pas `disabled` : le bouton touché perdrait le focus (#158). Après « Réessayer », il vient ici. */}
         <button ref={demande ? suite : undefined} className="bouton grand" aria-disabled={demande || undefined} onClick={() => { if (!demande) void ecoute.demarrer() }}>
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-            <path d="M6 11a6 6 0 0012 0M12 17v4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <DessinMicro taille={28} />
           {demande ? 'Autorisez le micro…' : inviter}
         </button>
       </div>
