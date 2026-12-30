@@ -104,7 +104,7 @@ const gardes = (page: Page) =>
     return liste.sort()
   })
 
-test('un son manqué à l’installation : l’application s’ouvre sans réseau, et la note simple sonne (#124)', async ({ page }) => {
+test('un son manqué à l’installation : l’application s’ouvre sans réseau, et les vrais instruments sonnent sans lui (#124, #176)', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { simples: number }
     w.simples = 0
@@ -120,9 +120,11 @@ test('un son manqué à l’installation : l’application s’ouvre sans résea
   await eteindre()
   await rouvrir(page, '#/accords')
   await expect(page.getByRole('heading', { level: 1, name: 'Accords magiques' })).toBeVisible()
-  await page.getByRole('button', { name: /^Do majeur/ }).click()
-  expect(await page.evaluate(() => (window as unknown as { simples: number }).simples)).toBeGreaterThan(0)
-  await expect(page.locator('html')).not.toHaveAttribute('data-sons', 'prets')
+  await page.locator('h1').first().click()
+  await expect(page.locator('html')).toHaveAttribute('data-sons', 'en-partie')
+  // La mineur au clavier demande le La grave, celui qui manque : son voisin le remplace.
+  await page.getByRole('button', { name: /^La mineur/ }).click()
+  expect(await page.evaluate(() => (window as unknown as { simples: number }).simples)).toBe(0)
 })
 
 test('le son manqué est gardé à la visite suivante : sans réseau, les vrais instruments sonnent (#124)', async ({ page }) => {
