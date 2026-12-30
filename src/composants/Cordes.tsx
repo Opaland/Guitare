@@ -52,7 +52,7 @@ export function Cordes({ utiles, enAvant, onJouer, onAilleurs }: { utiles: Reado
           )
         }
         return (
-          <button key={enAvant === c.midi ? `${c.numero}-${rappel}` : c.numero} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
+          <button key={`${c.numero}-${rappel}`} data-rappel={enAvant === c.midi && rappel > 0 ? rappel : undefined} className={classe} aria-label={`Corde ${c.numero}, ${nom(c.midi)}${estOurs(c.midi) ? ' grave' : ''}, ${teinte.nom}`} onPointerDown={() => {
             setRappel(0)
             onJouer(c.midi)
           }} onClick={(e) => {

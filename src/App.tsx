@@ -15,6 +15,7 @@ import { Morceaux } from './ecrans/Morceaux'
 import { Oreille } from './ecrans/Oreille'
 import { Parents } from './ecrans/Parents'
 import { Piano } from './ecrans/Piano'
+import { useFocusAuTitre } from './focus'
 import { useJour } from './jour'
 import { useRoute } from './route'
 
@@ -37,6 +38,7 @@ const OUTIL_JOUET: Partial<Tuile> = { titre: 'La guitare-jouet', sousTitre: 'On 
 
 export function App() {
   const route = useRoute()
+  useFocusAuTitre(route)
   const aujourdhui = useJour()
   if (route === 'guitare') return <Accordeur />
   if (route === 'piano' || route === 'piano/controle') return <Piano mode={route === 'piano' ? 'note' : 'controle'} />

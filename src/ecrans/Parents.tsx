@@ -18,6 +18,7 @@ import { montrerLeResultat } from '../composants/montrerLeResultat'
 import { estInstallee } from '../installee'
 import { insecable } from '../core/typographie'
 import { veille } from '../miseAJour'
+import { aNavigue, useSuite } from '../focus'
 import { lien, useAdresse, useOrigine } from '../route'
 
 /** Dans cette séance-là, et elle seule, l'enfant enchaîne les morceaux qu'il choisit. */
@@ -60,6 +61,7 @@ function Seances() {
   const gardees = lireSeancesFaites(APPAREIL)
   const pasGardee = (numero: number) => refusee && faites.includes(numero) !== gardees.includes(numero)
   const carte = useRef<HTMLElement>(null)
+  const suite = useSuite()
   // « C'est fait » raccourcit la carte : « C'est noté » resterait au-dessus de l'écran (#104).
   const vientDeFinir = useRef(false)
   useEffect(() => {
@@ -145,7 +147,7 @@ function Seances() {
       <>
         <section className="carte seance-du-jour reussite" role="status" data-testid="seance-du-jour" ref={carte}>
           {/* Refusée par l'appareil, la séance n'est pas notée : l'alerte le dit, au-dessus (#153). */}
-          <h2>{refusee ? 'Bravo' : "C'est noté"}, à demain&nbsp;!</h2>
+          <h2 ref={suite}>{refusee ? 'Bravo' : "C'est noté"}, à demain&nbsp;!</h2>
           <p>{insecable(perdue ? `Cette séance n'est pas gardée : en rouvrant, l'application proposera la n° ${rouverte}.${prochaine && prochaine.numero !== rouverte ? ` Ensuite vient la n° ${prochaine.numero}, « ${prochaine.titre} ».` : ''}` : prochaine ? `La prochaine fois : séance n° ${prochaine.numero}, « ${prochaine.titre} ».` : 'Demain, un autre jeu, et peut-être un autre air. Les huit séances se rejouent autant qu’il veut.')}</p>
           <p className="discret">{insecable('Une séance par jour suffit : il reviendra plus volontiers demain.')}</p>
           <div className="boutons">
@@ -178,7 +180,7 @@ function Seances() {
   return (
     <>
       <section className="carte seance-du-jour" aria-labelledby="t-seance" data-testid="seance-du-jour" ref={carte}>
-        <h2 id="t-seance">
+        <h2 id="t-seance" ref={suite}>
           <small>
             {aLaDemande
               ? `Séance à la demande · 5 minutes · n° ${montree.numero} sur ${SEANCES.length}`
@@ -289,12 +291,14 @@ function Conseils({ onEfface }: { onEfface: () => void }) {
         titre="Repartir de zéro"
         resume={`${efface ? 'Étoiles et séances effacées.' : 'Pour un petit frère ou une petite sœur.'}${estInstallee() && surAppareilApple() ? " Les étoiles gagnées dans Safari avant l'installation ne sont pas reprises ici." : ''}`}
       >
-        <p>{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Efface les étoiles et les séances cochées.'}</p>
+        <p role="status">{efface ? 'Les étoiles et les séances cochées sont effacées.' : 'Efface les étoiles et les séances cochées.'}</p>
         <div className="boutons">
           <button
             className="bouton secondaire"
-            disabled={efface}
+            aria-disabled={efface || undefined}
             onClick={() => {
+              // Pas `disabled` : le bouton touché perdrait le focus (#158).
+              if (efface) return
               effacerEtoiles()
               effacerSeances()
               setEfface(true)
@@ -347,7 +351,7 @@ export function Parents({ ancre }: { ancre?: string }) {
     if (!enPassant && adresse.startsWith('parents')) finDeSeance()
   }, [enPassant, adresse])
   useEffect(() => {
-    if (ancre) montrer(ancre)
+    if (ancre) montrer(ancre, aNavigue())
   }, [ancre])
   return (
     <Page titre="Coin des parents" retourSeance={false} barre="parents">

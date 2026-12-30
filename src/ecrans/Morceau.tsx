@@ -20,6 +20,7 @@ import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
 import { centresDesNotes, ECART, echelleDeLigne, estCouche, grossissement, lignesVisibles, placePourUneLigne, placerLaLigne, tailleDesMots } from '../core/partition'
 import { insecable } from '../core/typographie'
+import { useSuite } from '../focus'
 import { lien, useIci } from '../route'
 import { Etoile } from './Morceaux'
 
@@ -34,6 +35,7 @@ function mesurerLesMots(mots: readonly string[]): number[] {
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
   const ici = useIci()
+  const suite = useSuite()
   const morceau = useMemo(() => (ligne ? { ...entier, lignes: [entier.lignes[ligne - 1]!], paroles: entier.paroles && [entier.paroles[ligne - 1]!] } : entier), [entier, ligne])
   const notes = useMemo(() => notesDe(morceau), [morceau])
   const la = useMemo(lireLa, [])
@@ -229,8 +231,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   }
 
   return (
-    <Page titre={morceau.titre} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
-      <section className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
+    <Page titre={morceau.titre} precision={ligne ? `Ligne ${ligne}` : undefined} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
+      <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere}>
@@ -259,7 +261,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           <div className="pluie" aria-hidden="true">
             <Etoile taille={72} />
           </div>
-          <h2>Bravo !</h2>
+          <h2 ref={suite}>Bravo !</h2>
           {!ligne && (
             <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
               {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
@@ -415,7 +417,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
               Revenir à l'instrument à l'écran
             </button>
           ) : (
-            <button className="bouton secondaire" disabled={ecoute.etat === 'demande'} onClick={() => void ecoute.demarrer()}>
+            <button className="bouton secondaire" aria-disabled={ecoute.etat === 'demande' || undefined} onClick={() => { if (ecoute.etat !== 'demande') void ecoute.demarrer() }}>
               Jouer sur {morceau.instrument === 'guitare' ? 'la vraie guitare' : 'le vrai clavier'}
             </button>
           )}

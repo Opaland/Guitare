@@ -14,6 +14,7 @@ import { noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { Extinction, malgreLExtinction, Pincements, SILENCE, type Tenu } from '../core/pincements'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
+import { useSuite } from '../focus'
 import { lien, useIci } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
@@ -74,6 +75,7 @@ function PasGarde() {
 
 export function Accordeur() {
   const ici = useIci()
+  const suite = useSuite()
   const ecoute = useEcoute(ECOUTE)
   const [corde, setCorde] = useState<Corde>(CORDES[0]!)
   const [accordees, setAccordees] = useState<ReadonlySet<number>>(new Set())
@@ -281,7 +283,7 @@ export function Accordeur() {
           <div className="centre-dessin">
             <DessinGuitare taille={120} />
           </div>
-          <h2>On ne l'accorde pas</h2>
+          <h2 ref={suite}>On ne l'accorde pas</h2>
           <p>
             L'application la traite comme un jouet : <strong>rien à tourner, rien à tendre</strong>. Elle ne vous demandera pas de tendre
             ses cordes, et les séances de guitare sont remplacées par des jeux d'oreille.
@@ -354,7 +356,7 @@ export function Accordeur() {
         inviter="Écouter la guitare"
         avant={
           <section className="carte">
-            <h2>Pas besoin d'avoir l'oreille</h2>
+            <h2 ref={suite}>Pas besoin d'avoir l'oreille</h2>
             <p>
               <strong>Comparez d'abord les six cordes.</strong> Toutes de la même grosseur ? C'est un jouet : il ne s'accorde pas.
             </p>
@@ -404,7 +406,7 @@ export function Accordeur() {
           </p>
           {affiche ? (
             <>
-              <p className="verdict-titre">{affiche.titre}</p>
+              <p className="verdict-titre" ref={suite}>{affiche.titre}</p>
               {/* Avant le geste : sur un petit téléphone, le texte le poussait sous l'écran (revue du lot 7, C1). */}
               {sansIssue ? (
                 // À la même place : la proposition se voit sans faire défiler, et le geste reste dessous (revue du lot 11 bis).
@@ -424,7 +426,7 @@ export function Accordeur() {
             </>
           ) : (
             <>
-              <p className="verdict-titre attente">Pincez la corde {corde.numero}</p>
+              <p className="verdict-titre attente" ref={suite}>Pincez la corde {corde.numero}</p>
               <p className="verdict-geste">{aRepincer ? "Attendez que le son s'arrête, puis pincez " : doute ? 'Pincez ' : null}{(aRepincer || doute) && `${corde.repere}. `}Une seule corde, et laissez-la sonner. Pour une autre corde, touchez-la d'abord ci-dessus.</p>
             </>
           )}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { attribuer, attributionCourante, couleur, direCouleurs, echanger, estParDefaut, reperesCourants, utiliserReperes, ATTRIBUTION_PAR_DEFAUT, NOTES_BLANCHES, PALETTE, PIANO_DE_LA_FAMILLE, type IdCouleur, type Reperes } from '../core/notes'
 import { ecrireCouleurs, ecrireReperes, lireGuitareJouet } from '../core/reglages'
+import { useSuite } from '../focus'
 import { lien } from '../route'
 import { Pastille } from './Pastille'
 import { Repli } from './Repli'
@@ -11,6 +12,7 @@ export function Gommettes({ retour = null, vers, onChange }: { retour?: 'seance'
   const [couleurs, setCouleurs] = useState(attributionCourante)
   const [reperes, setReperes] = useState(reperesCourants)
   const piano = reperes === 'piano'
+  const suite = useSuite()
   const [nonGarde, setNonGarde] = useState(false)
   const changerReperes = (r: Reperes) => {
     setNonGarde(!ecrireReperes(r))
@@ -78,7 +80,7 @@ export function Gommettes({ retour = null, vers, onChange }: { retour?: 'seance'
           ))}
         </ul>
         <details className="mes-couleurs">
-          <summary>Mon piano a déjà ses couleurs</summary>
+          <summary ref={suite}>Mon piano a déjà ses couleurs</summary>
           <p>
             Beaucoup de petits pianos portent déjà une pastille de couleur au-dessus de chaque touche. Inutile de coller par-dessus : dites
             ici quelle couleur est au-dessus de quelle touche, et toute l'application prendra les couleurs de votre piano. Deux notes ne

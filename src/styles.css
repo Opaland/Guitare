@@ -32,6 +32,8 @@ h1, h2, h3, p { margin: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+/* Un titre ou une consigne qui reçoit le focus après un geste (#158) : contour au clavier, jamais au doigt. */
+[data-geste='doigt'] [tabindex='-1']:focus { outline: none; }
 
 .page { --haut: 16px; --cote: 16px; max-width: 760px; margin: 0 auto; padding: var(--haut) var(--cote) 48px; display: grid; gap: 16px; }
 
@@ -41,6 +43,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Sur un écran étroit, le bandeau rend au titre la place qu’il peut. */
 @media (max-width: 340px) { .page .entete { gap: 8px; } }
 .entete :focus-visible { outline-color: var(--encre); outline-offset: -4px; }
+.entete h1:focus-visible { outline-color: #fff; outline-width: 3px; outline-offset: 0; }
 /* En gros texte sur un écran étroit, le titre cesse de grandir avant de couper ses mots. */
 .entete h1 { font-size: min(1.5rem, max(6.4vw, 1rem)); line-height: 1.2; }
 /* Écran bas : le bandeau se serre, l’instrument garde sa place (« Retour » reste à 48 px). */
