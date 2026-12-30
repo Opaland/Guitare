@@ -184,9 +184,9 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
 
   // Pendant la ronde, l'accord change toutes les trois secondes : deux mots, pas la consigne entière par-dessus la musique.
   useEffect(() => {
-    if (!ronde) return dire('')
+    if (!ronde) return dire(arreteeSeule ? 'La ronde s’est arrêtée.' : '')
     dire(`À jouer : ${instrument === 'clavier' && qui === 'enfant' ? nom(a.fondamentale) : a.nomComplet}`)
-  }, [ronde, a, instrument, qui, dire])
+  }, [ronde, arreteeSeule, a, instrument, qui, dire])
   useEffect(() => direEtoile(ronde && partie.etoiles > 0 ? 'Étoile !' : ''), [ronde, partie.etoiles, direEtoile])
 
   const jouees = notesJouees(a, instrument, qui)
@@ -265,9 +265,10 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     </section>
   )
 
-  // Sous le dessin (à côté, couché), jamais au-dessus : les touches restent sous le doigt.
+  // Sous le dessin (à côté, couché), jamais au-dessus : les touches restent sous le doigt. Née avec son texte, elle ne se
+  // dirait pas : c'est « Annonce » qui la dit.
   const arret = arreteeSeule && (
-    <p key="arret" className="carte arretee-seule" role="status" data-testid="arretee-seule">
+    <p key="arret" className="carte arretee-seule" data-testid="arretee-seule">
       Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
     </p>
   )

@@ -396,4 +396,9 @@ test('la ronde dit la note à jouer en deux mots, et l’étoile sans avaler la 
   await page.getByRole('button', { name: 'Stop' }).click()
   await page.getByRole('button', { name: /^Fa majeur/ }).click()
   await expect.poll(async () => (await dites()).at(-1)).toContain('L\'enfant appuie sur la touche Fa')
+  // Arrêtée d'elle-même, elle le dit une fois.
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await page.clock.runFor(5 * 60_000 + 4 * UN_ACCORD)
+  await expect(page.getByTestId('arretee-seule')).toBeVisible()
+  await expect.poll(async () => (await dites()).filter((d) => d.includes('arrêtée'))).toEqual(['La ronde s’est arrêtée.'])
 })

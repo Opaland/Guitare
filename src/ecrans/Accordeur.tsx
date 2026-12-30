@@ -444,7 +444,7 @@ export function Accordeur() {
               {/* Avant le geste : sur un petit téléphone, le texte le poussait sous l'écran (revue du lot 7, C1). */}
               {question ? (
                 // À la même place : la proposition se voit sans faire défiler, et le geste reste dessous (revue du lot 11 bis).
-                <div className="boutons centre">
+                <div key="jouet" className="boutons centre">
                   <button className="bouton secondaire" onClick={() => {
                     issue.current?.scrollIntoView({ block: 'center' })
                     if (titreIssue.current) allerA(titreIssue.current)
@@ -453,7 +453,7 @@ export function Accordeur() {
                   </button>
                 </div>
               ) : affiche.entendue && !accordees.has(affiche.entendue.numero) && designees.get(corde.numero) !== affiche.entendue.numero && (
-                <div className="boutons centre">
+                <div key="designee" className="boutons centre">
                   <button className="bouton secondaire" onClick={() => choisir(affiche.entendue!, corde)}>
                     C'est la corde {affiche.entendue.numero} que je pince
                   </button>
@@ -546,7 +546,11 @@ export function Accordeur() {
           </button>
           {/* Micro coupé, il n'y a plus de verdict où revenir. Rien n'est décidé : une note nette retirera la question. */}
           {sansIssue && ecoute.etat === 'ecoute' && (
-            <button className="bouton secondaire" onClick={montrerLeVerdict}>
+            <button className="bouton secondaire" onClick={() => {
+              montrerLeVerdict()
+              const titre = carteVerdict.current?.querySelector<HTMLElement>('.verdict-titre')
+              if (titre) allerA(titre)
+            }}>
               Non, continuer
             </button>
           )}

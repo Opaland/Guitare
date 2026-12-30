@@ -107,6 +107,8 @@ test('« Non, continuer » ramène au verdict et ne décide de rien (Cédric)', 
   await expect(non).toBeInViewport({ ratio: 1 })
   expect((await non.boundingBox())!.height).toBeGreaterThanOrEqual(48)
   await non.click()
+  // Le focus revient au verdict avec la page, pas sur un bouton hors de l'écran (Inès).
+  await expect(page.locator('.verdict-titre')).toBeFocused()
   await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 0.99 })
   await expect(page.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
   // Ni choix gardé, ni question retirée : c'est la prochaine note nette qui la retire.
