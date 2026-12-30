@@ -43,7 +43,8 @@ for (const [largeur, hauteur, tailles] of [[568, 320, [150, 200]], [640, 360, [1
     await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
     await page.getByRole('button', { name: 'Écouter la guitare' }).click()
     await expect(page.locator('.verdict-titre')).toHaveText('Pincez la corde 6')
-    await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 1 })
+    // Au demi-pixel près : le titre est amené tout en haut (comme au lot 52). Sans le défilement, rien n'en est à l'écran.
+    await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 0.99 })
   })
 }
 
