@@ -156,7 +156,15 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const minuteur = window.setTimeout(() => setBloque(true), 8000)
     return () => window.clearTimeout(minuteur)
   }, [auMicro, fini, position, lecture])
-  const montrer = useCallback((e: HTMLElement | null) => e?.scrollIntoView({ block: 'nearest' }), [])
+  // Partie, l'aide rend la page là où elle l'avait prise, sauf si le parent l'a déplacée (lot 53).
+  const glissee = useRef({ avant: 0, apres: 0 })
+  const montrer = useCallback((e: HTMLElement | null) => {
+    const { avant, apres } = glissee.current
+    if (!e) return Math.abs(window.scrollY - apres) < 2 ? window.scrollTo({ top: avant }) : undefined
+    glissee.current.avant = window.scrollY
+    e.scrollIntoView({ block: 'nearest' })
+    glissee.current.apres = window.scrollY
+  }, [])
   const aideApprise = clavierAppris !== null && auMicro && bloque
   const aide = useRef<HTMLDivElement>(null)
   // Deux rangées de touches, très gros texte : l'aide peut naître sous l'écran. La page glisse juste assez, sans

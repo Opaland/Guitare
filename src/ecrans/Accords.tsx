@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSilenceEnPartant } from '../audio/silence'
-import { couperLeSon, jouerAccord, jouerNote } from '../audio/synthe'
+import { couperLeSon, jouerAccord, jouerNote, reposer } from '../audio/synthe'
 import { Clavier } from '../composants/Clavier'
 import { Diagramme } from '../composants/Diagramme'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { Signe } from '../composants/Signe'
-import { accord, clavierDecale, consigneEnfant, DEBUT_DE_RONDE, doigts, notesDuDoigte, RONDE, TEMPS, toucherLaRonde, type Accord } from '../core/accords'
+import { accord, clavierDecale, consigneEnfant, DEBUT_DE_RONDE, doigts, notesDuDoigte, RONDE, RONDE_SANS_PERSONNE, TEMPS, toucherLaRonde, type Accord } from '../core/accords'
 import { couleur, direCouleur, nom, reperesCourants } from '../core/notes'
+import { TOUCHES_BLANCHES } from '../core/piano'
 import { lireClavier, lireGuitareJouet, lireLa } from '../core/reglages'
 import { useEcranAllume } from '../ecranAllume'
 import { Etoile } from './Morceaux'
@@ -17,6 +18,8 @@ type Qui = 'enfant' | 'parent'
 
 /** Le temps que le signe d'une bonne touche reste à l'écran, en millisecondes. */
 const DUREE_DU_SIGNE = 900
+/** L'étoile gagnée se regarde plus longtemps : deux temps environ. */
+const DUREE_DE_L_ETOILE = 1800
 /** Au-delà, un nombre : la rangée tient à côté des battements sur un petit téléphone. */
 const ETOILES_MONTREES = 5
 const TOUR = [...RONDE, 'mim'] as const
@@ -35,8 +38,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const [qui, setQui] = useState<Qui>('enfant')
   const [ronde, setRonde] = useState(false)
   /**
-   * Quand glisser ne suffit pas à montrer le dessin sous les accords (texte agrandi), il passe devant les
-   * choix, et y reste : rien ne saute sous le doigt quand la ronde s'arrête.
+   * Quand la place manque (petit écran, texte agrandi), le dessin et sa consigne passent devant les choix,
+   * et y restent : rien ne saute sous le doigt quand la ronde s'arrête.
    */
   const [dessinDevant, setDessinDevant] = useState(false)
   const [battement, setBattement] = useState(0)
@@ -46,9 +49,15 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   const [partie, setPartie] = useState(DEBUT_DE_RONDE)
   const [fetee, setFetee] = useState<{ midi: number; fois: number } | null>(null)
   const finDuSigne = useRef<number | undefined>(undefined)
+  /** L'étoile qu'on vient de gagner, en grand sur la touche qui l'a donnée. */
+  const [gagnee, setGagnee] = useState<{ midi: number; fois: number } | null>(null)
+  const finDeLEtoile = useRef<number | undefined>(undefined)
+  const derniereAction = useRef(0)
+  const [arreteeSeule, setArreteeSeule] = useState(false)
   const decale = useMemo(() => clavierDecale(lireClavier(), la), [la])
   const instrumentALEcran = useRef<HTMLDivElement>(null)
   const accordsALEcran = useRef<HTMLDivElement>(null)
+  const consigneALEcran = useRef<HTMLElement>(null)
   const a = accord(choisi)
   const teinte = couleur(a.fondamentale)
 
@@ -57,9 +66,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     minuteur.current = null
     moment.current = null
     window.clearTimeout(finDuSigne.current)
+    window.clearTimeout(finDeLEtoile.current)
     couperLeSon()
     setRonde(false)
+    setArreteeSeule(false)
     setFetee(null)
+    setGagnee(null)
     setPartie(DEBUT_DE_RONDE)
   }, [])
   // La ronde se tait quand l'application passe derrière une autre, et quand on quitte l'écran.
@@ -67,6 +79,23 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   useEffect(() => arreter, [arreter])
   // On joue sur le vrai clavier pendant qu'elle tourne : personne ne touche l'écran (#149).
   useEcranAllume(ronde)
+  // Tout geste sur l'écran compte, pas seulement les touches : tant qu'il y a quelqu'un, elle tourne.
+  useEffect(() => {
+    if (!ronde) return
+    const agir = () => { derniereAction.current = performance.now() }
+    window.addEventListener('pointerdown', agir)
+    window.addEventListener('keydown', agir)
+    return () => {
+      window.removeEventListener('pointerdown', agir)
+      window.removeEventListener('keydown', agir)
+    }
+  }, [ronde])
+  // À l'ouverture, une fois : si la consigne sort par le bas, les choix lui laissent la place. Jamais ensuite, un choix
+  // qui déplacerait les boutons les ôterait de sous le doigt. Couché, le dessin est à côté : les choix restent.
+  useLayoutEffect(() => {
+    const bas = consigneALEcran.current?.getBoundingClientRect().bottom ?? 0
+    if (window.innerHeight > window.innerWidth && bas > window.innerHeight) setDessinDevant(true)
+  }, [])
   // La ronde lancée, ce qu'il faut toucher vient sous elle, et la page glisse juste assez pour le montrer (#91).
   useLayoutEffect(() => {
     if (!ronde) return
@@ -90,9 +119,17 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
 
   const lancer = () => {
     arreter()
+    derniereAction.current = performance.now()
     let n = 0
     const battre = () => {
       const temps = n % 4
+      // Plus personne depuis longtemps : elle finit son tour, se tait, et laisse l'écran s'éteindre (règle 5).
+      if (n % (4 * RONDE.length) === 0 && performance.now() - derniereAction.current >= RONDE_SANS_PERSONNE) {
+        arreter()
+        reposer()
+        setArreteeSeule(true)
+        return
+      }
       const id = RONDE[Math.floor(n / 4) % RONDE.length]!
       if (temps === 0) {
         moment.current = { id, precedent: moment.current?.id ?? null, depart: performance.now(), passage: n / 4 }
@@ -124,6 +161,12 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     setFetee((f) => ({ midi, fois: (f?.fois ?? 0) + 1 }))
     window.clearTimeout(finDuSigne.current)
     finDuSigne.current = window.setTimeout(() => setFetee(null), DUREE_DU_SIGNE)
+    if (suite.partie.etoiles === partie.etoiles) return
+    // Les notes de l'accord qui sonne, une octave plus haut et plus doux : l'étoile s'entend sans rien brouiller.
+    accord(m.id).clavier.forEach((n, i) => jouerNote(n + 12, 0.4, 'clavier', 0.15 + i * 0.09, la, 60))
+    setGagnee({ midi, fois: suite.partie.etoiles })
+    window.clearTimeout(finDeLEtoile.current)
+    finDeLEtoile.current = window.setTimeout(() => setGagnee(null), DUREE_DE_L_ETOILE)
   }
 
   const jouees = notesJouees(a, instrument, qui)
@@ -162,12 +205,39 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
     instrument === 'clavier' ? (
       <div key="dessin" ref={instrumentALEcran} className="clavier-large">
         <Clavier blanches={7} enAvant={new Set(jouees)} fetee={fetee} onJouer={toucher} etiquette="Les touches de l'accord" />
+        {/* Sur le haut de la touche gagnante : ni sous le doigt, ni devant un rond. */}
+        {gagnee && (
+          <span key={gagnee.fois} className="etoile-gagnee" style={{ left: `${((TOUCHES_BLANCHES.findIndex((m) => m === gagnee.midi) + 0.5) / 7) * 100}%` }} aria-hidden="true">
+            <Etoile taille={72} />
+          </span>
+        )}
       </div>
     ) : (
       <div key="dessin" ref={instrumentALEcran} className="carte centre-diagramme">
         <Diagramme doigte={doigte} titre={`${a.nomComplet}, version ${qui}`} />
       </div>
     )
+  const consigne = (
+    <section key="chef" ref={consigneALEcran} className="carte chef" aria-live="polite" data-testid="chef">
+      <Pastille midi={a.fondamentale} taille={96} />
+      <div>
+        <p className="consigne">{a.nomComplet}</p>
+        <p>
+          {instrument === 'clavier'
+            ? qui === 'enfant'
+              ? decale
+                ? `L'enfant touche le ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}) `
+                : `L'enfant appuie sur la touche ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}), celle du dessin : c'est la note du chef.`
+              : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}${decale ? ', ' : '.'}`
+            : qui === 'enfant'
+              ? consigneEnfant(a)
+              : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
+          {/* Dans la consigne, pas en plus : elle reste entière sur un petit téléphone (#139). */}
+          {instrument === 'clavier' && decale && <span data-testid="clavier-decale">sur l’écran : votre clavier ne sonne pas comme la ronde.</span>}
+        </p>
+      </div>
+    </section>
+  )
 
   return (
     <Page titre="Accords magiques">
@@ -193,64 +263,49 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
             )
           })}
         </div>
-        <div className="boutons centre">
+        <div className="commande">
           <button className="bouton grand" onClick={ronde ? arreter : lancer}>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
               {ronde ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M7 4l13 8-13 8z" fill="currentColor" />}
             </svg>
             {ronde ? 'Stop' : 'Faire tourner la ronde'}
           </button>
-        </div>
-        {ronde && (
-          <div className="rang-de-la-ronde" data-testid="rang-de-la-ronde">
-            <p className="battements" aria-hidden="true">
-              {[0, 1, 2, 3].map((t) => (
-                <span key={t} className={battement % 4 === t ? 'bat' : ''} style={{ background: teinte.fond }} />
-              ))}
-            </p>
-            {partie.etoiles > 0 && (
-              <p className="etoiles" role="img" aria-label={`${partie.etoiles} étoile${partie.etoiles > 1 ? 's' : ''}`} data-testid="etoiles-ronde">
-                {Array.from({ length: Math.min(partie.etoiles, ETOILES_MONTREES) }, (_, i) => (
-                  <span key={i} className="pluie">
-                    <Etoile taille={28} />
-                  </span>
+          {ronde && (
+            <div className="rang-de-la-ronde" data-testid="rang-de-la-ronde">
+              <p className="battements" aria-hidden="true">
+                {[0, 1, 2, 3].map((t) => (
+                  <span key={t} className={battement % 4 === t ? 'bat' : ''} style={{ background: teinte.fond }} />
                 ))}
-                {partie.etoiles > ETOILES_MONTREES && <strong> +{partie.etoiles - ETOILES_MONTREES}</strong>}
               </p>
-            )}
-          </div>
+              {partie.etoiles > 0 && (
+                <p className="etoiles" role="img" aria-label={`${partie.etoiles} étoile${partie.etoiles > 1 ? 's' : ''}`} data-testid="etoiles-ronde">
+                  {Array.from({ length: Math.min(partie.etoiles, ETOILES_MONTREES) }, (_, i) => (
+                    <span key={i} className="pluie">
+                      <Etoile taille={28} />
+                    </span>
+                  ))}
+                  {partie.etoiles > ETOILES_MONTREES && <strong> +{partie.etoiles - ETOILES_MONTREES}</strong>}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        {arreteeSeule && (
+          <p role="status" data-testid="arretee-seule">
+            Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
+          </p>
         )}
       </section>
 
       {/* Les deux choix avant le dessin : on les voit à l'ouverture (revue globale, S5).
-          Si la place manque pendant la ronde, le dessin passe devant : la touche à jouer reste avec l'accord (#91). */}
-      {dessinDevant ? [dessin, choix] : [choix, dessin]}
+          Si la place manque, le dessin et la consigne passent devant : la touche à jouer et le geste restent avec l'accord (#91). */}
+      {dessinDevant ? [dessin, consigne, choix] : [choix, dessin, consigne]}
 
       {instrument === 'guitare' && lireGuitareJouet() && (
         <p className="discret" data-testid="guitare-jouet">
           Votre guitare est notée comme un jouet : ces accords n'y sonneront pas comme à l'écran. Pour jouer ensemble, prenez le clavier{decale && ' de l’écran : le vrai ne sonne pas comme lui'}.
         </p>
       )}
-
-      <section className="carte chef" aria-live="polite" data-testid="chef">
-        <Pastille midi={a.fondamentale} taille={96} />
-        <div>
-          <p className="consigne">{a.nomComplet}</p>
-          <p>
-            {instrument === 'clavier'
-              ? qui === 'enfant'
-                ? decale
-                  ? `L'enfant touche le ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}) `
-                  : `L'enfant appuie sur la touche ${nom(a.fondamentale)} (${direCouleur(a.fondamentale)}), celle du dessin : c'est la note du chef.`
-                : `Trois touches ensemble : ${a.clavier.map((m) => nom(m)).join(', ')}${decale ? ', ' : '.'}`
-              : qui === 'enfant'
-                ? consigneEnfant(a)
-                : `L'accord complet, ${NOMBRE_DE_DOIGTS[doigts(doigte)]}.`}
-            {/* Dans la consigne, pas en plus : elle reste entière sur un petit téléphone (#139). */}
-            {instrument === 'clavier' && decale && <span data-testid="clavier-decale">sur l’écran : votre clavier ne sonne pas comme la ronde.</span>}
-          </p>
-        </div>
-      </section>
 
       {/* Après la consigne : sur un petit téléphone, le geste à faire se voit avec le dessin. */}
       {instrument === 'guitare' && (
@@ -273,7 +328,8 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
         <details className="curieux">
           <summary>Pourquoi « magiques » ?</summary>
           <p>
-          Do, Sol, La mineur, Fa, dans cet ordre et en boucle : ces quatre accords accompagnent des centaines de chansons.
+            C’est notre mot pour ces quatre accords, qui tournent toujours dans le même ordre : Do, Sol, La mineur, Fa. Au clavier, une seule touche suffit à l’enfant : elle fait partie de l’accord que
+            joue l’écran.
           </p>
         </details>
       </section>

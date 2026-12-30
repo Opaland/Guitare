@@ -240,7 +240,7 @@ function Controle({ hz, mesures, setMesures, attendSilence }: { hz: number | nul
         <>
           {/* Le clavier d'abord : « la touche entourée » doit se voir avec la consigne (revue du lot 9a). */}
           <Clavier blanches={7} enAvant={new Set([60 + demandee])} etiquette="La touche à appuyer" />
-          <section className="carte" aria-live="polite" data-testid="consigne">
+          <section className="carte consigne-controle" aria-live="polite" data-testid="consigne">
             <p className="consigne">
               Appuyez sur le {NOMS[demandee]} et tenez-le une seconde
             </p>

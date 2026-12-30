@@ -92,6 +92,12 @@ describe('les accords magiques', () => {
   })
 })
 
+describe('« Pourquoi magiques ? » (lot 53)', () => {
+  it('la touche de l’enfant fait partie de l’accord que joue l’écran', () => {
+    for (const a of ACCORDS) expect(a.clavier, a.nomComplet).toContain(a.fondamentale)
+  })
+})
+
 describe('toucher la ronde (#141)', () => {
   const pile = (id: Accord['id'], passage = RONDE.indexOf(id)) => ({ id, precedent: null, depuis: 2000, passage })
   const jouer = (touches: [Accord['id'], number][], depart: PartieDeRonde = DEBUT_DE_RONDE) =>

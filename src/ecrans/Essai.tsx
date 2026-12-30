@@ -47,7 +47,11 @@ function Cordes({ essai, changer }: { essai: EssaiFait; changer: Changer }) {
   const carte = useRef<HTMLElement>(null)
   // L'écoute lancée, la carte monte en haut de l'écran : la consigne, l'état et la dernière mesure s'y voient ensemble (règle 4).
   useLayoutEffect(() => {
-    if (etat === 'ecoute') carte.current?.scrollIntoView({ block: 'start' })
+    if (etat !== 'ecoute' || !carte.current) return
+    // Texte agrandi, téléphone couché : la carte remplit l'écran, et la mesure viendra encore dessous. On part alors de la
+    // corde à pincer ; ce qui la précède vient d'être lu, juste au-dessus du bouton touché (lot 53).
+    const longue = carte.current.offsetHeight > window.innerHeight * 0.8
+    ;((longue && carte.current.querySelector('.consigne')) || carte.current).scrollIntoView({ block: 'start' })
   }, [etat])
   const noter = (m: MesureCorde) => {
     setDoute(null)
