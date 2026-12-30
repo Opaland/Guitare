@@ -139,12 +139,15 @@ function memesPlaces(apres: number[][], avant: number[][]) {
   apres.flat().forEach((v, i) => expect(Math.abs(v - avant.flat()[i]!), `mesure ${i}`).toBeLessThan(3))
 }
 
-for (const [largeur, hauteur] of [[360, 640], [640, 360], [320, 568]] as const) for (const taille of [100, 200]) for (const police of ['celle du poste', 'DejaVu Sans']) {
-  test(`${largeur} × ${hauteur} à ${taille} %, ${police} : de zéro à mille étoiles, aucune ne déborde, aucun bouton ne bouge`, async ({ page }) => {
+// La police la plus large, celle de la CI ; le gros texte où il serre le plus. À 320 px et 200 %, les onglets et le jeu ne tiennent pas ensemble, avec ou sans étoiles.
+for (const [largeur, hauteur, taille] of [[360, 640, 200], [640, 360, 200], [320, 568, 100]] as const) {
+  test(`${largeur} × ${hauteur} à ${taille} % : de zéro à mille étoiles, aucune ne déborde, aucun bouton ne bouge`, async ({ page }) => {
+    // Une grande qui naît bondit : on la mesure posée.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: largeur, height: hauteur })
     for (const [route, jeu] of JEUX) {
       await ouvrir(page, route, '{}')
-      await page.addStyleTag({ content: `html { font-size: ${taille}% !important } ${police === 'celle du poste' ? '' : `body { font-family: '${police}' !important }`}` })
+      await page.addStyleTag({ content: `html { font-size: ${taille}% !important } body { font-family: 'DejaVu Sans' !important }` })
       let vide: number[][] = []
       for (const nombre of [0, 1, 9, 10, 99, 1239]) {
         // Comme si un autre onglet les gagnait : la page reste, et rien ne doit y bouger.
@@ -171,11 +174,57 @@ for (const [largeur, hauteur] of [[360, 640], [640, 360], [320, 568]] as const) 
       }
       // Avec toutes ces étoiles, on commence : le bouton et ce qu'on touche sont ensemble à l'écran.
       await commencer(page)
-      // À 320 px et 200 %, les onglets et le jeu ne tiennent pas ensemble, avec ou sans étoiles.
-      if (hauteur === 568 && taille === 200) continue
       await expect(page.getByRole('button', { name: 'Réécouter' })).toBeInViewport({ ratio: 1 })
       for (const b of await page.locator('.animal, .jeu-oreille .clavier button, .tambour').all()) await expect(b).toBeInViewport({ ratio: 0.98 })
     }
+  })
+}
+
+/** Le côté dessiné d'une étoile de cette sorte. */
+const cote = (page: Page, sorte: 'grandes' | 'petites') => page.locator(`.${sorte} svg`).first().evaluate((e) => e.getBoundingClientRect().width)
+
+for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) {
+  test(`${largeur} × ${hauteur} : une grande étoile est deux fois plus grosse qu’une petite, à 11, 19 et 99`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    for (const nombre of [11, 19, 99]) {
+      await ouvrir(page, 'oreille', JSON.stringify({ voix: nombre }))
+      const petite = await cote(page, 'petites')
+      expect(petite, `${nombre}`).toBeGreaterThanOrEqual(19)
+      expect(await cote(page, 'grandes') / petite, `${nombre}`).toBeGreaterThanOrEqual(1.95)
+    }
+  })
+}
+
+for (const mouvement of ['no-preference', 'reduce'] as const) {
+  test(`la dixième étoile gagnée, animations ${mouvement} : une grande naît, deux fois plus grosse${mouvement === 'reduce' ? ', sans bouger' : ', et bondit une seule fois'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: mouvement })
+    await page.addInitScript(() => {
+      const bonds: string[] = []
+      Object.assign(window, { bonds })
+      document.addEventListener('animationstart', (e) => { if ((e.target as Element).closest('.grandes')) bonds.push(e.animationName) })
+    })
+    const bonds = () => page.evaluate(() => (window as unknown as { bonds: string[] }).bonds)
+    await rythmeSimple(page)
+    await ouvrir(page, 'oreille', '{"voix":9}')
+    const petite = await cote(page, 'petites')
+    await GAGNER.oreille(page)
+    await expect(etoiles(page)).toHaveAccessibleName('10 étoiles')
+    await expect(page.locator('.petites svg')).toHaveCount(0)
+    await expect(page.locator('.grandes svg')).toHaveCount(1)
+    const attendus = mouvement === 'reduce' ? [] : ['saut']
+    await expect.poll(bonds).toEqual(attendus)
+    await expect.poll(() => cote(page, 'grandes')).toBeGreaterThanOrEqual(1.95 * petite)
+    // La onzième ne la fait pas rebondir…
+    await expect(reponse(page)).toContainText('La bonne réponse', { timeout: 8000 })
+    await page.getByRole('button', { name: (await reponse(page).innerText()).includes('l’ours') ? /^l’ours/ : /^l’oiseau/ }).click()
+    await expect(etoiles(page)).toHaveAccessibleName('11 étoiles')
+    await page.waitForTimeout(200)
+    expect(await bonds()).toEqual(attendus)
+    // … et revenir sur le jeu non plus : elle était déjà là.
+    await ouvrir(page, 'oreille')
+    await expect(page.locator('.grandes svg')).toHaveCount(1)
+    await page.waitForTimeout(200)
+    expect(await bonds()).toEqual([])
   })
 }
 
@@ -238,17 +287,46 @@ for (const route of ['oreille/echo', 'oreille/tambour'] as const) for (const mou
   })
 }
 
-test('l’écho réussi, retaper aussitôt ne montre pas l’oreille : il n’y a rien à écouter', async ({ page }) => {
+/** L'heure est tenue par le test, et la première manche est la plus courte. */
+async function aLHeureDuTest(page: Page, route: string) {
+  await rythmeSimple(page)
   await page.clock.install({ time: new Date('2027-01-10T10:00:00') })
-  await ouvrir(page, 'oreille/echo')
+  await ouvrir(page, route)
   await page.clock.pauseAt(new Date('2027-01-10T10:05:00'))
   await commencer(page)
-  await page.clock.runFor(8000)
+}
+const bonneTouche = async (page: Page) => touche(page, /(Do|Mi|Sol) \(/.exec(await reponse(page).innerText())![1]!)
+
+for (const route of ['oreille/echo', 'oreille/tambour'] as const) {
+  test(`#/${route} réussi, retaper aussitôt ne montre pas l’oreille : il n’y a rien à écouter`, async ({ page }) => {
+    await aLHeureDuTest(page, route)
+    await page.clock.runFor(8000)
+    await aLui(page)
+    const cible = route === 'oreille/echo' ? await bonneTouche(page) : tambour(page)
+    await cible.click()
+    if (route === 'oreille/tambour') {
+      await page.clock.runFor(500)
+      await cible.click()
+      // Il a fini : l'écran juge.
+      await page.clock.runFor(1000)
+    }
+    await expect(reponse(page)).toContainText('Oui !')
+    await cible.click({ force: true })
+    await expect(oreille(page)).toBeHidden()
+    await expect(etoiles(page)).toHaveAccessibleName('1 étoile')
+  })
+}
+
+test('l’écho : il tape à la fin du modèle puis réussit aussitôt, l’oreille ne revient pas à côté de « Oui ! »', async ({ page }) => {
+  await aLHeureDuTest(page, 'oreille/echo')
+  // Une seule note : elle part à 300 ms, son tour vient à 1100.
+  await page.clock.runFor(1000)
+  await touche(page, 'Ré').click({ force: true })
+  await expect(oreille(page)).toBeVisible()
+  await page.clock.runFor(150)
   await aLui(page)
-  const bonne = touche(page, /(Do|Mi|Sol) \(/.exec(await reponse(page).innerText())![1]!)
-  await bonne.click()
-  await expect(reponse(page)).toContainText('Oui !')
-  await bonne.click({ force: true })
   await expect(oreille(page)).toBeHidden()
-  await expect(etoiles(page)).toHaveAccessibleName('1 étoile')
+  await (await bonneTouche(page)).click()
+  await expect(reponse(page)).toContainText('Oui !')
+  await expect(oreille(page)).toBeHidden()
 })

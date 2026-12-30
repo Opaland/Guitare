@@ -56,10 +56,15 @@ const GRANDES_AU_PLUS = 10
 
 /** Dix petites en font une grande : l'enfant voit son trésor grandir sans lire un nombre, sur une place qui ne change jamais (#178). */
 export function Etoiles({ nombre }: { nombre: number }) {
-  const rangee = (classe: string, combien: number) => (
+  const grandes = Math.min(Math.floor(nombre / 10), GRANDES_AU_PLUS)
+  /** Celles d'avant : seule une grande qui naît sous ses yeux bondit, pas celles qu'il retrouve en arrivant. */
+  const [dejaLa, setDejaLa] = useState(grandes)
+  // Remises à zéro dans un autre onglet : la prochaine sera de nouveau une naissance.
+  if (grandes < dejaLa) setDejaLa(grandes)
+  const rangee = (classe: string, combien: number, anciennes = combien) => (
     <span className={classe}>
       {Array.from({ length: combien }, (_, i) => (
-        <span key={i}>
+        <span key={i} className={i >= anciennes ? 'nait' : undefined}>
           <Etoile />
         </span>
       ))}
@@ -67,7 +72,7 @@ export function Etoiles({ nombre }: { nombre: number }) {
   )
   return (
     <p className="rang-etoiles" role="img" aria-label={compter(nombre)} data-testid="etoiles">
-      {rangee('grandes', Math.min(Math.floor(nombre / 10), GRANDES_AU_PLUS))}
+      {rangee('grandes', grandes, dejaLa)}
       {rangee('petites', nombre % 10)}
     </p>
   )
@@ -88,9 +93,10 @@ export function EtoilesPourLeParent({ nombre }: { nombre: number }) {
 /** Le temps que l'oreille reste, après une tape. */
 const RAPPEL = 1200
 
-/** Il tape pendant le modèle : une oreille le lui rappelle, sans un son ni une erreur (#178). */
-export function useRappel() {
+/** Il tape pendant le modèle : une oreille le lui rappelle, sans un son ni une erreur (#178). Elle s'éteint quand vient son tour, et ne revient pas s'il réussit aussitôt. */
+export function useRappel(aLui: boolean) {
   const [rappel, setRappel] = useState({ fois: 0, visible: false })
+  if (aLui && rappel.visible) setRappel({ ...rappel, visible: false })
   const fin = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(fin.current), [])
   const rappeler = () => {
@@ -103,12 +109,11 @@ export function useRappel() {
 
 /** Le doigt : à toi. L'oreille, à la même place : on écoute encore. */
 export function AQuiLeTour({ aLui, rappel }: { aLui: boolean; rappel: { fois: number; visible: boolean } }) {
-  const oreille = rappel.visible && !aLui
   return (
     <span className="a-qui" aria-hidden="true">
-      <span className={`a-toi${aLui ? ' oui' : ''}${oreille ? ' cache' : ''}`}>👇</span>
+      <span className={`a-toi${aLui ? ' oui' : ''}${rappel.visible ? ' cache' : ''}`}>👇</span>
       {/* La clé : une tape de plus la fait bouger de nouveau. */}
-      <span key={rappel.fois} className={`ecoute-encore${oreille ? '' : ' cache'}`} data-testid="ecoute-encore">
+      <span key={rappel.fois} className={`ecoute-encore${rappel.visible ? '' : ' cache'}`} data-testid="ecoute-encore">
         👂
       </span>
     </span>

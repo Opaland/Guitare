@@ -605,11 +605,13 @@ body { overflow-wrap: anywhere; }
 .animal.montre span { animation: gigote 0.5s ease-in-out infinite; display: block; }
 @keyframes gigote { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 /* Une hauteur fixe : gagner une étoile, même la centième, ne déplace rien. Trop nombreuses pour la largeur, elles se chevauchent (#178). */
-.rang-etoiles { height: 36px; margin: 0; width: 0; min-width: 100%; display: flex; justify-content: center; align-items: center; gap: 0 6px; }
+.rang-etoiles { height: 48px; margin: 0; width: 0; min-width: 100%; display: flex; justify-content: center; align-items: center; gap: 0 6px; }
 .rang-etoiles > span { display: flex; min-width: 0; }
 .rang-etoiles > span:empty { display: none; }
-.rang-etoiles > span > span { flex: 0 1 auto; min-width: 0; --taille: 26px; width: calc(var(--taille) + 2px); height: var(--taille); }
-.rang-etoiles > .grandes > span { --taille: 36px; }
+.rang-etoiles > span > span { flex: 0 1 auto; min-width: 0; --taille: 24px; width: calc(var(--taille) + 2px); height: var(--taille); }
+/* Deux fois plus grosse que les petites : dix deviennent une seule, et le trésor ne doit pas paraître fondre. */
+.rang-etoiles > .grandes > span { --taille: 48px; }
+.rang-etoiles .nait svg { animation: saut 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
 .rang-etoiles > span > span:last-child { flex-shrink: 0; }
 .rang-etoiles svg { display: block; width: var(--taille); height: var(--taille); }
 .tour { display: flex; align-items: center; gap: 18px; min-height: 92px; }
@@ -646,10 +648,10 @@ body { overflow-wrap: anywhere; }
 .tambour:not(.ecoute):active svg, .tambour.frappe svg { transform: scale(0.95); }
 @media (orientation: landscape) and (max-height: 500px) {
   /* Sous le bouton, la place est étroite : les grandes au-dessus des petites. */
-  .jeu-oreille .rang-etoiles { width: 150px; min-width: 0; height: 56px; flex-direction: column; }
+  .jeu-oreille .rang-etoiles { width: 150px; min-width: 0; height: 60px; flex-direction: column; }
   .rang-etoiles > span { max-width: 100%; }
-  .rang-etoiles > .grandes > span { --taille: 32px; }
-  .rang-etoiles > .petites > span { --taille: 22px; }
+  .rang-etoiles > .grandes > span { --taille: 40px; }
+  .rang-etoiles > .petites > span { --taille: 20px; }
   .jeu-oreille .cote-tambour { grid-column: 2; grid-row: 1 / span 2; }
   .tambour { width: min(150px, 42vh); }
 }
