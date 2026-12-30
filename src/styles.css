@@ -314,9 +314,9 @@ button.touche:active { filter: brightness(0.9); }
 .ligne.a-venir { opacity: 0.45; }
 /* Les paroles : la syllabe sous sa note, toutes sur la même ligne de pied. La taille suit celle des ronds. */
 .partition.chantee { row-gap: 8px; padding-block: 14px 10px; }
-.chantee .lignes { row-gap: 6px; padding-top: 4px; }
+.chantee .lignes { row-gap: 12px; padding-top: 4px; }
 .chantee .ligne { align-items: stretch; }
-.chantee .ligne.partie { bottom: calc(100% + 6px); }
+.chantee .ligne.partie { bottom: calc(100% + 12px); }
 .note-chantee { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; row-gap: 15px; flex: none; }
 /* La suite se devine, mais ses mots se lisent : le parent les prépare. */
 .chantee .ligne.a-venir { opacity: 1; }
@@ -460,7 +460,7 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 .lignes { position: relative; display: grid; row-gap: 20px; }
 .lignes:not([data-premiere='0']) { animation: glisse 0.45s ease-out; }
 .ligne.partie { position: absolute; left: 0; right: 0; bottom: calc(100% + 20px); opacity: 0; pointer-events: none; animation: part 0.45s ease-out; }
-@keyframes glisse { from { transform: translateY(86px); } }
+@keyframes glisse { from { transform: translateY(calc(var(--rangee, 80px) + 6px)); } }
 @keyframes part { from { opacity: 0.6; } to { opacity: 0; } }
 .fil.en-avant[data-rappel] { outline: 4px solid var(--jouet-rappel); outline-offset: 1px; }
 .fil.en-avant[data-rappel] { animation: rappel 0.6s ease-out, appel-fil 1s ease-in-out 0.6s infinite; }
@@ -553,6 +553,26 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
 /* Très petit téléphone couché : l'instrument prend plus de place que la partition, ses touches font 48 px. */
 @media (orientation: landscape) and (max-width: 600px) and (max-height: 620px) {
   .page:has(> .partition) { --cote: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) 296px; }
+}
+/* Des ronds qui montent de 5 à 6 px par touche prennent de la hauteur : elle vient des vides et du bas des touches,
+   jamais des mots ni de la note à jouer (#179). */
+@media (max-height: 1000px) and (orientation: portrait), (orientation: landscape) and (max-height: 620px) {
+  .page:has(> .partition) > .partition { gap: 4px; padding-block: 14px 6px; }
+  .page:has(> .partition) > .partition:not(.chantee) .lignes { row-gap: 14px; }
+  .page:has(> .partition) > .partition:not(.chantee) .ligne.partie { bottom: calc(100% + 14px); }
+  .page:has(> .partition) > .partition.chantee .lignes { row-gap: 6px; }
+  .page:has(> .partition) > .partition.chantee .ligne.partie { bottom: calc(100% + 6px); }
+}
+@media (orientation: landscape) and (max-height: 620px) { .page:has(> .partition) > .partition { gap: 2px; padding-block: 12px 6px; } }
+@media (max-height: 1000px) and (orientation: portrait) { .page:has(> .partition) > .clavier:not(:has(button)) { height: 112px; } }
+@media (max-height: 700px) and (orientation: portrait) {
+  .page:has(> .partition):has(> .oreille) { gap: 8px; }
+  .page:has(> .partition) > .clavier:has(button) { height: 164px; }
+  .page:has(> .partition) > .clavier:not(:has(button)) { height: 98px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .page:has(> .partition):has(> .oreille) { gap: 6px; }
+  .page:has(> .partition) > .clavier:has(button) { height: 156px; }
 }
 /* Texte agrandi à 200 % : une colonne ne s'élargit jamais au-delà de l'écran (revue globale, M1). */
 :where(.page, .carte, .liste-morceaux > *) { grid-template-columns: minmax(0, 1fr); }
