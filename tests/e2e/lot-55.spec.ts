@@ -1,5 +1,6 @@
 import { deplier, expect, test, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
+import { ecouterLesAnnonces } from './lecteur'
 
 /** Lot 55 : les restes des lots 50, 52 et 53 (docs/LOTS.md, « Reporté »). */
 
@@ -33,8 +34,8 @@ for (const [route, jeu] of [['oreille', "L'ours et l'oiseau"], ['oreille/echo', 
   })
 }
 
-for (const [largeur, hauteur] of [[568, 320], [640, 360], [844, 390]] as const) for (const taille of [150, 200]) {
-  test(`accordeur, téléphone couché ${largeur} × ${hauteur} à ${taille} % : « Pincez la corde 6 » est à l’écran dès que le micro écoute`, async ({ page }) => {
+for (const [largeur, hauteur, tailles] of [[568, 320, [150, 200]], [640, 360, [150, 200]], [844, 390, [200]], [360, 640, [200]], [320, 568, [150, 200]]] as const) for (const taille of tailles) {
+  test(`accordeur, ${largeur} × ${hauteur} à ${taille} % : « Pincez la corde 6 » est à l’écran dès que le micro écoute`, async ({ page }) => {
     await vraieGuitare(page)
     await page.setViewportSize({ width: largeur, height: hauteur })
     await fauxMicro(page, [])
@@ -46,13 +47,40 @@ for (const [largeur, hauteur] of [[568, 320], [640, 360], [844, 390]] as const) 
   })
 }
 
-test('contrôle du clavier à 568 × 320 : chaque signe d’une touche fait au moins 12 px (Noé)', async ({ page }) => {
-  await page.setViewportSize({ width: 568, height: 320 })
-  await fauxMicro(page, [])
-  await page.goto('./#/piano/controle')
-  await page.getByRole('button', { name: 'Écouter le clavier' }).click()
-  const signes = page.locator('.clavier .gommette .signe')
-  await expect(signes.first()).toBeVisible()
-  const tailles = await signes.evaluateAll((s) => s.map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10))
-  expect(Math.min(...tailles), tailles.join(' ')).toBeGreaterThanOrEqual(12)
+for (const [largeur, hauteur] of [[568, 320], [640, 360], [844, 390]] as const) {
+  test(`contrôle du clavier à ${largeur} × ${hauteur} : chaque signe d’une touche fait au moins 12 px (Noé)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur })
+    await fauxMicro(page, [])
+    await page.goto('./#/piano/controle')
+    await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    const signes = page.locator('.clavier .gommette .signe')
+    await expect(signes.first()).toBeVisible()
+    const tailles = await signes.evaluateAll((s) => s.map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10))
+    expect(Math.min(...tailles), tailles.join(' ')).toBeGreaterThanOrEqual(12)
+  })
+}
+
+for (const taille of [150, 200]) {
+  test(`contrôle à 568 × 320, texte à ${taille} % : après la première touche, aucun bouton ne déborde`, async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 })
+    await fauxMicro(page, [{ midi: 60, debut: 1, duree: 2 }])
+    await page.goto('./#/piano/controle')
+    await page.addStyleTag({ content: `html { font-size: ${taille}% !important } body { font-family: 'DejaVu Sans' !important }` })
+    await page.getByRole('button', { name: 'Écouter le clavier' }).click()
+    const recommencer = page.getByRole('button', { name: /Recommencer/ })
+    await expect(recommencer).toBeVisible({ timeout: 10_000 })
+    for (const bouton of await page.locator('.consigne-controle .bouton').all()) {
+      expect(await bouton.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('au vrai instrument aussi, les étoiles se disent avec « Bravo ! » (Inès)', async ({ page }) => {
+  await vraieGuitare(page)
+  const { dites } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [67, 64, 67, 64, 67, 67, 64].map((midi, i) => ({ midi, debut: 1 + i * 1.2, duree: 0.7 })))
+  await page.goto('./#/morceaux/coucou')
+  await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
+  await expect.poll(dites, { timeout: 30_000 }).toContain('Bravo ! 1 étoile pour ce morceau')
 })

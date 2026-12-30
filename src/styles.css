@@ -224,17 +224,17 @@ button.touche:active { filter: brightness(0.9); }
   .page:has(> .consigne-controle) > .clavier { grid-column: 1; grid-row: 4; position: sticky; top: 8px; --bord: 3px; --bord-large: 6px; }
   /* Onze touches dans une demi-largeur : le bord qui bat ne remplit pas une touche de 22 px (Noé) ; le signe seul, en rond ; les noms se lisent sur les pastilles au-dessus. */
   .page:has(> .consigne-controle) > .clavier .gommette { width: min(100% - 2px, 42px); font-size: 0; }
-  .page:has(> .consigne-controle) > .clavier .gommette .signe { width: 70%; height: auto; justify-self: center; }
+  /* À leur taille, de 18 à 12,6 px : à 70 % du rond, ils tombaient à 7 px (Noé). */
+  .page:has(> .consigne-controle) > .clavier .gommette .signe { width: auto; max-width: none; height: auto; justify-self: center; }
   .page:has(> .consigne-controle) > .consigne-controle { grid-column: 2; grid-row: 3 / span 2; }
   .consigne-controle .consigne { font-size: 1.15rem; line-height: 1.25; }
   .consigne-controle .doute { gap: 8px; }
   .consigne-controle .doute p { line-height: 1.3; }
 }
-/* Très étroit (touches de 23 px à 568 px) : à 70 %, les signes tombaient à 7 px. Le clavier prend plus de place que la consigne,
-   et les signes gardent leur taille, de 18 à 12,6 px, dans un rond qui montre encore sa couleur (Noé). */
+/* Très étroit (touches de 23 px à 568 px) : le clavier prend plus de place que la consigne, sauf en gros texte,
+   où la consigne garde de quoi écrire « Recommencer » (revue du lot 55). */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
-  .page:has(> .consigne-controle) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 8px; }
-  .page:has(> .consigne-controle) > .clavier .gommette .signe { width: auto; max-width: none; }
+  .page:has(> .consigne-controle) { grid-template-columns: minmax(0, 1fr) max(200px, min(13rem, 52%)); column-gap: 8px; }
 }
 /* Les phrases possibles l'une sur l'autre, une seule visible : ce qui suit ne bouge pas sous le doigt. */
 .une-des-phrases { display: grid; }

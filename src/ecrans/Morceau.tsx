@@ -36,6 +36,8 @@ function mesurerLesMots(mots: readonly string[]): number[] {
   return mots.map((m) => toile.measureText(m).width)
 }
 
+const direEtoiles = (etoiles: number | null) => `${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`
+
 /** Avec `ligne` (à partir de 1), l'écran ne joue, n'écoute et ne fête que cette ligne : le « peu de neuf » de la séance du jour. */
 export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; ligne?: number }) {
   const ici = useIci()
@@ -197,8 +199,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     suite(h2)
   }, [suite])
   useEffect(() => {
-    if (fini) dire(document.activeElement === titreBravo.current ? '' : 'Bravo !')
-  }, [fini, dire])
+    if (fini) dire(document.activeElement === titreBravo.current ? '' : ligne ? 'Bravo !' : `Bravo ! ${direEtoiles(etoiles)}`)
+  }, [fini, dire, ligne, etoiles])
   useEffect(() => {
     if (fini) return
     if (aJouer === null) return dire('')
@@ -320,7 +322,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           {/* Le titre reçoit le focus : les étoiles se disent avec lui (Inès, revue du lot 50). */}
           <h2 ref={poserBravo} aria-describedby={ligne ? undefined : 'etoiles-du-morceau'}>Bravo !</h2>
           {!ligne && (
-            <p id="etoiles-du-morceau" className="etoiles" role="img" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
+            <p id="etoiles-du-morceau" className="etoiles" role="img" aria-label={direEtoiles(etoiles)}>
               {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
                 <Etoile key={i} taille={32} />
               ))}

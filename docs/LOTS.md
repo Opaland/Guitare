@@ -158,7 +158,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
-- Lot 55 : au micro, quand « Bravo ! » est dit par la voix de l’écran, les étoiles ne le sont pas.
+- Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
 - Restes à l’écran : #173 ; hors ligne : #174.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.
 - Lot 51 : `accordeur.spec.ts`, « Écouter la note juste » dans le doute, a échoué puis réussi trois fois sur WebKit en CI ; cause non trouvée. « Recommencer pendant que la dernière touche sonne encore » (`restes.spec.ts`) reste vert sans l'attente du silence.

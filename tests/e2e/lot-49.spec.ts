@@ -130,7 +130,7 @@ test('au micro : une annonce par bonne note, une pour la fausse, et jamais « j�
   await expect(page.getByTestId('bravo')).toBeVisible({ timeout: 20_000 })
   // L'instrument n'est pas appris : une bonne touche d'un jouet faux s'entend « à côté ». La voix ne dit donc pas « Pas celle-là ».
   await expect.poll(dites).toEqual([
-    'À jouer : Sol', 'J’écoute. À jouer : Sol', 'À jouer : Mi', 'À jouer : Sol', 'J’entends une autre note. À jouer : Sol', ...aJouer(['Mi', 'Sol', 'Sol', 'Mi']), 'Bravo !',
+    'À jouer : Sol', 'J’écoute. À jouer : Sol', 'À jouer : Mi', 'À jouer : Sol', 'J’entends une autre note. À jouer : Sol', ...aJouer(['Mi', 'Sol', 'Sol', 'Mi']), 'Bravo ! 1 étoile pour ce morceau',
   ])
   // Personne n'a touché l'écran : le focus reste au bouton du micro, et rien ne se dit deux fois quand on arrête l'écoute.
   await expect(page.getByRole('button', { name: 'Revenir à l\'instrument à l\'écran' })).toBeFocused()
