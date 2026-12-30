@@ -3,7 +3,7 @@ import { accord, ACCORDS, RONDE } from '../../src/core/accords'
 import { CORDES } from '../../src/core/guitare'
 import { morceau } from '../../src/core/morceaux'
 import { nom, PALETTE, type Attribution, type NoteBlanche } from '../../src/core/notes'
-import { expect, test, vraieGuitare } from './banc'
+import { expect, test, unSonDeLApplication, vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
 import { appuyerSurLesTouches, decalees } from './touches'
 
@@ -85,9 +85,9 @@ test('la fiche de mesures ne part pas sur le réseau : on la lit, on la copie, c
   await page.goto('./#/piano/controle')
   await page.evaluate(() => navigator.serviceWorker?.ready)
   await page.waitForLoadState('networkidle')
-  // Les sons de l'application finissent parfois d'arriver après le calme du réseau : un GET sans rien dedans n'envoie rien.
+  // Les sons de l'application finissent parfois d'arriver après le calme du réseau : demander l'un d'eux n'envoie rien.
   page.context().on('request', (r) => {
-    if (r.method() !== 'GET' || !/\/sons\/[\w/-]+\.mp3$/.test(r.url())) sorties.push(`${r.method()} ${r.url()}`)
+    if (r.method() !== 'GET' || !unSonDeLApplication(page, r.url())) sorties.push(`${r.method()} ${r.url()}`)
   })
   await page.getByRole('button', { name: 'Écouter le clavier' }).click()
   await appuyerSurLesTouches(page, decalees(0.3))

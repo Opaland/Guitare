@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.38.2] — 2026-12-30 — Plus d’écran blanc sans réseau
+
+- Application abîmée et pas de réseau : un message dit quoi faire, plus d’écran blanc.
+- Réseau revenu, elle s’ouvre et se répare ; les étoiles gagnées restent là.
+- Une nouvelle version ne s’installe que complète ; sinon, l’ancienne reste.
+
 ## [0.38.1] — 2026-12-30 — Plus lisible couché ou au lecteur d’écran
 
 - Accordeur, téléphone couché ou gros texte : « Pincez la corde » vient à l’écran.
