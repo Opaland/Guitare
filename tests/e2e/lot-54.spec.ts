@@ -189,7 +189,8 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
     }
     const gardee = await fete(false)
     const refusee = await fete(true)
-    expect(refusee.boite.y).toBe(gardee.boite.y)
+    // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
+    expect(Math.abs(refusee.boite.y - gardee.boite.y)).toBeLessThan(10)
     expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
     if (taille === 100) {
       // Il retape au même endroit : la fête reste.
