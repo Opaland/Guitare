@@ -610,6 +610,8 @@ body { overflow-wrap: anywhere; }
   .commande { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
   .commande .bouton { flex: 1 1 120px; padding-inline: 12px; font-size: min(1.3rem, 5.6vw); line-height: 1.1; }
   .rang-de-la-ronde { flex: 0 0 132px; flex-direction: column; gap: 0; margin-block: 0; }
+  .rang-de-la-ronde .etoiles { height: 28px; white-space: nowrap; line-height: 1; }
+  .rang-de-la-ronde .pluie + .pluie { margin-left: -14px; }
 }
 /* Petit téléphone : la consigne d'abord. Le titre redit celui de la page, le signe se range à côté du nom de l'accord (lot 53). */
 @media (max-height: 700px) and (orientation: portrait) {

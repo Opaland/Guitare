@@ -92,6 +92,17 @@ test('à 360 × 640, les choix restent avant le dessin quand tout tient ; change
   expect((await guitare.boundingBox())!.y).toBe(avant)
 })
 
+test('texte à 200 % : le dessin et la consigne passent devant les choix dès l’ouverture, et la ronde n’y change rien', async ({ page }) => {
+  await ouvrir(page, 'accords', 360, 640, 200)
+  const ordre = () => page.locator('.page > .choix, .page > .clavier-large, .page > .chef').evaluateAll((l) => l.map((e) => e.className.split(' ').pop()))
+  expect(await ordre()).toEqual(['clavier-large', 'chef', 'choix'])
+  const lancer = page.getByRole('button', { name: 'Faire tourner la ronde' })
+  await lancer.click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(lancer).toBeVisible()
+  expect(await ordre()).toEqual(['clavier-large', 'chef', 'choix'])
+})
+
 test('guitare-jouet : la consigne vient avant l’avis sur le jouet', async ({ page }) => {
   await ouvrir(page, 'accords/do/guitare', 360, 640)
   const chef = (await page.getByTestId('chef').boundingBox())!
