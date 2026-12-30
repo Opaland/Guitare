@@ -80,3 +80,85 @@ describe('le son revient après une coupure de l’appareil (#108)', () => {
     expect(reprises).not.toHaveBeenCalled()
   })
 })
+
+describe('un contexte audio figé est abandonné, comme au micro (lot 54)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+    vi.restoreAllMocks()
+  })
+
+  /** Des contextes qui se disent en marche ; `avance` : leur horloge suit-elle la nôtre ? */
+  async function banc() {
+    let heure = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => heure)
+    fauxContexte('running')
+    const Base = AudioContext as unknown as new () => { currentTime: number }
+    const crees: { avance: boolean; coups: number; fermer: ReturnType<typeof vi.fn>; suspendre: ReturnType<typeof vi.fn> }[] = []
+    vi.stubGlobal('AudioContext', class extends Base {
+      moi = { avance: false, coups: 0, fermer: vi.fn(async () => undefined), suspendre: vi.fn(async () => undefined) }
+      close = this.moi.fermer
+      suspend = this.moi.suspendre
+      constructor() {
+        super()
+        crees.push(this.moi)
+        const { moi } = this
+        const creer = (this as unknown as { createOscillator: () => object }).createOscillator
+        Object.assign(this, { createOscillator: () => (moi.coups++, creer()) })
+        const depart = heure
+        Object.defineProperty(this, 'currentTime', { get: () => (moi.avance ? (heure - depart) / 1000 : 0) })
+      }
+    })
+    const synthe = await import('../../src/audio/synthe')
+    return { ...synthe, crees, attendre: (ms: number) => void (heure += ms) }
+  }
+
+  it('il n’avance pas depuis quatre secondes : fermé, et le toucher suivant sonne sur un neuf', async () => {
+    const { jouerTambour, crees, attendre } = await banc()
+    jouerTambour()
+    attendre(3900)
+    jouerTambour()
+    expect(crees).toHaveLength(1)
+    attendre(200)
+    jouerTambour()
+    expect(crees).toHaveLength(2)
+    expect(crees[0]!.fermer).toHaveBeenCalledTimes(1)
+    expect(crees[1]!.coups).toBe(1)
+    // Le neuf a droit à son propre délai.
+    attendre(3000)
+    jouerTambour()
+    expect(crees).toHaveLength(2)
+  })
+
+  it('il avance : le même pour toujours, même figé un moment puis reparti', async () => {
+    const { jouerTambour, crees, attendre } = await banc()
+    jouerTambour()
+    crees[0]!.avance = true
+    for (let i = 0; i < 5; i++) {
+      attendre(60_000)
+      jouerTambour()
+    }
+    expect(crees).toHaveLength(1)
+    expect(crees[0]!.fermer).not.toHaveBeenCalled()
+  })
+
+  it('figé en quittant l’écran : fermé au lieu d’être gardé pour le suivant', async () => {
+    const { jouerTambour, reposer, crees, attendre } = await banc()
+    jouerTambour()
+    attendre(5000)
+    reposer()
+    expect(crees[0]!.fermer).toHaveBeenCalledTimes(1)
+    jouerTambour()
+    expect(crees).toHaveLength(2)
+  })
+
+  it('en pause parce qu’on a quitté l’écran : son horloge arrêtée n’est pas une panne (règle 5)', async () => {
+    const { jouerTambour, reposer, crees, attendre } = await banc()
+    jouerTambour()
+    reposer()
+    expect(crees[0]!.suspendre).toHaveBeenCalledTimes(1)
+    attendre(60_000)
+    jouerTambour()
+    expect(crees).toHaveLength(1)
+  })
+})
