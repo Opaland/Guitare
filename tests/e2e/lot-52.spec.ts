@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { deplier, expect, test, vraieGuitare } from './banc'
-import { fauxMicro, type NoteJouee } from './faux-micro'
+import { fauxMicro, jouer, type NoteJouee } from './faux-micro'
 
 /** Lot 52 : les dettes de l'accordeur (docs/LOTS.md, « Reporté » des lots 8, 20 et 43). */
 
@@ -59,8 +59,65 @@ test('une vraie guitare dont une voisine résonne deux fois : pas de question', 
   await expect(page.getByTestId('issue-jouet').getByRole('heading')).toHaveText('Une guitare-jouet ?')
 })
 
-for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) for (const taille of [150, 200]) for (const police of ['', 'DejaVu Sans']) {
-  test(`${largeur} × ${hauteur}, texte à ${taille} %, police ${police || 'du poste'} : ce que le micro entend se lit avec le verdict, sans bouger ni rien pousser (Mamie Odile)`, async ({ page }) => {
+/** La question se pose à trois : un pincement compté de trop par erreur la ferait venir. */
+const pasDeQuestion = async (page: Page) => {
+  await expect(page.getByTestId('oreille')).toHaveText('J’entends une note', { timeout: 8000 })
+  await expect(page.getByTestId('verdict')).toContainText('Deux sons ?')
+  // Le temps qu'un doute s'établisse (400 ms), et de la marge.
+  await page.waitForTimeout(1200)
+  await expect(page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })).toHaveCount(0)
+}
+
+test('« Écouter la note juste » pendant un son douteux : le micro sourd n’en fait pas un pincement de plus', async ({ page }) => {
+  await ecouter(page, douteux(1, 60))
+  await corde(page, 5).click()
+  await pasDeQuestion(page)
+  for (let fois = 0; fois < 2; fois++) {
+    await page.getByRole('button', { name: 'Écouter la note juste' }).click()
+    await expect(page.getByTestId('oreille')).toHaveText('Écoutez : le micro attend')
+    await pasDeQuestion(page)
+  }
+})
+
+test('un son douteux qui traîne d’une corde à l’autre ne compte qu’une fois', async ({ page }) => {
+  // La 5 prise pour la 6, puis deux pincements douteux ; le second sonne encore quand on change de corde.
+  await ecouter(page, [{ midi: 45, debut: 1, duree: 3 }, ...douteux(6), ...douteux(9, 60)])
+  const verdict = page.getByTestId('verdict')
+  await verdict.getByRole('button', { name: 'C\'est la corde 5 que je pince' }).click({ timeout: 8000 })
+  await expect(verdict).toContainText('Deux sons ?', { timeout: 8000 })
+  await expect(page.locator('.cadran.fige')).toBeVisible({ timeout: 8000 })
+  await pasDeQuestion(page)
+  await page.getByRole('button', { name: 'Vérifier la corde 6' }).click()
+  await expect(verdict).toContainText('Attendez que le son s\'arrête')
+  await page.waitForTimeout(600)
+  await corde(page, 5).click()
+  await pasDeQuestion(page)
+})
+
+test('« Non, continuer » ramène au verdict et ne décide de rien (Cédric)', async ({ page }) => {
+  await ecouter(page, [...douteux(1.5), ...douteux(4.5), ...douteux(7.5)])
+  await corde(page, 5).click()
+  const issue = page.getByTestId('issue-jouet')
+  const non = issue.getByRole('button', { name: 'Non, continuer' })
+  // Tant que rien n'est demandé, il n'y a rien à refuser.
+  await expect(non).toHaveCount(0)
+  const question = page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })
+  await question.click({ timeout: 15_000 })
+  await expect(page.locator('.verdict-titre')).not.toBeInViewport()
+  await expect(non).toBeInViewport({ ratio: 1 })
+  expect((await non.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+  await non.click()
+  await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 0.99 })
+  await expect(page.locator('.verdict-geste')).toBeInViewport({ ratio: 1 })
+  // Ni choix gardé, ni question retirée : c'est la prochaine note nette qui la retire.
+  expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('vraie')
+  await expect(question).toBeVisible()
+  await expect(page.getByTestId('oreille')).toBeVisible()
+})
+
+for (const [largeur, hauteur, taille] of [[360, 640, 150], [640, 360, 150], [360, 640, 200], [640, 360, 200], [320, 568, 150], [320, 568, 200]] as const) for (const police of ['', 'DejaVu Sans']) {
+  const ensemble = taille === 150 && largeur > 320
+  test(`${largeur} × ${hauteur}, texte à ${taille} %, police ${police || 'du poste'} : ${ensemble ? 'ce que le micro entend se lit avec le verdict et tout le geste' : 'tout ne tient pas, le geste passe avant la ligne du micro'} (Mamie Odile, Gaspard)`, async ({ page }) => {
     await ecouter(page, [{ midi: 44.4, debut: 2, duree: 2 }, { midi: 0, souffle: true, debut: 6.5, duree: 2.5 }], { largeur, hauteur, taille, police })
     await corde(page, 5).click()
     const oreille = page.getByTestId('oreille')
@@ -69,13 +126,19 @@ for (const [largeur, hauteur] of [[360, 640], [640, 360]] as const) for (const t
     let place: { y: number; height: number } | null = null
     for (const mot of ['J’entends une note', 'Dernière mesure : repincez', 'Un son sans note : repincez']) {
       await expect(oreille).toHaveText(mot, { timeout: 8000 })
-      await expect(oreille).toBeInViewport({ ratio: 1 })
       await expect(titre).toHaveText('Trop grave')
-      await expect(titre).toBeInViewport({ ratio: 1 })
-      // À 200 %, le geste est plus haut que l'écran : il commence sous le titre. À 150 %, il y tient, « arrêtez » compris.
-      if (taille === 150) await expect(geste).toBeInViewport({ ratio: 1 })
-      else await expect(geste).toBeInViewport()
+      // Au demi-pixel près : le titre peut être amené tout en haut.
+      await expect(titre).toBeInViewport({ ratio: 0.99 })
       const boite = (await oreille.boundingBox())!
+      if (ensemble) {
+        await expect(oreille).toBeInViewport({ ratio: 1 })
+        await expect(geste).toBeInViewport({ ratio: 1 })
+      } else {
+        // Le titre tout en haut, le geste a tout le reste de l'écran. La ligne du micro est juste au-dessus, hors de vue.
+        expect(Math.abs((await titre.boundingBox())!.y), mot).toBeLessThanOrEqual(1)
+        await expect(geste).toBeInViewport()
+        await expect(oreille).not.toBeInViewport({ ratio: 0.5 })
+      }
       place ??= boite
       expect(Math.abs(boite.y - place.y), mot).toBeLessThanOrEqual(1)
       expect(Math.abs(boite.height - place.height), mot).toBeLessThanOrEqual(1)
@@ -110,16 +173,23 @@ test('« Si vous êtes perdu » est replié ; ce qui dit d’arrêter reste sous
   await expect(page.getByText(/coque ou un autocollant/)).toBeVisible()
 })
 
-test('la note change de plus de 150 centièmes d’un pincement à l’autre : l’écran le dit et fait repincer, sans faire tendre', async ({ page }) => {
-  await ecouter(page, [{ midi: 41.8, debut: 1.5, duree: 1.5 }, { midi: 43.8, debut: 5, duree: 1.5 }, { midi: 43.8, debut: 8.5, duree: 1.5 }])
+for (const police of ['', 'DejaVu Sans']) test(`la note change de plus de 150 centièmes d’un pincement à l’autre, police ${police || 'du poste'} : l’écran fait repincer la corde, puis dit dans quel sens elle est allée (Cédric)`, async ({ page }) => {
+  await ecouter(page, [], { police })
   await corde(page, 5).click()
   const geste = page.locator('.verdict-geste')
+  await jouer(page, { midi: 41.8, duree: 1.5 })
   await expect(geste).toHaveText(/^Posez la main/, { timeout: 8000 })
-  await expect(geste).toHaveText(/^La note a beaucoup changé.*Ne tournez rien.*repincez\.$/, { timeout: 8000 })
+  await expect(page.locator('.cadran.fige')).toBeVisible()
+  await jouer(page, { midi: 43.6, duree: 1.5 })
+  await expect(geste).toHaveText(/^La note a beaucoup changé.*Ne tournez rien.*repincez la corde 5, la 2e en partant de la grosse\.$/, { timeout: 8000 })
   await expect(page.locator('.cadran.fige')).toBeVisible()
   await expect(geste).toBeInViewport({ ratio: 1 })
-  // Même note au pincement suivant : c'est bien elle, la consigne ordinaire revient avec sa condition.
-  await expect(geste).toHaveText(/^Encore loin.*S'il ne le dit pas, arrêtez/, { timeout: 8000 })
+  // Même note au pincement suivant : ce qui a changé se dit, sans jurer que c'est la bonne corde, et la consigne garde sa condition.
+  await jouer(page, { midi: 43.6, duree: 1.5 })
+  await expect(geste).toHaveText(/^Si vous pincez la corde 5 depuis le début, elle a monté\. Encore loin.*S'il ne le dit pas, arrêtez/, { timeout: 8000 })
+  await expect(page.locator('.cadran.fige')).toBeVisible()
+  await expect(geste).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.verdict-titre')).toBeInViewport({ ratio: 1 })
 })
 
 for (const police of ['', 'DejaVu Sans']) {

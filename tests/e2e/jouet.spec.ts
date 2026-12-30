@@ -26,7 +26,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   const proposition = page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })
   await expect(proposition).toBeInViewport({ ratio: 1 })
   await proposition.click()
-  await expect(issue.getByRole('button')).toBeInViewport({ ratio: 1 })
+  for (const nom of ['C\'est une guitare-jouet : ne plus l\'accorder', 'Non, continuer']) await expect(issue.getByRole('button', { name: nom })).toBeInViewport({ ratio: 1 })
   await expect(issue).toContainText('Ne forcez pas, une corde peut casser')
 
   await issue.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
