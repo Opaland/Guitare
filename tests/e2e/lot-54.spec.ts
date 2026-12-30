@@ -190,7 +190,11 @@ for (const [taille, ou] of [[100, 'bas de la touche'], [200, 'milieu de la touch
     const gardee = await fete(false)
     const refusee = await fete(true)
     // WebKit pose la page à deux ou trois pixels près, même sans alerte ; l'alerte, elle, la déplaçait de 56 à 200 px.
-    expect(Math.abs(refusee.boite.y - gardee.boite.y)).toBeLessThan(10)
+    const vues = await page.evaluate(() => ({ defile: scrollY, haute: document.documentElement.scrollHeight, partition: document.querySelector('.partition')!.getBoundingClientRect().height }))
+    const encoreGardee = await fete(false)
+    const vuesGardee = await page.evaluate(() => ({ defile: scrollY, haute: document.documentElement.scrollHeight, partition: document.querySelector('.partition')!.getBoundingClientRect().height }))
+    const troisieme = await fete(true)
+    expect(Math.abs(refusee.boite.y - gardee.boite.y), JSON.stringify({ gardee, refusee, vues, encoreGardee, vuesGardee, troisieme })).toBeLessThan(10)
     expect(refusee.boite.y).toBeGreaterThanOrEqual(0)
     if (taille === 100) {
       // Il retape au même endroit : la fête reste.
