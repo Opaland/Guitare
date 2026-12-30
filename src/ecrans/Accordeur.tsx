@@ -15,7 +15,7 @@ import { Doutes, noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
 import { LA_REFERENCE, nom } from '../core/notes'
 import { Extinction, malgreLExtinction, Pincements, SILENCE, type Tenu } from '../core/pincements'
 import { ecrireGuitareJouet, ecrireLa, lireGuitareJouet, lireLa } from '../core/reglages'
-import { useSuite } from '../focus'
+import { allerA, useSuite } from '../focus'
 import { lien, useIci } from '../route'
 
 /** Temps pendant lequel un verdict doit tenir pour cocher ou décocher la corde. */
@@ -92,6 +92,7 @@ export function Accordeur() {
   const [doutesRepetes, setDoutesRepetes] = useState(false)
   const [pasGarde, setPasGarde] = useState(false)
   const issue = useRef<HTMLElement>(null)
+  const titreIssue = useRef<HTMLHeadingElement>(null)
   const loinDepuis = useRef<number | null>(null)
   const justeDepuis = useRef<number | null>(null)
   const fauxDepuis = useRef<number | null>(null)
@@ -429,7 +430,8 @@ export function Accordeur() {
           </p>
         </section>
 
-        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} aria-live="polite" data-testid="verdict" ref={carteVerdict}>
+        {/* `data-voix` : ce que focus.ts doit redire si le focus arrive ici ; « Stop ! » sans attendre (règle 4). */}
+        <section className={`carte verdict ${affiche ? CLASSE[affiche.etat] : ''}`} data-voix={affiche ? (affiche.etat === 'danger' ? 'vite' : 'tout') : undefined} aria-live="polite" data-testid="verdict" ref={carteVerdict}>
           {/* Dans le doute, pas d'aiguille : elle montrerait une note que personne n'a jouée. */}
           <Cadran verdict={affiche?.etat === 'melange' ? null : affiche} fige={!verdict} />
           {/* Muet pour le lecteur d'écran : il change à chaque pincement, le verdict suffit. */}
@@ -443,7 +445,10 @@ export function Accordeur() {
               {question ? (
                 // À la même place : la proposition se voit sans faire défiler, et le geste reste dessous (revue du lot 11 bis).
                 <div className="boutons centre">
-                  <button className="bouton secondaire" onClick={() => issue.current?.scrollIntoView({ block: 'center' })}>
+                  <button className="bouton secondaire" onClick={() => {
+                    issue.current?.scrollIntoView({ block: 'center' })
+                    if (titreIssue.current) allerA(titreIssue.current)
+                  }}>
                     Est-ce une guitare-jouet ?
                   </button>
                 </div>
@@ -522,8 +527,9 @@ export function Accordeur() {
       </Micro>
 
       {/* Hors du micro : on peut le dire sans écouter, ou si le micro est refusé (revue du lot 11 bis). */}
-      <section className={`carte${sansIssue ? ' alerte' : ''}`} ref={issue} data-testid="issue-jouet" role={sansIssue ? 'status' : undefined}>
-        <h2>{sansIssue ? 'Est-ce une guitare-jouet ?' : 'Une guitare-jouet ?'}</h2>
+      <section className={`carte${sansIssue ? ' alerte' : ''}`} ref={issue} data-testid="issue-jouet">
+        {/* Pas une zone annoncée : le verdict pose déjà la question, et deux voix parleraient ensemble. */}
+        <h2 ref={titreIssue}>{sansIssue ? 'Est-ce une guitare-jouet ?' : 'Une guitare-jouet ?'}</h2>
         <p>
           {sansNoteNette
             ? 'Trois fois de suite, l’écran a cru entendre deux sons. Sur une vraie guitare, une autre corde qui résonne ou du bruit suffit : posez la main sur les autres cordes et repincez. '

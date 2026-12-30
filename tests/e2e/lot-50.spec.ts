@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { MORCEAUX } from '../../src/core/morceaux'
 import { deplier, expect, test, vraieGuitare } from './banc'
 import { fauxMicro, microRefuse } from './faux-micro'
+import { allongerLeSilence, ecouterLesAnnonces } from './lecteur'
 
 const APPLI = 'Do Ré Mi Couleurs'
 const UNE_LIGNE = 'morceaux/frere-jacques/ligne/2'
@@ -243,4 +244,84 @@ test('au clavier d’ordinateur, la corde qu’on joue garde le focus d’une no
     await expect(faites).toHaveCount(i)
     await expect(enFocus(page)).toHaveAttribute('aria-label', nom!)
   }
+})
+
+// —— Ce qui change pendant que la zone se tait (revue du passage, Inès) ——
+
+test('la corde trop haute sonne déjà quand on touche « Écouter la guitare » : « Stop ! » se dit aussitôt, sans attendre que la zone reparle (règle 4)', async ({ page }) => {
+  await vraieGuitare(page)
+  // La zone ne reparlera pas de tout le test : ce qui se dit ne vient pas d'elle.
+  await allongerLeSilence(page, 60_000)
+  const { dites } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [{ midi: 43, debut: 0 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect(page.locator('.verdict-titre')).toHaveText('Stop !', { timeout: 8000 })
+  await expect.poll(async () => (await dites())[0]).toMatch(/^Stop ! .*[Dd]étendez-la tout de suite/)
+  await expect(page.getByTestId('verdict')).toHaveAttribute('aria-live', 'off')
+})
+
+for (const [quoi, route, bouton, midi, dite] of [
+  ['« Juste ! »', 'guitare', 'Écouter la guitare', 40, /^Juste ! .*Ne touchez plus à cette corde/],
+  ['« Do, Juste »', 'piano', 'Écouter le clavier', 60, /^Do.* Juste/],
+] as const) test(`${quoi} arrivé pendant que la zone se tait : redit une fois à son réveil`, async ({ page }) => {
+  await vraieGuitare(page)
+  await allongerLeSilence(page, 3000)
+  const { dites } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [{ midi, debut: 0 }])
+  await page.goto(`./#/${route}`)
+  await page.getByRole('button', { name: bouton }).click()
+  await expect.poll(async () => (await dites()).filter((d) => dite.test(d)), { timeout: 10_000 }).toHaveLength(1)
+  await page.waitForTimeout(800)
+  expect((await dites()).filter((d) => dite.test(d))).toHaveLength(1)
+})
+
+test('rien de neuf pendant le silence : rien n’est redit', async ({ page }) => {
+  await vraieGuitare(page)
+  const { dites, titres } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await expect.poll(titres).toEqual(['Pincez la corde 6'])
+  await expect(page.getByTestId('verdict')).toHaveAttribute('aria-live', 'polite')
+  await page.waitForTimeout(300)
+  expect(await dites()).toEqual([])
+})
+
+/** Deux cordes à la fois : « Deux sons ? Ne tournez rien… ». */
+const douteux = (debut: number) => [48, 55].map((midi) => ({ midi, debut, duree: 1.2 }))
+
+test('le bouton « C’est la corde 4 que je pince » disparaît à cause du son : le titre se lit, et le geste se dit', async ({ page }) => {
+  await vraieGuitare(page)
+  const { dites, titres, oublier } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [{ midi: 50, debut: 0.8, duree: 1.5 }, ...douteux(5)])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  await page.getByRole('button', { name: 'C\'est la corde 4 que je pince' }).focus()
+  await expect(page.getByTestId('oreille')).toHaveText('Dernière mesure : repincez', { timeout: 8000 })
+  await oublier()
+  await expect.poll(titres, { timeout: 8000 }).toEqual(['Deux sons ?'])
+  await expect.poll(dites).toContainEqual(expect.stringMatching(/Ne tournez rien/))
+})
+
+test('« Est-ce une guitare-jouet ? » : une seule annonce à la troisième hésitation ; le bouton mène à la carte ; le son qui l’ôte dit le geste', async ({ page }) => {
+  await vraieGuitare(page)
+  const { dites, titres, oublier } = await ecouterLesAnnonces(page)
+  await fauxMicro(page, [...douteux(1.5), ...douteux(4.5), ...douteux(7.5), { midi: 44.4, debut: 13, duree: 2 }])
+  await page.goto('./#/guitare')
+  await page.getByRole('button', { name: 'Écouter la guitare' }).click()
+  await page.getByRole('button', { name: /^Corde 5,/ }).click()
+  const question = page.getByTestId('verdict').getByRole('button', { name: 'Est-ce une guitare-jouet ?' })
+  await expect(question).toBeVisible({ timeout: 12_000 })
+  await expect.poll(async () => (await dites()).filter((d) => d.includes('Est-ce une guitare-jouet'))).toHaveLength(1)
+  // Le long texte de la carte se lit en y allant, pas par-dessus le verdict.
+  expect((await dites()).filter((d) => d.includes('Trois fois de suite'))).toEqual([])
+  await question.click()
+  await expect(page.getByTestId('issue-jouet').getByRole('heading')).toBeFocused()
+  await expect(page.getByTestId('issue-jouet').getByRole('heading')).toBeInViewport({ ratio: 1 })
+  await question.focus()
+  await oublier()
+  await expect.poll(titres, { timeout: 12_000 }).toEqual(['Trop grave'])
+  await expect.poll(dites).toContainEqual(expect.stringMatching(/Tendez la corde/))
 })

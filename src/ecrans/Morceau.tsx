@@ -188,21 +188,32 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     glissee.current.apres = window.scrollY
   }, [])
   // Pour qui ne voit pas l'écran (#156) : la note à jouer, une seule fois, à l'ouverture et à chaque avance.
-  // Rien pendant « Écouter » ; à la fin, « Bravo ! » parle seul.
+  // Rien pendant « Écouter » ; à la fin, « Bravo ! », sauf si le focus vient d'y aller : il se lit déjà.
   const aJouer = attendue?.midi ?? null
   const dites = useRef({ fautes: 0, auMicro: false })
+  const titreBravo = useRef<HTMLHeadingElement | null>(null)
+  const poserBravo = useCallback((h2: HTMLHeadingElement | null) => {
+    titreBravo.current = h2
+    suite(h2)
+  }, [suite])
   useEffect(() => {
+    if (fini) dire(document.activeElement === titreBravo.current ? '' : 'Bravo !')
+  }, [fini, dire])
+  useEffect(() => {
+    if (fini) return
     if (aJouer === null) return dire('')
     const fausse = fautes !== dites.current.fautes
     const commence = auMicro && !dites.current.auMicro
     dites.current = { fautes, auMicro }
-    dire(fausse ? direFausse(aJouer, morceau.instrument) : `${commence ? 'J’écoute. ' : ''}${direAJouer(aJouer, morceau.instrument)}`)
-  }, [position, aJouer, auMicro, fautes, morceau.instrument, dire])
+    dire(fausse ? direFausse(aJouer, morceau.instrument, !auMicro || clavierAppris !== null) : `${commence ? 'J’écoute. ' : ''}${direAJouer(aJouer, morceau.instrument)}`)
+  }, [position, aJouer, auMicro, fautes, fini, clavierAppris, morceau.instrument, dire])
   const aideApprise = clavierAppris !== null && auMicro && bloque
+  const aideAutre = clavierAppris === null && auMicro && bloque && !fini
   const aide = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (aideApprise) dire('Rien n’avance ? Refaites le contrôle, ou jouez à l’écran.')
-  }, [aideApprise, dire])
+    else if (aideAutre) dire(`Rien n’avance ? ${morceau.instrument === 'guitare' ? 'Vérifiez la guitare, ou dites que c’est un jouet.' : 'Contrôlez le clavier : décalé ou jouet, l’application peut l’apprendre.'}`)
+  }, [aideApprise, aideAutre, morceau.instrument, dire])
   // Deux rangées de touches, très gros texte : l'aide peut naître sous l'écran. La page glisse juste assez, sans
   // pousser dehors la note à jouer, et revient à sa place ensuite, sauf si le parent l'a déplacée (#137).
   useLayoutEffect(() => {
@@ -301,11 +312,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       </section>
 
       {fini ? (
-        <section className="carte bravo" role="status" data-testid="bravo">
+        // Pas de `role="status"` : née avec son texte, la zone resterait peut-être muette. Le focus ou la voix de l'écran le dit.
+        <section className="carte bravo" data-testid="bravo">
           <div className="pluie" aria-hidden="true">
             <Etoile taille={72} />
           </div>
-          <h2 ref={suite}>Bravo !</h2>
+          <h2 ref={poserBravo}>Bravo !</h2>
           {!ligne && (
             <p className="etoiles" aria-label={`${etoiles ?? 1} étoile${(etoiles ?? 1) > 1 ? 's' : ''} pour ce morceau`}>
               {Array.from({ length: Math.min(etoiles ?? 1, 5) }, (_, i) => (
@@ -415,8 +427,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           </div>
           {/* Seulement quand ça bloque. Sous les boutons, pour ne pas les pousser sous le doigt ;
               et la page glisse juste assez pour qu'on la voie (#97, relecture du lot 28). */}
-          {auMicro && bloque && !clavierAppris && (
-            <p className="carte aide-bloque" ref={montrer} role="status">
+          {aideAutre && (
+            <p className="carte aide-bloque" ref={montrer}>
               {morceau.instrument === 'guitare' ? (
                 <span data-testid="vers-accordeur">
                   Rien n'avance{'\u00a0'}? <a href={lien('guitare', ici)}>Vérifiez la guitare</a>, ou dites que c'est un jouet.

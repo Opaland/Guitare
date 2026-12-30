@@ -10,6 +10,13 @@ describe('ce qui se dit au lecteur d’écran pendant qu’on joue (#156)', () =
     expect(direAJouer(72, 'clavier')).toBe('À jouer : Do aigu')
   })
 
+  it('le Sol grave de Frère Jacques ne se confond pas avec l’aigu ; la corde de Sol, elle, reste « Sol »', () => {
+    expect(notesDe(MORCEAUX.find((m) => m.id === 'frere-jacques')!).map((n) => n.midi)).toContain(55)
+    expect(direAJouer(55, 'clavier')).toBe('À jouer : Sol grave')
+    expect(direAJouer(67, 'clavier')).toBe('À jouer : Sol')
+    expect(direAJouer(55, 'guitare')).toBe('À jouer : Sol, corde 3')
+  })
+
   it('à la guitare, la corde est dite : les deux Mi ne se confondent pas', () => {
     expect(direAJouer(40, 'guitare')).toBe('À jouer : Mi grave, corde 6')
     expect(direAJouer(64, 'guitare')).toBe('À jouer : Mi, corde 1')
@@ -22,6 +29,8 @@ describe('ce qui se dit au lecteur d’écran pendant qu’on joue (#156)', () =
 
   it('une fausse note ne commence pas comme une bonne, et redit la note attendue', () => {
     expect(direFausse(67, 'clavier')).toBe('Pas celle-là. À jouer : Sol')
+    // Au micro, instrument non appris : c'est peut-être la bonne touche d'un jouet faux.
+    expect(direFausse(67, 'clavier', false)).toBe('J’entends une autre note. À jouer : Sol')
   })
 
   it('dix fausses notes de suite, une seule annonce ; après un calme ou une bonne note, on redit', () => {

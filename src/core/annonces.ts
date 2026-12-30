@@ -7,15 +7,20 @@ import { estOurs } from './partition'
  * parle pendant qu'on joue gêne autant que le silence.
  */
 
-/** La note à jouer, et où : au clavier son nom suffit ; à la guitare, la corde, avec le numéro qu'elle porte à l'écran. */
+/** La note à jouer, et où : au clavier son nom suffit, « grave » à gauche du Do du milieu (Frère Jacques) ; à la guitare, la corde, avec le numéro qu'elle porte à l'écran. */
 export function direAJouer(midi: number, instrument: 'clavier' | 'guitare'): string {
   const corde = instrument === 'guitare' ? CORDES.find((c) => c.midi === midi) : undefined
-  const hauteur = estOurs(midi) ? ' grave' : midi >= 72 ? ' aigu' : ''
+  const hauteur = estOurs(midi) || (instrument === 'clavier' && midi < 60) ? ' grave' : midi >= 72 ? ' aigu' : ''
   return `À jouer : ${nom(midi)}${hauteur}${corde ? `, corde ${corde.numero}` : ''}`
 }
 
-/** Une fausse note : jamais le même début qu'une bonne, et la note attendue redite. */
-export const direFausse = (midi: number, instrument: 'clavier' | 'guitare') => `Pas celle-là. ${direAJouer(midi, instrument)}`
+/**
+ * Une fausse note : jamais le même début qu'une bonne, et la note attendue redite. `sure` : on sait quelle touche a été
+ * jouée (à l'écran, ou sur un instrument appris). Au micro sans cela, la bonne touche d'un jouet faux passe pour une autre
+ * note : on dit ce qu'on entend, pas que l'enfant s'est trompé.
+ */
+export const direFausse = (midi: number, instrument: 'clavier' | 'guitare', sure = true) =>
+  `${sure ? 'Pas celle-là.' : 'J’entends une autre note.'} ${direAJouer(midi, instrument)}`
 
 /** Sans fausse note pendant ce temps, la suivante s'annonce de nouveau. */
 export const CALME = 3000
