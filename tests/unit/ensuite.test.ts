@@ -51,7 +51,7 @@ describe('après les huit séances (lot 21)', () => {
     const matin = seanceEnsuite('2027-01-10', CONNUS, {}, s)
     expect(seanceEnsuite('2027-01-10', { ...CONNUS, 'dodo-lenfant-do': 1 }, {}, s)).toEqual(matin)
     // Le lendemain, le morceau fini a rejoint les airs connus : on passe au suivant.
-    expect(seanceEnsuite('2027-01-11', { ...CONNUS, 'dodo-lenfant-do': 1 }, {}, s).etapes[1]!.route).toBe('morceaux/ah-vous-dirai-je-maman/ligne/1')
+    expect(seanceEnsuite('2027-01-11', { ...CONNUS, 'dodo-lenfant-do': 1 }, {}, s).etapes[1]!.route).toBe('morceaux/a-paris-petit-cheval-gris/ligne/1')
   })
 
   it('aucune étoile : on commence par « Coucou ! » ; toutes : il choisit', () => {
@@ -72,7 +72,7 @@ describe('après les huit séances (lot 21)', () => {
     // Jamais deux fois la même ligne, tant qu'il reste du neuf.
     const neuves = vues.filter((r) => r !== 'morceaux')
     expect(new Set(neuves).size).toBe(neuves.length)
-    expect(vues.slice(0, 7)).toEqual([1, 2].map((n) => `morceaux/dodo-lenfant-do/ligne/${n}`).concat([1, 2, 3, 4].map((n) => `morceaux/ah-vous-dirai-je-maman/ligne/${n}`), 'morceaux/ode-a-la-joie/ligne/1'))
+    expect(vues.slice(0, 7)).toEqual([1, 2].map((n) => `morceaux/dodo-lenfant-do/ligne/${n}`).concat([1, 3, 4].map((n) => `morceaux/a-paris-petit-cheval-gris/ligne/${n}`), [1, 2].map((n) => `morceaux/ah-vous-dirai-je-maman/ligne/${n}`)))
     // Frère Jacques : chaque ligne est écrite deux fois, on ne l'apprend qu'une.
     expect(vues.filter((r) => r.includes('frere-jacques'))).toEqual([1, 3, 5, 7].map((n) => `morceaux/frere-jacques/ligne/${n}`))
     // Un morceau appris ligne à ligne rejoint les airs connus, même sans étoile.

@@ -2,7 +2,7 @@ import { reperesCourants } from '../core/notes'
 import { Page } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
-import { MORCEAUX, notesDe, type Morceau } from '../core/morceaux'
+import { apercuDe, MORCEAUX, type Morceau } from '../core/morceaux'
 import { lireEtoiles } from '../core/progres'
 import { estOurs, monteesDe } from '../core/partition'
 import { lien, useIci, useOrigine } from '../route'
@@ -22,8 +22,7 @@ export function Etoile({ taille = 22, pleine = true }: { taille?: number; pleine
 }
 
 function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) {
-  // Cinq : à quatre, deux chansons ont le même début.
-  const apercu = notesDe(m).slice(0, 5)
+  const apercu = apercuDe(m)
   const montees = monteesDe(apercu)
   const plusHaut = Math.max(...montees.values())
   return (

@@ -15,8 +15,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   sept touches (juste, décalé, « Transpose » resté activé) ; un piano-jouet
   qui ne se règle pas, ou un piano si décalé que les morceaux au micro le
   suivraient mal, s'apprend tel qu'il est.
-- **Jouer un morceau** en suivant les couleurs : dix-huit morceaux,
-  à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour douze
+- **Jouer un morceau** en suivant les couleurs : vingt-sept morceaux,
+  à l'écran puis sur le vrai instrument — le micro suit l'enfant. Pour vingt
   chansons, les paroles sont écrites sous les notes. Dans un morceau,
   plus la note est aiguë, plus son rond est haut, et la même note est à la
   même hauteur sur toutes les lignes : sans les couleurs, deux notes voisines

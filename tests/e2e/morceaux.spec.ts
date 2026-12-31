@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, vraieGuitare } from './banc'
 import { fauxMicro, jouer, microRefuse } from './faux-micro'
-import { morceau } from '../../src/core/morceaux'
+import { morceau, MORCEAUX as RECUEIL } from '../../src/core/morceaux'
 import { choisirLesGommettes } from './gommettes'
 
 // Ces parcours portent sur les sept gommettes ; le piano de la famille est dans reperes.spec.ts.
@@ -129,14 +129,13 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
   }
 })
 
-const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
+const MORCEAUX = RECUEIL.map((m) => m.id)
 
-// Par quatre au plus : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
-const PAR_QUATRE = [0, 4, 8, 12, 16].map((i) => MORCEAUX.slice(i, i + 4))
-if (PAR_QUATRE.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
+// Par trois au plus : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
+const PAR_TROIS = Array.from({ length: Math.ceil(MORCEAUX.length / 3) }, (_, i) => MORCEAUX.slice(3 * i, 3 * i + 3))
 
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.
-for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) for (const groupe of PAR_QUATRE) {
+for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]] as const) for (const groupe of PAR_TROIS) {
   test(`petit téléphone (${largeur} × ${hauteur}) : du début à la fin de ${groupe.join(', ')}, la note à jouer et sa cible sont à l’écran ensemble`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width: largeur, height: hauteur })
@@ -159,10 +158,11 @@ for (const [largeur, hauteur] of [[360, 640], [390, 664], [320, 568], [640, 360]
         // WebKit arrondit au 1/64 de pixel : à 320 px de large, six touches de 48 px mesurent 47,98.
         expect(Math.min(b.width, b.height), ou).toBeGreaterThanOrEqual(47.9)
         expect(Math.max(b.width, b.height), ou).toBeGreaterThanOrEqual(64)
-        const avant = await active(page).evaluate((e) => e.parentElement!.innerHTML)
+        // Toute la partition : dans « Il était un petit navire », deux « ja- » de suite sont la même note et le même mot.
+        const avant = await page.getByTestId('partition').innerHTML()
         await cible.click()
         // La partition a bougé (note suivante) ou le morceau est fini.
-        await expect.poll(async () => (await bravo.isVisible()) || (await active(page).evaluate((e) => e.parentElement!.innerHTML).catch(() => '')) !== avant, { message: ou }).toBe(true)
+        await expect.poll(async () => (await bravo.isVisible()) || (await page.getByTestId('partition').innerHTML()) !== avant, { message: ou }).toBe(true)
       }
       expect(pas, `${id} : joué jusqu’au bout`).toBeGreaterThan(3)
       await expect(bravo, id).toBeVisible()
@@ -560,8 +560,8 @@ test('liste des morceaux : chaque aperçu porte les signes des notes et tient da
   // « Au clair de la lune » commence par Do Do Do Ré Mi : rond, rond, rond, triangle, carré.
   const lune = cartes.filter({ hasText: 'Au clair de la lune' })
   expect(await lune.locator('.apercu svg.signe').evaluateAll((s) => s.map((x) => x.getAttribute('data-signe')))).toEqual(['rond', 'rond', 'rond', 'triangle', 'carré'])
-  // Un enfant qui ne lit pas reconnaît son morceau à ses ronds, à leur signe et à leur taille : pas deux aperçus pareils. À quatre
-  // ronds, « Frère Jacques » et « J'ai du bon tabac » se confondraient (revue du lot 20).
+  // Un enfant qui ne lit pas reconnaît son morceau à ses ronds, à leur signe et à leur taille : pas deux aperçus pareils. À cinq
+  // ronds, « Le furet » et « Il était une bergère » se confondraient (lot 69).
   const apercus = await cartes.evaluateAll((cs) => cs.map((c) => [...c.querySelectorAll('.apercu .pastille')].map((x) => `${x.querySelector('.signe')!.getAttribute('data-signe')} ${(x as HTMLElement).offsetWidth}`).join(' ')))
   expect(new Set(apercus).size).toBe(apercus.length)
   for (const carte of await cartes.all()) {

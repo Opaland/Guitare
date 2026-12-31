@@ -14,7 +14,7 @@ import { montrerLeResultat, montrerSansDeranger } from '../composants/montrerLeR
 import { AIDE_ECOUTE } from '../core/aide'
 import { direAJouer, direFausse, Rafale } from '../core/annonces'
 import { Page, venuDuConcert, venuDUneSeance } from '../composants/Page'
-import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
+import { direParoles, motsDeLaLigne, notesDe, rangBlanche, suivant, syllabes, type Morceau as TypeMorceau } from '../core/morceaux'
 import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
@@ -59,9 +59,14 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const minuteurs = useRef<number[]>([])
   const ecoute = useEcoute(morceau.instrument === 'clavier' ? PLAGE_CLAVIER : { hzMin: 60, hzMax: 1400 })
   const { sourdine } = ecoute
-  // Six touches suffisent, sauf au morceau qui monte au Do aigu : une seconde rangée, Si et Do. Jugé sur le morceau
+  // Six touches suffisent, sauf au morceau qui monte plus haut que le La, ou qui a un Si : une seconde rangée, au moins Si et Do. Jugé sur le morceau
   // entier, pour que le clavier ne change pas d'une ligne à l'autre.
-  const monteHaut = useMemo(() => entier.instrument === 'clavier' && notesDe(entier).some((n) => n.midi > 69), [entier])
+  const enPlus = useMemo(() => {
+    const midis = entier.instrument === 'clavier' ? notesDe(entier).map((n) => n.midi) : []
+    const hautes = Math.max(0, rangBlanche(Math.max(...midis, 60)) - rangBlanche(69))
+    return hautes > 0 || midis.some((m) => rang(m) === 11) ? Math.max(2, hautes) : 0
+  }, [entier])
+  const aigues = [...new Set(notes.map((n) => n.midi))].filter((m) => m > 69).sort((a, b) => a - b)
   const timbre = morceau.instrument === 'guitare' ? 'corde' : 'clavier'
   const fini = position >= notes.length
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
@@ -391,8 +396,8 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           {morceau.instrument === 'clavier' ? (
             <Clavier
               blanches={6}
-              deuxRangees={monteHaut}
-              rangs={[6, 2]}
+              deuxRangees={enPlus > 0}
+              rangs={[6, enPlus]}
               enAvant={attendue ? new Set([attendue.midi]) : undefined}
               aJouer
               onJouer={auMicro ? undefined : toucher}
@@ -488,7 +493,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
           <p>{insecable(direCouleurs((guitareJouet && morceau.aLEcran) || morceau.pourLeParent))}</p>
         )}
         {/* Le texte du morceau vaut pour les deux réglages : le dessin du Do aigu ne se dit que sur le piano de la famille. */}
-        {morceau.instrument === 'clavier' && reperesCourants() === 'piano' && notesDe(morceau).some((n) => n.midi === 72) && <p>À l’écran, le Do aigu est le rond {couleur(72).nom}.</p>}
+        {morceau.instrument === 'clavier' && reperesCourants() === 'piano' && aigues.length > 0 && (
+          <p>
+            {aigues.length === 1 && aigues[0] === 72
+              ? `À l’écran, le Do aigu est le rond ${couleur(72).nom}.`
+              : `Sur la seconde rangée de l’écran : ${aigues.map((m) => `${nom(m)}, ${direCouleur(m)}`).join(' ; ')}.`}
+          </p>
+        )}
         {entier.paroles && <p>Paroles{'\u00a0'}: «{'\u00a0'}{(ligne ? motsDeLaLigne(entier.paroles, ligne - 1) : direParoles(entier.paroles)).replace(/,$/, '…')}{'\u00a0'}»</p>}
         {clavierAppris && (
           <p className="discret" data-testid="clavier-appris">

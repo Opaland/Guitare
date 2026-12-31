@@ -132,7 +132,8 @@ test('sur la portée, le vrai clavier fait avancer la note, et l’anneau la mon
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
   await expect(page.locator('.sur-portee .ligne:not(.partie) .ronde-faite')).toHaveCount(1, { timeout: 20_000 })
   expect(await page.locator('.ronde-active').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('4px')
-  expect(await page.locator('.ligne:not(.partie) .ronde-faite').first().evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.6)
+  // Le rond s'efface en douceur : on attend la fin du fondu (rouge en CI le 31/12, lu à mi-chemin).
+  await expect.poll(() => page.locator('.ligne:not(.partie) .ronde-faite').first().evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.6)
 })
 
 for (const [largeur, hauteur] of [[320, 568], [360, 640], [393, 851]] as const) {

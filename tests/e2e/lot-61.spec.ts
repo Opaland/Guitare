@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { lignesDifferentes, MORCEAUX, rangBlanche, type Morceau } from '../../src/core/morceaux'
+import { apercuDe, lignesDifferentes, MORCEAUX, rangBlanche, type Morceau } from '../../src/core/morceaux'
 import { expect, test } from './banc'
 import { fauxMicro } from './faux-micro'
 
@@ -44,7 +44,7 @@ function ecarts(m: Morceau, hauteurs: Map<number, number>) {
   })
 }
 
-const PAR_SIX = [0, 6, 12].map((i) => MORCEAUX.slice(i, i + 6))
+const PAR_SIX = [0, 6, 12, 18, 24].map((i) => MORCEAUX.slice(i, i + 6))
 if (PAR_SIX.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
 
 for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) for (const groupe of PAR_SIX) {
@@ -126,8 +126,8 @@ for (const largeur of [320, 360, 412]) {
         const r = p.getBoundingClientRect()
         return { milieu: (r.top + r.bottom) / 2, gauche: r.left, droite: r.right }
       }))
-      const notes = m.lignes.flat().slice(0, 5)
-      expect(ronds, m.id).toHaveLength(5)
+      const notes = apercuDe(m)
+      expect(ronds, m.id).toHaveLength(notes.length)
       const hauteurs = new Map<number, number>()
       ronds.forEach((r, i) => {
         const deja = hauteurs.get(notes[i]!.midi) ?? r.milieu
