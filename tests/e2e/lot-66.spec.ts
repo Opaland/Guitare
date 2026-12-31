@@ -23,6 +23,7 @@ for (const [guitare, nom, phrase, bouton] of [
     await expect(cartes(page).nth(0)).toContainText(phrase)
     await expect(cartes(page).nth(0).locator('.dessin-guitare')).toBeVisible()
     await expect(cartes(page).nth(1).getByRole('heading', { level: 2 })).toHaveText('Le piano')
+    await expect(cartes(page).nth(1)).toContainText('L’écran écoute ses touches une par une.')
     // Le nom à côté du dessin, pas dessous.
     const [dessin, titre] = [(await cartes(page).nth(0).locator('svg').boundingBox())!, (await cartes(page).nth(0).getByRole('heading').boundingBox())!]
     expect(titre.x).toBeGreaterThanOrEqual(dessin.x + dessin.width)
@@ -41,7 +42,7 @@ test('la page du jouet commence par le jeu ; la mise en garde ne se replie pas, 
   await ouvrir(page, 'guitare', 360, 640)
   const carte = page.getByTestId('guitare-jouet')
   await expect(carte.getByRole('heading', { name: 'Avec votre enfant' })).toBeVisible()
-  await expect(carte.getByRole('listitem')).toHaveCount(3)
+  await expect(carte.getByRole('listitem')).toHaveText([/il gratte les cordes du pouce/, /Il pince une corde, puis une autre/, /il joue sur les cordes de l’écran/])
   await expect(carte.getByRole('link', { name: 'Les morceaux' })).toHaveAttribute('href', '#/morceaux?de=guitare')
   await expect(carte.getByRole('link', { name: 'Les jeux d’oreille' })).toHaveAttribute('href', '#/oreille?de=guitare')
   // Règle 4 : jamais dans un repli.
@@ -54,7 +55,17 @@ test('la page du jouet commence par le jeu ; la mise en garde ne se replie pas, 
   await expect(vraie).toBeHidden()
   await page.locator('summary', { hasText: 'Un doute' }).click()
   await expect(vraie).toBeVisible()
+  for (const indice of [/Toutes pareilles\s: c’est un jouet, il ne s’accorde pas/, /De la plus grosse à la plus fine\s: c’est une vraie guitare/]) await expect(page.getByText(indice)).toBeVisible()
 })
+
+for (const [l, h] of [[320, 568], [360, 640], [844, 390]] as const) {
+  test(`déclarée jouet depuis l’accordeur, ${l} × ${h} : la mise en garde sur une corde trop tendue est à l’écran (règle 4)`, async ({ page }) => {
+    await vraieGuitare(page)
+    await ouvrir(page, 'guitare', l, h)
+    await page.getByRole('button', { name: /^C'est une guitare-jouet/ }).click()
+    await expect(page.getByTestId('corde-dure')).toBeInViewport({ ratio: 1 })
+  })
+}
 
 for (const route of ['instruments', 'guitare']) for (const taille of [150, 200]) {
   test(`#/${route}, texte à ${taille} % : aucun mot coupé, rien ne déborde`, async ({ page }) => {
