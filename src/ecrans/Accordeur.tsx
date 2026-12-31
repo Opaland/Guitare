@@ -9,6 +9,7 @@ import { AIDE_ECOUTE } from '../core/aide'
 import { Page, venuDUneSeance } from '../composants/Page'
 import { Pastille } from '../composants/Pastille'
 import { Repli } from '../composants/Repli'
+import { insecable } from '../core/typographie'
 import { VOLUME_AUDIBLE } from '../core/essai'
 import { CORDES, CORDES_NEUVES, gesteAvecProgres, gesteDansLeDoute, jugerEcoute, parleDeLaCorde, positionAiguille, type Corde, type Verdict, PLAGE_GUITARE } from '../core/guitare'
 import { Doutes, noterCorde, sembleUnJouet, type Loin } from '../core/jouet'
@@ -331,44 +332,43 @@ export function Accordeur() {
     return (
       <Page titre="La guitare-jouet" retour={venuDUneSeance() ? 'parents' : 'instruments'}>
         <section className="carte" data-testid="guitare-jouet">
-          <div className="centre-dessin">
-            <DessinGuitare taille={120} />
+          <div className="tete-jouet">
+            <DessinGuitare taille={96} />
+            <div>
+              <h2 ref={suite}>Elle reste telle quelle</h2>
+              <p>Rien à tourner, rien à tendre.</p>
+            </div>
           </div>
-          <h2 ref={suite}>On ne l'accorde pas</h2>
-          <p>
-            L'application la traite comme un jouet : <strong>rien à tourner, rien à tendre</strong>. Elle ne vous demandera pas de tendre
-            ses cordes, et les séances de guitare sont remplacées par des jeux d'oreille.
-          </p>
-          <h3>Ce que vous faites</h3>
-          <ol>
-            <li>Ne touchez pas aux mécaniques, les six petites clés de la tête.</li>
-            <li>Laissez votre enfant gratter et pincer les cordes comme elles sont.</li>
-            <li>Pour entendre les vraies notes, jouez les morceaux de guitare sur les cordes de l'écran.</li>
-          </ol>
-          {/* Un « Stop ! » pouvait être affiché juste avant ce bouton : il ne doit pas se perdre (règle 4). */}
-          <p>
-            <strong>Une corde très dure, ou l'écran vient de dire « Stop ! » ?</strong> Détendez-la d'abord, doucement, avant de laisser votre
-            enfant y toucher.
-          </p>
           {pasGarde && <PasGarde />}
-          <p>
-            <strong>Un doute ?</strong> Comparez la grosseur des six cordes. {SIX_PAREILLES} Sur une vraie guitare, elles vont de la plus grosse
-            à la plus fine.
-          </p>
+          <h3>Avec votre enfant</h3>
+          <ol>
+            <li>Guitare à plat sur ses genoux, il gratte les cordes du pouce, doucement puis fort.</li>
+            <li>{insecable('Il pince une corde, puis une autre : entend-il une différence ?')}</li>
+            <li>Pour les vraies notes, il joue sur les cordes de l’écran.</li>
+          </ol>
           <div className="boutons">
-            <a className="bouton" href={lien('oreille', ici)}>
-              Les jeux d'oreille
-            </a>
-            <a className="bouton secondaire" href={lien('morceaux', ici)}>
+            <a className="bouton" href={lien('morceaux', ici)}>
               Les morceaux
             </a>
+            <a className="bouton secondaire" href={lien('oreille', ici)}>
+              Les jeux d’oreille
+            </a>
           </div>
+        </section>
+        {/* Un « Stop ! » pouvait être affiché juste avant d'arriver ici : il ne doit pas se perdre, ni se replier (règle 4). */}
+        <section className="carte alerte" data-testid="corde-dure">
+          <p>
+            <strong>{insecable('Une corde très dure, ou l’écran vient de dire « Stop ! » ?')}</strong> Détendez-la d’abord, doucement, avant de laisser votre enfant y toucher.
+          </p>
+        </section>
+        <Repli id="doute" titre="Un doute&nbsp;?" resume="C’est peut-être une vraie guitare.">
+          <p>{insecable('Comparez la grosseur des six cordes. Toutes pareilles : c’est un jouet, il ne s’accorde pas. De la plus grosse à la plus fine : c’est une vraie guitare.')}</p>
           <div className="boutons">
             <button className="bouton secondaire" onClick={() => direJouet(false)}>
               C'est une vraie guitare : je veux l'accorder
             </button>
           </div>
-        </section>
+        </Repli>
       </Page>
     )
   }

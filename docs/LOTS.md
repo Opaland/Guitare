@@ -76,6 +76,7 @@ suivant ; le reste est noté ici.
 | 63 | Micro refusé sur un morceau : une phrase rassure, les gestes se déplient, la partie reste à l’écran ; revue : `docs/revues/lot-63.md` | livré |
 | 64 | « Rien n’avance ? » : une seule aide partout, deux boutons à la place de « J’écoute… » ; revue : `docs/revues/lot-64.md` | livré |
 | 65 | « Il vous faut » en dessins : ce qu’il faut aller chercher se voit dans la séance, et en petit sur la carte de l’accueil ; revue : `docs/revues/lot-65.md` | livré |
+| 66 | Une carte par instrument, qui dit quoi en faire ; la page de la guitare-jouet commence par le jeu avec l’enfant ; revue : `docs/revues/lot-66.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et

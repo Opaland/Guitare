@@ -9,11 +9,10 @@ test('au premier lancement, la guitare ne s’accorde pas : quoi faire est dit, 
   await fauxMicro(page, [])
   await page.goto('./#/instruments')
   const outil = page.getByRole('navigation', { name: 'Préparer les instruments' }).getByRole('link', { name: /guitare/i })
-  await expect(outil).toContainText('On ne l’accorde pas')
+  await expect(outil).toHaveText('Jouer avec')
   await outil.click()
   const carte = page.getByTestId('guitare-jouet')
-  await expect(carte).toContainText('rien à tourner, rien à tendre')
-  await expect(carte).toContainText('Ne touchez pas aux mécaniques')
+  await expect(carte).toContainText('Rien à tourner, rien à tendre')
   await expect(carte.locator('.dessin-guitare')).toBeVisible()
   // Aucune consigne « Tendez » (règle 4), ni micro à ouvrir.
   await expect(page.locator('main')).not.toContainText(/Tendez/)
@@ -21,6 +20,7 @@ test('au premier lancement, la guitare ne s’accorde pas : quoi faire est dit, 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   // Le choix « vraie guitare » tient après une réouverture.
+  await page.locator('summary', { hasText: 'Un doute' }).click()
   await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()

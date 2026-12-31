@@ -32,12 +32,12 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await issue.getByRole('button', { name: 'C\'est une guitare-jouet : ne plus l\'accorder' }).click()
   const note = page.getByTestId('guitare-jouet')
   // Le « Stop ! » qu'on venait de lire ne se perd pas (règle 4).
-  await expect(note).toContainText('Détendez-la d\'abord, doucement')
-  await expect(note).toContainText('Elle ne vous demandera pas de tendre ses cordes')
+  await expect(page.getByTestId('corde-dure')).toContainText('Détendez-la d’abord, doucement')
+  await expect(note).toContainText('Rien à tourner, rien à tendre')
   // Plus d'accordeur à l'écran, et le micro est rendu.
   await expect(page.getByTestId('verdict')).toHaveCount(0)
   expect(await etatDuFauxMicro(page)).toBe('ended')
-  await expect(note.getByRole('link', { name: 'Les jeux d\'oreille' })).toHaveAttribute('href', '#/oreille?de=guitare')
+  await expect(note.getByRole('link', { name: 'Les jeux d’oreille' })).toHaveAttribute('href', '#/oreille?de=guitare')
 
   // Un morceau de guitare ne propose plus la vraie guitare.
   await page.goto('./#/morceaux/grosse-voix-petite-voix')
@@ -47,8 +47,9 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await expect(page.getByText(/sur le vrai instrument/)).toHaveCount(0)
   // L'accueil n'invite plus à l'accorder.
   await page.goto('./#/instruments')
-  const outil = page.getByRole('navigation', { name: 'Préparer les instruments' }).getByRole('link', { name: /guitare/i })
-  await expect(outil).toContainText('On ne l’accorde pas')
+  const outils = page.getByRole('navigation', { name: 'Préparer les instruments' })
+  await expect(outils).toContainText('rien à tourner, rien à tendre')
+  await expect(outils).not.toContainText(/accorder/i)
 
   // Les accords à la guitare préviennent, le clavier non.
   await page.goto('./#/accords/do/guitare')
@@ -67,6 +68,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
 
   // Et on peut revenir en arrière : c'était une vraie guitare.
   await page.goto('./#/guitare')
+  await page.locator('summary', { hasText: 'Un doute' }).click()
   await page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' }).click()
   await expect(page.getByRole('button', { name: 'Écouter la guitare' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('vraie')
@@ -205,12 +207,13 @@ test('six cordes de la même grosseur : c’est dit avant d’écouter, et un bo
   expect((await pareilles.boundingBox())!.height).toBeGreaterThanOrEqual(48)
   await pareilles.click()
   const jouet = page.getByTestId('guitare-jouet')
-  await expect(jouet).toContainText('On ne l\'accorde pas')
+  await expect(jouet).toContainText('Rien à tourner, rien à tendre')
   expect(await page.evaluate(() => localStorage.getItem('doremi.guitare'))).toBe('jouet')
   // Et sur la carte du jouet, avant de pouvoir en revenir.
-  const rappel = jouet.getByText(/Si les six sont de la même grosseur, c’est un jouet/)
+  await page.locator('summary', { hasText: 'Un doute' }).click()
+  const rappel = page.getByText(/Toutes pareilles\s: c’est un jouet, il ne s’accorde pas/)
   await expect(rappel).toBeVisible()
-  const retour = jouet.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' })
+  const retour = page.getByRole('button', { name: 'C\'est une vraie guitare : je veux l\'accorder' })
   expect((await rappel.boundingBox())!.y).toBeLessThan((await retour.boundingBox())!.y)
   // Revenu à l'accordeur, la carte du bas le dit encore.
   await retour.click()

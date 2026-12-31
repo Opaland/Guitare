@@ -29,7 +29,7 @@ test('les écrans où l’on joue ou accorde n’ont pas de barre', async ({ pag
 test('l’accueil de l’enfant n’a plus de bouton de parent au milieu des jeux', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('.tuile')).toHaveCount(4)
-  await expect(page.locator('.outil, .lien-parents')).toHaveCount(0)
+  await expect(page.locator('.instrument, .lien-parents')).toHaveCount(0)
   // La séance, les quatre jeux et la barre : aucun autre lien.
   const liens = await page.locator('main a').evaluateAll((l) => l.map((a) => a.getAttribute('href')))
   expect(liens).toEqual(['#/parents', '#/morceaux', '#/jouer', '#/oreille', '#/accords', '#/', '#/instruments', '#/parents'])
@@ -38,7 +38,7 @@ test('l’accueil de l’enfant n’a plus de bouton de parent au milieu des jeu
 test('« Instruments » mène à la guitare et au piano, et « Retour » y revient', async ({ page }) => {
   await page.goto('./')
   await barre(page).getByRole('link', { name: 'Instruments' }).click()
-  for (const nom of [/La guitare-jouet/, /Vérifier le piano/]) {
+  for (const nom of [/Jouer avec la guitare-jouet/, /Vérifier le piano/]) {
     await page.getByRole('link', { name: nom }).click()
     await page.getByRole('link', { name: 'Retour' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Instruments')
@@ -116,10 +116,10 @@ test('les icônes installées ont le fond de l’application', async ({ page, re
   }
 })
 
-test('dans « Instruments », le lien des dessins mène aux gommettes, et la guitare a sa teinte', async ({ page }) => {
+test('dans « Instruments », le lien des dessins mène aux gommettes, et la guitare a son dessin', async ({ page }) => {
   await page.goto('./#/instruments')
   await expect(page.locator('.lien-parents')).toHaveAttribute('href', '#/parents/gommettes?de=instruments')
-  await expect(page.locator('.outil').first()).toHaveCSS('background-color', 'rgb(242, 217, 176)')
+  await expect(page.locator('.instrument').first().locator('.dessin-guitare')).toBeVisible()
 })
 
 test('le choix appuyé, sur les accords, est au bleu du manche', async ({ page }) => {
