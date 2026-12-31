@@ -7,10 +7,10 @@ import { Signe } from './Signe'
 const NOM_LISIBLE = 21
 
 /** Une note de la partition : sa couleur, son signe, son nom, à la taille que dit sa durée, décalée (en px) selon sa hauteur. */
-export function Ronde({ midi, temps, etat, echelle, decalage, interligne }: { midi: number; temps: number; etat: 'faite' | 'active' | 'attente'; echelle: number; decalage: number; interligne?: number }) {
+export function Ronde({ midi, temps, etat, echelle, decalage, portee }: { midi: number; temps: number; etat: 'faite' | 'active' | 'attente'; echelle: number; decalage: number; portee?: { interligne: number; debord: number } }) {
   const c = couleur(midi)
   const hauteur = hauteurRonde(midi, temps) * echelle
-  const nommee = interligne === undefined || hauteur >= NOM_LISIBLE
+  const nommee = !portee || hauteur >= NOM_LISIBLE
   return (
     <span
       className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
@@ -22,7 +22,7 @@ export function Ronde({ midi, temps, etat, echelle, decalage, interligne }: { mi
       {/* Sous 9 px, le signe ne se reconnaît plus (#188). */}
       <Signe midi={midi} taille={nommee ? Math.max(9, hauteur * 0.38) : hauteur * 0.6} />
       {nommee && nom(midi)}
-      {interligne !== undefined && <LignesAjoutees midi={midi} interligne={interligne} />}
+      {portee && <LignesAjoutees midi={midi} {...portee} />}
     </span>
   )
 }

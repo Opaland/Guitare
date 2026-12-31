@@ -18,7 +18,7 @@ import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as
 import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
-import { CLE, placerSurPortee } from '../core/portee'
+import { CLE, debordDesPetitesLignes, PLACE_DES_MOTS, placePourLesPortees, placerSurPortee } from '../core/portee'
 import { ecrirePortee, lireClavier, lireLa, lireGuitareJouet, lirePortee } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
@@ -250,8 +250,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const auPlus = lignesVisibles(fenetre.hauteur)
     if (!porteeVoulue || entier.instrument !== 'clavier') return { ...placerLeMorceau(entier.lignes, place, grossi, rangee), combien: auPlus, portee: undefined }
     // Une portée est plus haute qu'une rangée de ronds : elle prend la place de toutes, et l'écran en montre moins.
-    const mots = entier.paroles ? 32 : 0
-    const p = placerSurPortee(entier.lignes, place, (rangee + mots) * auPlus, mots, auPlus, grossi)
+    const p = placerSurPortee(entier.lignes, place, placePourLesPortees(fenetre.largeur, fenetre.hauteur, !!entier.paroles), entier.paroles ? PLACE_DES_MOTS : 0, auPlus, grossi)
     return { ...p, echelles: entier.lignes.map(() => p.echelle), portee: p }
   }, [entier, place, grossi, fenetre.largeur, fenetre.hauteur, porteeVoulue])
   const longue = morceau.lignes.length > combien
@@ -261,7 +260,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const mesures = useCallback((l: number) => ({ echelle: echelles[ligne ? ligne - 1 : l]!, ecart: ecarts[ligne ? ligne - 1 : l]! }), [echelles, ecarts, ligne])
   // Toutes les rangées ont la même hauteur ; une ligne chantée ajoute l'anneau et le mot : l'instrument ne bouge pas
   // sous le doigt (relecture du lot 22).
-  const hauteurDeLigne = hauteur + (morceau.paroles ? 32 : 0)
+  const hauteurDeLigne = hauteur + (morceau.paroles ? PLACE_DES_MOTS : 0)
   const taillesDesMots = useMemo(
     () =>
       morceau.lignes.map((notes, l) => {
@@ -274,11 +273,11 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const styleDeLigne = (l: number) => ({ gap: mesures(l).ecart, minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px`, paddingLeft: portee && CLE.place * portee.interligne }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
-    const { echelle } = mesures(l)
+    const { echelle, ecart } = mesures(l)
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} interligne={portee?.interligne} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} portee={portee && { interligne: portee.interligne, debord: debordDesPetitesLignes(ecart) }} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
       if (!mots) return rond
       // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
       // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».
@@ -509,12 +508,12 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
                 setPorteeVoulue(!porteeVoulue)
               }}
             >
-              {porteeVoulue ? '✓ ' : ''}Sur une vraie portée
+              {porteeVoulue && <span aria-hidden="true">✓</span>} Sur une vraie portée
             </button>
             <p className="discret">
               {porteeVoulue
-                ? insecable(`Les mêmes dessins, à leur place sur les cinq lignes. Pour commencer, deux repères : le Mi (${couleur(64).nom}) est sur la ligne du bas, le Sol (${couleur(67).nom}) sur la deuxième, là où s’enroule la clé.`)
-                : 'Pour apprendre à lire : les mêmes dessins, posés sur les cinq lignes d’une partition.'}
+                ? insecable(`Les mêmes dessins, à leur place sur les cinq lignes. Pour commencer, deux repères : le Mi (${direCouleur(64)}) est sur la ligne du bas, le Sol (${direCouleur(67)}) sur la deuxième, là où s’enroule la clé. Tous les morceaux au piano s’affichent ainsi.`)
+                : 'Pour apprendre à lire : les mêmes dessins, posés sur les cinq lignes d’une partition, dans tous les morceaux au piano.'}
             </p>
             {porteeNonGardee && <p className="discret" role="alert">Ce choix n’a pas pu être gardé : il vaut jusqu’à ce que vous quittiez ce morceau.</p>}
           </div>

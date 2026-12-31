@@ -170,6 +170,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 68, portée : une seule à la fois sur téléphone, durées sans hampes ni mesures, noms absents sous 21 px, jamais essayée avec un enfant.
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
 - Hors ligne (lot 56) : #180.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.

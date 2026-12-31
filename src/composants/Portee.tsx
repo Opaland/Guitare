@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { LIGNE_DE_LA_CLE, LIGNES_DE_PORTEE, lignesAjoutees, degre, type Portee } from '../core/portee'
 
 /** La clé de sol, 1000 unités pour quatre interlignes, posée sur la ligne du Sol. Tracé de Bravura (Steinberg, licence SIL OFL 1.1). */
@@ -18,8 +19,8 @@ export function LignesDePortee({ portee: { interligne, hauteur, bas } }: { porte
 }
 
 /** Les petites lignes d'une note trop grave ou trop aiguë pour la portée. Celle qui la traverse s'arrête à ses bords : le signe reste net. */
-export function LignesAjoutees({ midi, interligne }: { midi: number; interligne: number }) {
+export function LignesAjoutees({ midi, interligne, debord }: { midi: number; interligne: number; debord: number }) {
   return lignesAjoutees(midi).map((l) => (
-    <span key={l} className={`ligne-ajoutee${l === degre(midi) ? ' coupee' : ''}`} style={{ top: `calc(50% + ${((degre(midi) - l) * interligne) / 2}px)` }} aria-hidden="true" />
+    <span key={l} className={`ligne-ajoutee${l === degre(midi) ? ' coupee' : ''}`} style={{ top: `calc(50% + ${((degre(midi) - l) * interligne) / 2}px)`, '--debord': `${debord}px` } as CSSProperties} aria-hidden="true" />
   ))
 }

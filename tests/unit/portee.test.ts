@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MORCEAUX } from '../../src/core/morceaux'
-import { estCouche, grossissement, hauteurRonde, largeurRonde, lignesVisibles, placePourUneLigne, placePourUneRangee } from '../../src/core/partition'
-import { CLE, degre, ENTRE_PORTEES, LIGNE_DE_LA_CLE, LIGNES_DE_PORTEE, lignesAjoutees, placerSurPortee } from '../../src/core/portee'
+import { estCouche, grossissement, hauteurRonde, largeurRonde, lignesVisibles, placePourUneLigne } from '../../src/core/partition'
+import { CLE, debordDesPetitesLignes, degre, ENTRE_PORTEES, LIGNE_DE_LA_CLE, LIGNES_DE_PORTEE, lignesAjoutees, PLACE_DES_MOTS, placePourLesPortees, placerSurPortee } from '../../src/core/portee'
 import { ecrirePortee, lirePortee } from '../../src/core/reglages'
 
 /**
@@ -31,20 +31,22 @@ describe('la vraie portée, en clé de sol', () => {
     const place = placePourUneLigne(estCouche(largeur, hauteur) ? largeur / 2 : largeur, grossi)
     const auPlus = lignesVisibles(hauteur)
     for (const m of MORCEAUX.filter((x) => x.instrument === 'clavier')) {
-      const mots = m.paroles ? 32 : 0
-      const libre = (placePourUneRangee(largeur, hauteur, !!m.paroles) + mots) * auPlus
+      const mots = m.paroles ? PLACE_DES_MOTS : 0
+      const libre = placePourLesPortees(largeur, hauteur, !!m.paroles)
       const p = placerSurPortee(m.lignes, place, libre, mots, auPlus, grossi)
       expect(hauteurRonde(64, 1) * p.echelle, m.id).toBeCloseTo(p.interligne)
-      expect(p.interligne, m.id).toBeGreaterThanOrEqual(largeur >= 360 && !estCouche(largeur, hauteur) ? 24 : 17)
+      expect(p.interligne, m.id).toBeGreaterThanOrEqual(largeur >= 360 && !estCouche(largeur, hauteur) ? 23 : 16)
       expect((p.hauteur + mots) * p.combien + ENTRE_PORTEES * (p.combien - 1), m.id).toBeLessThanOrEqual(libre + 0.001)
       const centre = (midi: number) => p.hauteur / 2 + p.decalage(midi)
       expect(centre(64), m.id).toBeCloseTo(p.bas)
       expect(centre(77), m.id).toBeCloseTo(p.bas - 4 * p.interligne)
       // La clé tient dans la rangée, et les notes aussi.
-      expect(p.bas - p.interligne * (1 + CLE.dessus), m.id).toBeGreaterThanOrEqual(-0.001)
-      expect(p.bas + p.interligne * (CLE.dessous - 1), m.id).toBeLessThanOrEqual(p.hauteur + 0.001)
+      expect(p.bas - p.interligne * (1 + 4.39), m.id).toBeGreaterThanOrEqual(-0.001)
+      expect(p.bas + p.interligne * 1.63, m.id).toBeLessThanOrEqual(p.hauteur + 0.001)
       for (const [i, l] of m.lignes.entries()) {
-        expect(p.ecarts[i]!, m.id).toBeGreaterThanOrEqual((12 / 56) * p.interligne - 0.001)
+        expect(p.ecarts[i]!, m.id).toBeGreaterThanOrEqual(0.3 * p.interligne - 0.001)
+        // Deux Do voisins : deux petites lignes, pas une sixième.
+        expect(2 * debordDesPetitesLignes(p.ecarts[i]!), m.id).toBeLessThan(p.ecarts[i]! - 1)
         for (const n of l) {
           expect(centre(n.midi) - p.interligne / 2, m.id).toBeGreaterThanOrEqual(-0.001)
           expect(centre(n.midi) + p.interligne / 2, m.id).toBeLessThanOrEqual(p.hauteur + 0.001)
@@ -59,7 +61,7 @@ describe('la vraie portée, en clé de sol', () => {
     const ligne = [[{ midi: 64, temps: 1 }]]
     const seule = placerSurPortee(ligne, 1000, 1000, 0, 1)
     expect(seule.combien).toBe(1)
-    const deux = 2 * seule.hauteur + ENTRE_PORTEES
+    const deux = 2 * seule.hauteur + 20
     expect(placerSurPortee(ligne, 1000, deux + 0.01, 0, 4).combien).toBe(2)
     expect(placerSurPortee(ligne, 1000, deux - 1, 0, 4).combien).toBe(1)
   })

@@ -1,5 +1,5 @@
 import { rangBlanche } from './morceaux'
-import { ECART, hauteurRonde, largeurRonde } from './partition'
+import { estCouche, hauteurRonde, largeurRonde, lignesVisibles, placePourUneRangee } from './partition'
 
 /**
  * La vraie portée, au choix du parent : les mêmes ronds et les mêmes lapins, posés sur les cinq lignes ou entre elles,
@@ -23,14 +23,19 @@ export function lignesAjoutees(midi: number): number[] {
 }
 
 /** La clé de sol, en interlignes : ce qu'elle prend au-dessus et au-dessous de sa ligne, et la place qu'on lui laisse à gauche. */
-export const CLE = { dessus: 4.39, dessous: 2.63, large: 2.7, place: 2.8 } as const
+export const CLE = { dessus: 4.39, dessous: 2.63, place: 2.8 } as const
 
 /** Un rond d'un temps, à l'échelle 1 : c'est lui qui remplit un interligne. */
 const ROND = hauteurRonde(MI_DE_LA_LIGNE_DU_BAS, 1)
 /** Ce qu'il faut entre deux portées pour qu'une note cerclée ne touche pas la suivante. */
 export const ENTRE_PORTEES = 20
-/** L'espace le plus grand entre deux ronds, en interlignes. */
+/** L'espace entre deux ronds, en interlignes : assez pour l'anneau de la note à jouer, sans éparpiller la ligne. */
+const ECART_AU_MOINS = 0.3
 const ECART_AU_PLUS = 0.7
+/** Ce que les mots chantés ajoutent sous une rangée. */
+export const PLACE_DES_MOTS = 32
+/** Petit téléphone tenu droit : au micro, ce qu'on entend s'ajoute entre l'instrument et « Écouter ». */
+const PLACE_DU_MICRO = 36
 
 type NoteDessinee = { midi: number; temps: number }
 
@@ -44,7 +49,7 @@ export interface Portee {
   /** Combien de portées l'écran montre à la fois. */
   combien: number
   echelle: number
-  /** Par ligne, l'espace entre deux ronds : ils s'étalent, l'anneau de la note à jouer ne touche pas sa voisine. */
+  /** Par ligne, l'espace entre deux ronds : ils s'étalent quand il y a la place. */
   ecarts: number[]
   /** De combien descendre un rond depuis le milieu de sa rangée. */
   decalage: (midi: number) => number
@@ -58,7 +63,7 @@ export interface Portee {
 export function placerSurPortee(lignes: readonly (readonly NoteDessinee[])[], disponible: number, hauteurMax: number, mots = 0, auPlus = 1, grossi = 1): Portee {
   /** Les ronds d'une ligne, en interlignes. */
   const ronds = lignes.map((l) => l.reduce((a, n) => a + largeurRonde(n.midi, n.temps), 0) / ROND)
-  const large = Math.max(...lignes.map((l, i) => ronds[i]! + ((l.length - 1) * ECART) / ROND)) + CLE.place
+  const large = Math.max(...lignes.map((l, i) => ronds[i]! + (l.length - 1) * ECART_AU_MOINS)) + CLE.place
   const degres = lignes.flat().map((n) => degre(n.midi))
   // En interlignes, depuis la ligne du bas.
   const dessus = Math.max(1 + CLE.dessus, (Math.max(...degres) + 1) / 2)
@@ -76,3 +81,12 @@ export function placerSurPortee(lignes: readonly (readonly NoteDessinee[])[], di
     decalage: (midi) => (dessus - degre(midi) / 2) * interligne - hauteur / 2,
   }
 }
+
+/** La place de toutes les rangées de portée ensemble : celle qu'auraient prise les rangées de ronds. */
+export function placePourLesPortees(largeur: number, hauteur: number, chantee: boolean): number {
+  const rangees = (placePourUneRangee(largeur, hauteur, chantee) + (chantee ? PLACE_DES_MOTS : 0)) * lignesVisibles(hauteur)
+  return rangees - (hauteur <= 720 && !estCouche(largeur, hauteur) ? PLACE_DU_MICRO : 0)
+}
+
+/** De combien une petite ligne dépasse du rond : jamais jusqu'à celle d'à côté, sinon elles feraient une sixième ligne. */
+export const debordDesPetitesLignes = (ecart: number) => Math.min(7, ecart * 0.35)
