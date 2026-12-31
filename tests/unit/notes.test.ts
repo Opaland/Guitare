@@ -180,7 +180,7 @@ describe('les couleurs du piano de la famille (lot 11)', () => {
     // Ce qu'on colle est ce que le matériel annonce.
     const s5 = SEANCES.find((s) => s.numero === 5)!
     expect(dites(s5.etapes[0]!.texte)).toEqual(['Sol', 'Si'])
-    expect(dites(s5.materiel).slice(0, 2)).toEqual(['Sol', 'Si'])
+    expect(s5.materiel.flatMap((c) => c.notes ?? []).map(nom)).toEqual(['Sol', 'Si'])
   })
 
   it('aucun texte de morceau ni de séance ne nomme une couleur en dur', () => {
@@ -188,7 +188,7 @@ describe('les couleurs du piano de la famille (lot 11)', () => {
     const enDur = new RegExp(`(^|[^a-zéèêàç])(${noms})s?([^a-zéèêàç]|$)`, 'i')
     const textes = [
       ...MORCEAUX.map((m) => m.pourLeParent),
-      ...SEANCES.flatMap((s) => [s.titre, s.materiel, ...s.etapes.map((e) => e.texte)]),
+      ...SEANCES.flatMap((s) => [s.titre, ...s.materiel.map((c) => c.texte), ...s.etapes.map((e) => e.texte)]),
     ]
     expect(textes.length).toBeGreaterThan(30)
     for (const t of textes) expect(t, t).not.toMatch(enDur)

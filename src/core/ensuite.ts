@@ -84,7 +84,7 @@ export function seanceEnsuite(
   return {
     numero: ENSUITE,
     titre: 'Un air connu, un peu de neuf',
-    materiel: 'Le clavier, ou l’écran, rien d’autre.',
+    materiel: [{ dessins: ['clavier', 'telephone'], texte: 'Le clavier, ou l’écran, rien d’autre' }],
     etapes: [
       { texte: `Un air qu’il connaît, pour le plaisir : « ${connu.titre} ». Une seule fois${connu.paroles ? ', et vous chantez' : ''}.`, route: `morceaux/${connu.id}`, bouton: `Ouvrir « ${connu.titre} »` },
       neuf

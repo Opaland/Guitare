@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Barre } from '../composants/Barre'
 import { DessinGuitare } from '../composants/DessinGuitare'
 import { finDeSeance, venuDUneSeance } from '../composants/Page'
+import { MaterielEnPetit } from '../composants/Materiel'
 import { Pastille } from '../composants/Pastille'
 import { RienGarde } from '../composants/RienGarde'
 import { Version } from '../composants/Version'
@@ -75,6 +76,8 @@ export function annonce(p: Programme): { titre: string; detail: string } {
 
 export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Programme }) {
   const a = annonce(programme)
+  // « À demain » : rien à aller chercher aujourd'hui.
+  const materiel = programme.quoi === 'a-demain' ? null : programme.seance.materiel
   useTitreDePage(APPLI)
   // De retour à l'accueil, la séance commencée est quittée : la suite se joue librement (relecture du lot 20).
   useEffect(() => {
@@ -94,9 +97,10 @@ export function Accueil({ tuiles, programme }: { tuiles: Tuile[]; programme: Pro
         <p>La musique à quatre ans, avec un grand à côté.</p>
       </header>
 
-      <a className={`lien-seance${programme.quoi === 'a-demain' ? ' faite' : ''}`} href={lien('parents')} data-testid="annonce">
+      <a className={`lien-seance${materiel ? ' avec-dessins' : ' faite'}`} href={lien('parents')} data-testid="annonce">
         <strong>{a.titre}</strong>
         <small>{a.detail}</small>
+        {materiel && <MaterielEnPetit choses={materiel} />}
       </a>
 
       <nav className="tuiles" aria-label="Activités">

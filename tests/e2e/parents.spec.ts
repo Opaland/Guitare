@@ -239,7 +239,7 @@ test('mon piano a déjà ses couleurs : je les montre une fois, et le morceau, l
   await page.goto('./#/parents')
   await deplier(page, 'seances')
   await page.getByRole('button', { name: /Ouvrir la séance 2,/ }).click()
-  await expect(page.getByTestId('seance-du-jour')).toContainText('rouge, orange, jaune, vert, bleu clair, rose, violet')
+  await expect(page.getByTestId('seance-du-jour').getByRole('img', { name: /^Gommettes/ })).toHaveAccessibleName('Gommettes : rouge ; orange ; jaune ; vert ; bleu clair ; rose ; violet')
 
   // Et on peut revenir aux gommettes de l'application.
   await page.goto('./#/parents/gommettes')
@@ -326,7 +326,8 @@ test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue
   await page.reload()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 3 sur 8')
-  await expect(seance).toContainText('deux gommettes de couleur jaune : sur l’une, dessinez deux oreilles')
+  await expect(seance).toContainText('Deux gommettes : sur l’une, dessinez deux oreilles')
+  await expect(seance.locator('.materiel .gommette.ours')).toHaveCount(1)
   // « Voir où coller » arrive sur le chevalet de la guitare, pas sur les sept couleurs du clavier.
   await page.setViewportSize({ width: 360, height: 640 })
   await seance.getByRole('link', { name: 'Voir où coller' }).click()

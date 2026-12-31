@@ -16,11 +16,24 @@ export interface Etape {
   surLeMemeEcran?: true
 }
 
+/** Ce qui se dessine : on le reconnaît d'un coup d'œil, avant d'appeler l'enfant (lot 65). */
+export type Objet = 'telephone' | 'clavier' | 'guitare' | 'public'
+
+export interface Chose {
+  /** Plusieurs : l'un ou l'autre. Aucun : ce sont les gommettes de `notes`. */
+  dessins?: readonly Objet[]
+  /** Les gommettes à préparer, dessinées telles qu'on les colle. */
+  notes?: readonly number[]
+  texte: string
+  /** Pas nécessaire : l'accueil, qui dit quoi aller chercher, n'en parle pas. */
+  auChoix?: true
+}
+
 export interface Seance {
   numero: number
   titre: string
   /** Ce qu'il faut avoir sous la main. */
-  materiel: string
+  materiel: readonly Chose[]
   /** Le même en trois mots, pour la liste : on choisit sans ouvrir. Les huit l'ont ; la séance d'après n'est pas dans la liste. */
   bref?: string
   /** La guitare doit être accordée juste avant : la séance donne le chemin de l'accordeur, sous le matériel. */
@@ -37,11 +50,17 @@ export interface Seance {
   surLEcran?: Pick<Seance, 'materiel' | 'bref' | 'etapes'>
 }
 
+const CLAVIER_OU_ECRAN = ['clavier', 'telephone'] as const
+const LE_TELEPHONE: Chose = { dessins: ['telephone'], texte: 'Le téléphone ou la tablette' }
+const GUITARE_ACCORDEE: Chose = { dessins: ['guitare'], texte: 'La guitare, accordée juste avant' }
+const GUITARE_AU_CHOIX: Chose = { dessins: ['guitare'], texte: 'La guitare, accordée juste avant, si vous voulez essayer les accords', auChoix: true }
+const UN_PUBLIC: Chose = { dessins: ['public'], texte: 'Un public : l’autre parent, la petite sœur ou le petit frère, un doudou' }
+
 export const SEANCES: readonly Seance[] = [
   {
     numero: 1,
     titre: 'Coucou !',
-    materiel: 'Le téléphone ou la tablette, rien d’autre.',
+    materiel: [{ ...LE_TELEPHONE, texte: `${LE_TELEPHONE.texte}, rien d’autre` }],
     bref: 'le téléphone suffit',
     etapes: [
       { texte: 'Montrez-lui les dessins de couleur : « {Sol}, {Mi} ». Appuyez sur « Écouter » et chantez « cou-cou » avec la musique.', route: 'morceaux/coucou', bouton: 'Ouvrir « Coucou ! »' },
@@ -52,7 +71,10 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 2,
     titre: 'Les gommettes',
-    materiel: 'Le clavier et ses sept couleurs ({Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}) : des gommettes à coller, ou les pastilles que le piano porte déjà.',
+    materiel: [
+      { dessins: ['clavier'], texte: 'Le clavier' },
+      { notes: [60, 62, 64, 65, 67, 69, 71], texte: 'Les sept gommettes à coller, ou les pastilles déjà sur le piano' },
+    ],
     bref: 'clavier, gommettes ou pastilles',
     etapes: [
       { texte: 'Collez ensemble les gommettes sur les touches blanches, du Do au Si : il colle, vous montrez la touche. Si le piano a déjà ses pastilles, montrez-les plutôt à l’application.', route: 'parents/gommettes', bouton: 'Voir où coller' },
@@ -61,7 +83,7 @@ export const SEANCES: readonly Seance[] = [
     ],
     avecLePiano: {
       titre: 'Les dessins du piano',
-      materiel: 'Le clavier et ses dessins au-dessus des touches blanches ({Do}, {Ré}, {Mi}, {Fa}, {Sol}, {La}, {Si}) : ils sont déjà sur le piano.',
+      materiel: [{ dessins: ['clavier'], texte: 'Le clavier : ses dessins sont déjà au-dessus des touches blanches' }],
       bref: 'le clavier',
       etapes: [
         { texte: 'Regardez ensemble les dessins au-dessus des touches blanches, et à l’écran : il montre, vous dites le nom.', route: 'parents/gommettes', bouton: 'Voir les dessins' },
@@ -73,7 +95,10 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 3,
     titre: 'La grosse voix et la petite voix',
-    materiel: 'La guitare, accordée par vous avant la séance, et deux gommettes de couleur {Mi} : sur l’une, dessinez deux oreilles (c’est l’ours).',
+    materiel: [
+      { dessins: ['guitare'], texte: 'La guitare, accordée avant' },
+      { notes: [40, 64], texte: 'Deux gommettes : sur l’une, dessinez deux oreilles' },
+    ],
     bref: 'guitare, gommettes',
     etapes: [
       { texte: 'Avant de l’appeler : accordez la guitare, corde par corde (trois minutes).', route: 'guitare', bouton: 'Accorder la guitare' },
@@ -82,7 +107,7 @@ export const SEANCES: readonly Seance[] = [
     ],
     sansGuitare: {
       titre: 'La grosse voix et la petite voix',
-      materiel: 'Le téléphone ou la tablette. La guitare-jouet aussi, telle qu’elle est : on ne l’accorde pas.',
+      materiel: [LE_TELEPHONE, { dessins: ['guitare'], texte: 'La guitare-jouet, comme elle est' }],
       bref: 'guitare-jouet',
       etapes: [
         { texte: 'Guitare-jouet à plat sur ses genoux. Il pince la plus grosse corde (l’ours), puis la plus fine (la souris) : entend-il une différence ? Sur un jouet, elles se ressemblent souvent : ce n’est pas lui qui se trompe.' },
@@ -94,7 +119,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 4,
     titre: 'Je descends l’escalier',
-    materiel: 'Le clavier, ou l’écran, rien d’autre.',
+    materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier, ou l’écran, rien d’autre' }],
     bref: 'clavier ou écran',
     etapes: [
       { texte: 'Trois touches voisines : {Mi}, {Ré}, {Do}. Écoutez d’abord le morceau ensemble.', route: 'morceaux/mi-re-do', bouton: 'Ouvrir le morceau' },
@@ -105,7 +130,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 5,
     titre: 'Trois cordes et un premier accord',
-    materiel: 'La guitare, accordée juste avant, et deux gommettes de plus : {Sol} et {Si} (celle de la souris, {Mi}, se colle à la séance 3).',
+    materiel: [GUITARE_ACCORDEE, { notes: [55, 59], texte: 'Deux gommettes de plus que la séance 3' }],
     accorder: true,
     bref: 'guitare, gommettes',
     etapes: [
@@ -115,7 +140,7 @@ export const SEANCES: readonly Seance[] = [
     ],
     sansGuitare: {
       titre: 'Trois cordes et un écho',
-      materiel: 'Le téléphone ou la tablette, et la guitare-jouet pour finir.',
+      materiel: [LE_TELEPHONE, { dessins: ['guitare'], texte: 'La guitare-jouet, pour finir' }],
       bref: 'guitare-jouet',
       etapes: [
         { texte: 'Jouez « L’escalier des trois cordes » sur les cordes de l’écran : on monte, on redescend.', route: 'morceaux/escalier-trois-cordes', bouton: 'Ouvrir le morceau' },
@@ -127,7 +152,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 6,
     titre: 'Au clair de la lune',
-    materiel: 'Le clavier, ou l’écran, rien d’autre.',
+    materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier, ou l’écran, rien d’autre' }],
     bref: 'clavier ou écran',
     etapes: [
       { texte: 'Chantez-lui la chanson, puis écoutez-la dans l’application : il la reconnaît.', route: 'morceaux/au-clair-de-la-lune', bouton: 'Ouvrir le morceau' },
@@ -138,7 +163,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 7,
     titre: 'La ronde magique',
-    materiel: 'Le clavier ou l’écran. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+    materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier ou l’écran' }, GUITARE_AU_CHOIX],
     accorder: true,
     bref: 'clavier ou écran, guitare au choix',
     etapes: [
@@ -147,7 +172,7 @@ export const SEANCES: readonly Seance[] = [
       { texte: 'Si vous avez un peu de temps pour vous : apprenez les accords à la guitare (version parent). Il jouera le chef au clavier pendant que vous l’accompagnez.' },
     ],
     surLEcran: {
-      materiel: 'Le téléphone ou la tablette : votre clavier ne sonne pas comme la ronde. La guitare aussi, accordée juste avant, si vous voulez essayer les accords.',
+      materiel: [{ ...LE_TELEPHONE, texte: `${LE_TELEPHONE.texte} : votre clavier ne sonne pas comme la ronde` }, GUITARE_AU_CHOIX],
       bref: 'écran ; guitare si vous voulez',
       etapes: [
         { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
@@ -157,7 +182,7 @@ export const SEANCES: readonly Seance[] = [
     },
     sansGuitare: {
       titre: 'La ronde magique',
-      materiel: 'Le clavier ou l’écran, rien d’autre.',
+      materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier ou l’écran, rien d’autre' }],
       bref: 'clavier ou écran',
       etapes: [
         { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
@@ -165,7 +190,7 @@ export const SEANCES: readonly Seance[] = [
         { texte: 'Puis on échange : c’est vous le chef, et lui tape dans ses mains ou sur la guitare-jouet, comme un tambour.' },
       ],
       surLEcran: {
-        materiel: 'Le téléphone ou la tablette, rien d’autre : votre clavier ne sonne pas comme la ronde.',
+        materiel: [{ ...LE_TELEPHONE, texte: `${LE_TELEPHONE.texte} : votre clavier ne sonne pas comme la ronde` }],
         bref: 'le téléphone suffit',
         etapes: [
           { texte: 'Écoutez la ronde : quatre accords qui tournent, {Do}, {Sol}, {La}, {Fa}.', route: 'accords', bouton: 'Ouvrir la ronde magique' },
@@ -178,7 +203,7 @@ export const SEANCES: readonly Seance[] = [
   {
     numero: 8,
     titre: 'Le concert',
-    materiel: 'Le clavier ou l’écran, la guitare accordée juste avant, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+    materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier ou l’écran' }, GUITARE_ACCORDEE, UN_PUBLIC],
     accorder: true,
     bref: 'clavier ou écran, guitare',
     etapes: [
@@ -188,7 +213,7 @@ export const SEANCES: readonly Seance[] = [
     ],
     sansGuitare: {
       titre: 'Le concert',
-      materiel: 'Le clavier ou l’écran, et un public : l’autre parent, la petite sœur ou le petit frère, un doudou.',
+      materiel: [{ dessins: CLAVIER_OU_ECRAN, texte: 'Le clavier ou l’écran' }, UN_PUBLIC],
       bref: 'clavier ou écran',
       etapes: [
         { texte: 'Il choisit deux morceaux qu’il aime dans la liste.', route: 'morceaux', bouton: 'Voir les morceaux' },
@@ -208,6 +233,9 @@ export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCou
     return clavierDecale && choisie.surLEcran ? { ...choisie, ...choisie.surLEcran } : choisie
   })
 }
+
+/** Le matériel en une phrase, pour qui écoute l'écran : « la guitare, accordée avant ; deux gommettes : sur l’une, dessinez deux oreilles ». */
+export const direMateriel = (choses: readonly Chose[]): string => choses.map((c) => c.texte.charAt(0).toLowerCase() + c.texte.slice(1)).join(' ; ')
 
 /** Sans ce geste, la même séance reviendrait le lendemain (#143). */
 const NOTER = 'Fini ? Notez-le : touchez « C’est fait pour aujourd’hui ».'

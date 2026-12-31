@@ -93,7 +93,7 @@ describe('le piano-jouet de la famille (lot 29)', () => {
   it('avec le piano, la séance 2 ne fait rien coller sur le clavier', () => {
     const dire = () => {
       const s = seancesPour(false)[1]!
-      return [s.titre, s.materiel, s.bref, ...s.etapes.map((e) => e.texte)].join(' ')
+      return [s.titre, ...s.materiel.map((c) => c.texte), s.bref, ...s.etapes.map((e) => e.texte)].join(' ')
     }
     expect(dire()).not.toMatch(/coll|gommette/i)
     utiliserReperes('gommettes')
