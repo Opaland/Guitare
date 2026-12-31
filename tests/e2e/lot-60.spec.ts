@@ -149,17 +149,18 @@ for (const [largeur, hauteur, taille] of [[360, 640, 200], [640, 360, 200], [320
       await ouvrir(page, route, '{}')
       await page.addStyleTag({ content: `html { font-size: ${taille}% !important } body { font-family: 'DejaVu Sans' !important }` })
       let vide: number[][] = []
-      for (const nombre of [0, 1, 9, 10, 99, 1239]) {
+      for (const nombre of [0, 1, 9, 10, 99, 100, 110, 1239]) {
         // Comme si un autre onglet les gagnait : la page reste, et rien ne doit y bouger.
         await page.evaluate(([c, g]) => {
           localStorage.setItem(c!, g!)
           window.dispatchEvent(new StorageEvent('storage', { key: c, newValue: g }))
         }, [CLE, JSON.stringify({ [jeu]: nombre })])
         await expect(etoiles(page)).toHaveAccessibleName(`${nombre} étoile${nombre > 1 ? 's' : ''}`)
-        // Rien à lire dans la rangée : dix petites en font une grande, dix grandes au plus.
+        // Rien à lire dans la rangée : dix petites en font une grande, dix grandes une cerclée.
         expect(await etoiles(page).innerText()).toBe('')
-        await expect(page.locator('.grandes svg')).toHaveCount(Math.min(10, Math.floor(nombre / 10)))
-        await expect(page.locator('.petites svg')).toHaveCount(nombre % 10)
+        await expect(page.locator('.grandes .cerclee svg')).toHaveCount(Math.floor(Math.min(nombre, 1099) / 100))
+        await expect(page.locator('.grandes > span:not(.cerclee) svg')).toHaveCount(Math.floor(Math.min(nombre, 1099) / 10) % 10)
+        await expect(page.locator('.petites svg')).toHaveCount(Math.min(nombre, 1099) % 10)
         const dehors = await etoiles(page).evaluate((rang) => {
           const boite = rang.getBoundingClientRect()
           return [...rang.querySelectorAll('svg')].filter((e) => {
@@ -168,6 +169,12 @@ for (const [largeur, hauteur, taille] of [[360, 640, 200], [640, 360, 200], [320
           }).length
         })
         expect(dehors, `${route}, ${nombre}`).toBe(0)
+        // La cerclée reste un disque, même serrée (#187).
+        for (const c of await page.locator('.cerclee svg').all()) {
+          const r = (await c.boundingBox())!
+          expect(Math.abs(r.width - r.height), `${nombre}`).toBeLessThanOrEqual(1)
+          expect(await c.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
         if (nombre === 0) vide = await places(page)
         else memesPlaces(await places(page), vide)
@@ -234,7 +241,7 @@ test('le parent lit le nombre exact, et ce que vaut une grande étoile', async (
   await ouvrir(page, 'oreille/echo', '{"echo":3}')
   await expect(page.getByTestId('etoiles-en-clair')).toHaveText('Votre enfant a 3 étoiles à ce jeu.')
   await ouvrir(page, 'oreille/echo', '{"echo":134}')
-  await expect(page.getByTestId('etoiles-en-clair')).toHaveText('Votre enfant a 134 étoiles à ce jeu : une grande en vaut dix.')
+  await expect(page.getByTestId('etoiles-en-clair')).toHaveText('Votre enfant a 134 étoiles à ce jeu : une grande en vaut dix, une cerclée en vaut cent.')
 })
 
 // —— Une tape pendant le modèle ——

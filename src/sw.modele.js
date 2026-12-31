@@ -154,6 +154,12 @@ self.addEventListener('message', (e) => {
     e.waitUntil(Promise.all(FICHIERS.map(lire)).then((gardes) => e.ports[0].postMessage(gardes.every(Boolean))))
     return
   }
+  // La page ouverte est-elle déjà celle de cette version (#180) ? Alors rien de neuf à lui annoncer.
+  if (e.data?.type === 'a-jour') {
+    const connus = CODE.map((f) => new URL(f, self.location).href)
+    e.ports[0].postMessage(e.data.fichiers.every((f) => connus.includes(f)))
+    return
+  }
   if (e.data !== 'sons') return
   e.waitUntil(Promise.all([reparer(), ...Object.keys(SONS).map(async (son) => (await lire(son)) || demander(son).catch(() => undefined))]))
 })

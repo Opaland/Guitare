@@ -491,3 +491,36 @@ describe('la veille des nouveautés', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('la page déjà à jour (#180)', () => {
+  const connaitMuet = (a: boolean | undefined, n: boolean | undefined) => a === undefined || n === undefined
+  /** Un travailleur qui répond à « a-jour » : connaît-il les fichiers de la page ? Ou qui se tait. */
+  const travailleur = (connait: boolean | undefined) => ({
+    postMessage: (_: unknown, ports?: Transferable[]) => {
+      if (connait !== undefined) (ports?.[0] as MessagePort | undefined)?.postMessage(connait)
+    },
+  })
+
+  for (const [quoi, ancien, neuf, annoncee] of [
+    ['plus neuve que l’ancien travailleur, connue du neuf', false, true, false],
+    ['servie par l’ancien travailleur', true, false, true],
+    ['plus neuve que l’ancien, mais pas la dernière', false, false, true],
+    ['connue de l’ancien comme du neuf (seuls les sons changent)', true, true, true],
+    ['plus neuve que l’ancien, le neuf se tait', false, undefined, true],
+    ['l’ancien se tait (version d’avant)', undefined, true, true],
+  ] as const) {
+    it(`${quoi} : ${annoncee ? 'annonce' : 'silence'}`, { timeout: 10_000 }, async () => {
+      let prendre = () => undefined as void
+      const conteneur = {
+        controller: travailleur(ancien) as unknown,
+        addEventListener: (type: 'controllerchange' | 'message', f: (e: { data?: unknown }) => void) => void (type === 'controllerchange' && (prendre = () => f({}))),
+        register: async () => ({ update: async () => undefined }),
+      }
+      const veille = creerVeille(conteneur, undefined, undefined, () => ['https://famille.test/assets/a.js'])
+      conteneur.controller = travailleur(neuf)
+      prendre()
+      await new Promise((ok) => setTimeout(ok, connaitMuet(ancien, neuf) ? 3200 : 50))
+      expect(veille.lire()).toBe(annoncee)
+    })
+  }
+})

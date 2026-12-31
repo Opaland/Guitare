@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { courbeDuLimiteur, DOSSIERS, ENREGISTREMENTS, ENTREE_MAXIMALE, jouable, midiDeLEnregistrement, PLAFOND, SEUIL_DU_LIMITEUR } from '../../src/core/sons'
+import { courbeDuLimiteur, DOSSIERS, ENREGISTREMENTS, ENTREE_MAXIMALE, jouable, midiDeLEnregistrement, SEUIL_DU_LIMITEUR } from '../../src/core/sons'
 
 const TIMBRES = ['corde', 'clavier'] as const
 
@@ -59,7 +59,7 @@ describe('ce qui protège l’enceinte (#176)', () => {
 
   it('ne dépasse jamais le plafond, et ne redescend jamais quand le son monte', () => {
     courbe.forEach((y, i) => {
-      expect(Math.abs(y)).toBeLessThanOrEqual(PLAFOND + 1e-6)
+      expect(Math.abs(y)).toBeLessThanOrEqual(0.95 + 1e-6)
       if (i) expect(y).toBeGreaterThanOrEqual(courbe[i - 1]!)
     })
   })

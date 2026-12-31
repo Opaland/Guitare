@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.45.1] — 2026-12-31 — Des finitions
+
+- Sans réseau, les grosses cordes s’entendent mieux quand le vrai son manque.
+- Jeux d’oreille : passé cent étoiles, une étoile cerclée compte pour cent.
+- Morceaux, petit écran couché : les signes des plus petits ronds se voient mieux.
+
 ## [0.45.0] — 2026-12-30 — Une carte par instrument
 
 - Instruments : une carte pour la guitare, une pour le piano, et ce qu’on peut en faire.

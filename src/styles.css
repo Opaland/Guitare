@@ -307,7 +307,7 @@ button.touche:active { filter: brightness(0.9); }
 
 .partition { gap: 14px; padding: 16px 12px; }
 .ligne { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 12px; min-height: 66px; }
-.ronde { position: relative; display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
+.ronde { min-width: 21px; min-height: 21px; position: relative; display: inline-grid; place-content: center; justify-items: center; gap: 1px; flex: none; border-radius: 999px; font-weight: 800; line-height: 1; box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.14); transition: transform 0.15s, opacity 0.2s; }
 .ronde-faite { opacity: 0.3; }
 .ronde-active { transform: scale(1.12); box-shadow: 0 0 0 4px var(--carte), 0 0 0 8px var(--encre), inset 0 -4px 0 rgb(0 0 0 / 0.14); animation: appel 1s ease-in-out infinite; }
 @keyframes appel { 50% { transform: scale(1.22); } }
@@ -676,6 +676,8 @@ body { overflow-wrap: anywhere; }
 .rang-etoiles > span > span { flex: 0 1 auto; min-width: 0; --taille: 24px; width: calc(var(--taille) + 2px); height: var(--taille); }
 /* Deux fois plus grosse que les petites : dix deviennent une seule, et le trésor ne doit pas paraître fondre. */
 .rang-etoiles > .grandes > span { --taille: 48px; }
+/* Cent : la même étoile sur un disque sombre, qui se voit aussi sans les couleurs (#187). Le disque est sur le dessin : serré, il se chevauche sans s'écraser. */
+.rang-etoiles > .grandes > .cerclee svg { box-sizing: border-box; padding: 4px; border-radius: 50%; background: var(--encre); }
 .rang-etoiles .nait svg { animation: saut 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
 .rang-etoiles > span > span:last-child { flex-shrink: 0; }
 .rang-etoiles svg { display: block; width: var(--taille); height: var(--taille); }
