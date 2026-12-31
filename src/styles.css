@@ -541,6 +541,11 @@ button.lien { min-height: 48px; padding: 0 4px; border: 0; background: none; col
   .page:has(> .partition) > .manche:not(:has(button)) .fil:not(.muet) { height: 38px; }
   .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: 56px; padding-block: 6px; }
 }
+@media (max-height: 720px) and (orientation: portrait) {
+  /* Au micro, texte agrandi : le clavier et « Écouter » cèdent la place que prend l'aide (lot 64). */
+  .page:has(> .partition):has(> .oreille) > .clavier:not(:has(button)) { height: clamp(72px, 84px - (1rem - 16px) * 1.5, 84px); }
+  .page:has(> .partition) > .oreille ~ .boutons.centre .bouton.grand { min-height: clamp(49px, 56px - (1rem - 16px), 56px); padding-block: 2px; }
+}
 @media (max-height: 600px) and (orientation: portrait) {
   .page:has(> .partition):has(> .oreille) { gap: 6px; }
   /* La place de l'aide, même quand la phrase est courte : « Écouter » reste entier dessous (#137). */
