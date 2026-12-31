@@ -917,7 +917,8 @@ html:has(.nouveaute) {
 /* Ce qu'on amène à l'écran (clavier, version ouverte) s'arrête au-dessus d'elle, même sur deux lignes. */
 html:has(.barre) { scroll-padding-bottom: calc(66px + (1rem - 16px) * 3.5 + env(safe-area-inset-bottom, 0px)); }
 /* L'annonce d'une nouvelle version passe devant : la barre attend au bout de la page. */
-body:has(.nouveaute) .barre { --marge: 0px; position: static; }
+/* Son z-index compte encore, même posée (enfant d'une page en flex) : sans l'annuler, elle couvrait « Recharger » à l'accueil (lot 65). */
+body:has(.nouveaute) .barre { --marge: 0px; position: static; z-index: auto; }
 body:has(.nouveaute) .page:has(> .barre) { min-height: 0; }
 html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 /* Sur un petit téléphone, l'accueil se serre : les quatre jeux restent au-dessus de la barre. */
