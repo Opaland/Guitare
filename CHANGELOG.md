@@ -8,7 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ## [0.44.0] — 2026-12-30 — « Il vous faut », en dessins
 
 - « Il vous faut » se voit : guitare, clavier, téléphone, et les vraies gommettes à coller.
-- Les mêmes dessins sont sur l’accueil : on sait quoi aller chercher avant de l’appeler.
+- Les mêmes dessins sont sur l’accueil : on sait quoi préparer avant d’appeler l’enfant.
 - Guitare-jouet ou vraie guitare, piano ou gommettes : les dessins suivent votre réglage.
 
 ## [0.43.0] — 2026-12-30 — « Rien n’avance ? » : deux boutons
