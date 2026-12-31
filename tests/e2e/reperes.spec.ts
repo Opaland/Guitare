@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { vraieGuitare } from './banc'
 import { fauxMicro } from './faux-micro'
-import { MORCEAUX, notesDe } from '../../src/core/morceaux'
+import { apercuDe, MORCEAUX } from '../../src/core/morceaux'
 import { PALETTE, PIANO_DE_LA_FAMILLE } from '../../src/core/notes'
 import { estOurs } from '../../src/core/partition'
 
@@ -210,8 +210,8 @@ for (const largeur of [320, 360, 412]) {
       }
     }))
     for (const { titre, cadre, ronds } of vues) {
-      const notes = notesDe(MORCEAUX.find((m) => m.titre === titre)!).slice(0, 5)
-      expect(ronds, titre).toHaveLength(5)
+      const notes = apercuDe(MORCEAUX.find((m) => m.titre === titre)!)
+      expect(ronds, titre).toHaveLength(notes.length)
       ronds.forEach((r, i) => {
         expect(r.large - r.haut, titre).toBeCloseTo(0, 0)
         expect(r.signe, titre).toBeGreaterThan(9)

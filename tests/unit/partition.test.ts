@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MORCEAUX, rangBlanche, type Morceau } from '../../src/core/morceaux'
+import { MORCEAUX, type Morceau } from '../../src/core/morceaux'
 import { estCouche, grossissement, HAUTEUR_COUCHE, lignesVisibles, placePourUneLigne, tailleDesMots, centresDesNotes, ECART, echelleDeLigne, estOurs, hauteurRonde, largeurRonde, monteesDe, PAS_DE_MONTEE, PAS_SAUTE, PAS_SERRE, placePourUneRangee, placerLeMorceau, SAUT_MAXIMAL } from '../../src/core/partition'
 
 describe('la partition s’adapte à l’écran', () => {
@@ -171,18 +171,15 @@ describe('en gris, la hauteur du rond dit la note (#147, #179)', () => {
     })
   }
 
-  // Les airs de huit touches et plus de haut en bas (lot 69) changent de taille d'un cran à une hauteur d'écran précise,
+  // Ces airs du lot 69, de huit touches et plus de haut en bas, changent de taille d'un cran à une hauteur d'écran précise,
   // surtout sur tablette. Cela ne se voit pas en jouant : un écran ne change pas de hauteur d'un pixel.
-  const saut = (m: Morceau) => {
-    const rangs = m.lignes.flat().map((x) => rangBlanche(x.midi))
-    return m.instrument === 'clavier' && Math.max(...rangs) - Math.min(...rangs) >= 7 ? 13 : 3
-  }
+  const D_UN_CRAN = ['mon-beau-sapin', 'savez-vous-planter-les-choux', 'douce-nuit', 'une-souris-verte', 'il-etait-un-petit-navire', 'sur-le-pont-davignon']
   it('un écran plus haut d’un pixel ne change pas la taille des ronds d’un coup', () => {
     for (const largeur of [320, 360, 393, 412, 768, 1024, 1280]) for (const m of MORCEAUX) {
       const taille = (h: number) => 56 * Math.max(...placer(m, largeur, h).echelles)
       // À partir du plus petit téléphone. De 899 à 900 px, une tablette passe exprès aux gros ronds ; à 1100, à quatre lignes.
       for (let h = 568; h < 1099; h++) if (estCouche(largeur, h) === estCouche(largeur, h + 1) && grossissement(largeur, h) === grossissement(largeur, h + 1)) {
-        expect(Math.abs(taille(h + 1) - taille(h)), `${m.id}, ${largeur} px de large, de ${h} à ${h + 1} px de haut`).toBeLessThanOrEqual(saut(m))
+        expect(Math.abs(taille(h + 1) - taille(h)), `${m.id}, ${largeur} px de large, de ${h} à ${h + 1} px de haut`).toBeLessThanOrEqual(D_UN_CRAN.includes(m.id) ? 13 : 3)
       }
     }
   })

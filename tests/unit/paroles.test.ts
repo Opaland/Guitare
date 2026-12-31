@@ -56,8 +56,7 @@ describe('les paroles à chanter (lot 22)', () => {
       'Une souris verte Qui courait dans l’herbe, Je l’attrape par la queue, Je la montre à ces messieurs Ces messieurs me disent : Trempez-la dans l’huile, Trempez-la dans l’eau, Ça fera un escargot Tout chaud. Je la mets dans un tiroir, Elle me dit qu’il fait trop noir, Je la mets dans mon chapeau, Elle me dit qu’il fait trop chaud.')
     const pont = 'Sur le pont d’Avignon, on y danse, on y danse, Sur le pont d’Avignon, on y danse tous en rond.'
     expect(texte('sur-le-pont-davignon')).toBe(`${pont} Les belles dames font comm’ ça, et puis encor’ comm’ ça. ${pont}`)
-    const sapin = 'Mon beau sapin, roi des forêts, Que j’aime ta verdure.'
-    expect(texte('mon-beau-sapin')).toBe(`${sapin} Quand par l’hiver, bois et guérets Sont dépouillés de leurs attraits. ${sapin}`)
+    expect(texte('mon-beau-sapin')).toBe('Mon beau sapin, roi des forêts, Que j’aime ta verdure. Quand par l’hiver, bois et guérets Sont dépouillés de leurs attraits. Mon beau sapin, roi des forêts, Tu gardes ta parure.')
   })
 
   it('« Douce nuit » n’a pas de paroles, et le parent lit pourquoi', () => {

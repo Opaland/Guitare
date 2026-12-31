@@ -171,6 +171,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 69, airs : « Écouter » sous l'écran au micro avec deux rangées sur petit téléphone, airs de Noël non signalés, Si et Sol graves annoncés comme les aigus, jamais joués sur le vrai piano.
 - Lot 68, portée : une seule à la fois sur téléphone, durées sans hampes ni mesures, noms absents sous 21 px, jamais essayée avec un enfant.
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
 - Hors ligne (lot 56) : #180.

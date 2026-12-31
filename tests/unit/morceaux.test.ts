@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORDES } from '../../src/core/guitare'
-import { effort, MORCEAUX, morceau, notesDe, phrase, ranger, suivant } from '../../src/core/morceaux'
+import { apercuDe, effort, MORCEAUX, morceau, notesDe, phrase, ranger, suivant } from '../../src/core/morceaux'
 import { estTouchNoire, nom, PIANO_DE_LA_FAMILLE } from '../../src/core/notes'
 import { ajouterEtoile, ajouterEtoileDuJeu, effacerEtoiles, lireEtoiles, lireEtoilesDuJeu } from '../../src/core/progres'
 
@@ -58,6 +58,8 @@ describe('adaptés à 4 ans', () => {
       // La dernière blanche du piano de la famille est le Fa aigu.
       expect(midis.at(-1), m.id).toBeLessThanOrEqual(PIANO_DE_LA_FAMILLE.at(-1)!.midi)
       // Une note sous le Do n'est pas sur tous les petits claviers : le parent lit quoi faire.
+      // Une note au-dessus du Do aigu non plus : la même, une octave plus bas, marche aussi.
+      if (midis.at(-1)! > 72) expect(m.pourLeParent, m.id).toMatch(/la même note plus à gauche marche aussi/)
       if (midis[0]! < 60) expect(m.pourLeParent, m.id).toMatch(/si le clavier ne (l’a|les a) pas/)
     }
   })
@@ -152,6 +154,14 @@ describe('adaptés à 4 ans', () => {
     }
     expect(suivant(morceau('il-etait-un-petit-navire')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')
+  })
+})
+
+describe('l’aperçu de la liste', () => {
+  it('cinq notes, six pour « Le furet » et « Il était une bergère » : jamais deux débuts pareils', () => {
+    const debuts = MORCEAUX.map((m) => apercuDe(m))
+    expect(new Set(debuts.map((d) => d.map((n) => n.midi).join(' '))).size).toBe(MORCEAUX.length)
+    expect(MORCEAUX.filter((_, i) => debuts[i]!.length !== 5).map((m) => [m.id, apercuDe(m).length])).toEqual([['il-court-le-furet', 6], ['il-etait-une-bergere', 6]])
   })
 })
 

@@ -347,7 +347,7 @@ button.touche:active { filter: brightness(0.9); }
 /* La suite se devine, mais ses mots se lisent : le parent les prépare. */
 .chantee .ligne.a-venir { opacity: 1; }
 .chantee .ligne.a-venir .ronde { opacity: 0.45; }
-.syllabe { width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: var(--mot, 14px); font-weight: 600; line-height: 17px; color: var(--encre-douce); }
+.syllabe { width: 0; min-height: 17px; display: flex; justify-content: center; white-space: nowrap; font-size: var(--mot, 14px); font-weight: 600; line-height: 17px; color: var(--encre-douce); }
 .syllabe.active { color: var(--encre); text-decoration: underline 3px var(--accent); text-underline-offset: 3px; }
 .lignes-faites { display: flex; justify-content: center; gap: 2px; }
 /* Dix-sept lignes : les étoiles rapetissent plutôt que de sortir. */
@@ -866,6 +866,8 @@ body { overflow-wrap: anywhere; }
 /* Un morceau qui monte au Do aigu : deux rangées basses, pour garder la partition et « Écouter » à l'écran (lot 31). */
 .page:has(> .partition) > .rangees { gap: 8px; }
 .page:has(> .partition) > .rangees > .clavier { height: clamp(72px, 13vh, 110px); }
+/* Au micro, deux rangées ne se touchent pas : plus basses, elles laissent voir ce qu'on entend (revue du lot 69). */
+@media (max-height: 720px) and (orientation: portrait) { .page:has(> .partition) > .rangees > .clavier:not(:has(button)) { height: 56px; } }
 /* La seconde rangée continue vers l'aigu : à droite, comme sur le vrai piano. */
 .page:has(> .partition) > .rangees > .clavier:last-child:not(:first-child) { justify-self: end; }
 /* Noires courtes et repères en bas : sur une rangée basse, une noire ordinaire couvrait le rond. */

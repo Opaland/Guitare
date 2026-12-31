@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Pour les fêtes : « Douce nuit » et « Mon beau sapin ».
 - Une souris verte, Sur le pont d’Avignon, Le petit navire, Le furet, La poule, Les choux…
-- Certains montent au Fa aigu : l’écran ajoute les touches, comme sur votre piano.
+- Certains montent plus haut que le La : l’écran ajoute les touches de votre piano.
 
 ## [0.46.0] — 2026-12-31 — La vraie portée, si vous voulez
 

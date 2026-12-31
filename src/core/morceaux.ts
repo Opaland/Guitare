@@ -286,7 +286,7 @@ const RECUEIL: readonly SansNiveau[] = [
       '«_C’est vrai, lui dit le roi,', 'Je vais la re- met- tre_à l’en- droit._»',
     ],
     pourLeParent:
-      'Le plus long à chanter. La première ligne n’a que trois touches, {Mi}, {Ré}, {Do}, et elle revient trois fois : une ligne par jour suffit.',
+      'La première ligne n’a que trois touches, {Mi}, {Ré}, {Do}, et elle revient trois fois : une ligne par jour suffit.',
   },
   {
     id: 'a-paris-petit-cheval-gris',
@@ -314,7 +314,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'Sa- vez-- vous plan-', 'ter les choux,', 'À la mo- de', 'de chez nous_?',
     ],
     pourLeParent:
-      'Une chanson à gestes : on plante les choux avec la main, le pied, le coude, le nez. Elle monte au Do aigu, sur la seconde rangée à l’écran. Le Si de « à la mode » est à gauche du Do ; si le clavier ne l’a pas, l’autre {Si} marche aussi.',
+      'Une chanson à gestes : on plante les choux avec la main, le pied, le coude, le nez. Elle monte au Do aigu, sur la seconde rangée à l’écran. Le Si de « à la mode » s’écrit sous le Do ; si le clavier ne l’a pas, jouez vous-même l’autre {Si}, à droite.',
   },
   {
     id: 'une-poule-sur-un-mur',
@@ -331,7 +331,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'Pi- co- ti,', 'pi- co- ta,', 'Lèv’ la ~ queue et', 'puis s’en va.',
     ],
     pourLeParent:
-      'Tout se joue à droite du clavier, du {Sol} au Mi aigu. Les lignes 1 et 3 sont les mêmes, les lignes 2 et 4 aussi : quatre lignes, et il en connaît déjà la moitié. L’avant-dernière va vite, jouez-la vous-même au début.',
+      'Tout se joue à droite du clavier, du {Sol} au Mi aigu. Les lignes 1 et 3 sont les mêmes, les lignes 2 et 4 aussi. L’avant-dernière va vite, jouez-la vous-même au début. Sur un petit clavier, la même note plus à gauche marche aussi.',
   },
   {
     id: 'il-court-le-furet',
@@ -363,7 +363,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'la- la do2+ si. la', 'sol+ la. sol mi:3', 're2- re2 fa2+ re2. si', 'do2:3 mi2-', 'do2+ sol. mi', 'sol+ fa. re do:5',
     ),
     pourLeParent:
-      'De Franz Xaver Gruber. Toutes les touches blanches du piano servent, du premier {Do} au Fa aigu : jouez avec lui, une ligne chacun. La première ligne, {Sol}, {La}, {Sol}, {Mi}, revient quatre fois : c’est la sienne. L’application n’écrit pas les paroles françaises : leur auteur n’est pas vérifié.',
+      'De Franz Xaver Gruber. Toutes les touches blanches du piano servent, du premier {Do} au Fa aigu : jouez avec lui. La première ligne, {Sol}, {La}, {Sol}, {Mi}, revient quatre fois : c’est la sienne, les autres sont pour vous. Sur un petit clavier, la même note plus à gauche marche aussi. L’application n’écrit pas les paroles françaises : leur auteur n’est pas vérifié.',
   },
   {
     id: 'il-etait-un-petit-navire',
@@ -384,7 +384,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'O- hé, o- hé,', 'ma- te- lot,', 'ma- te- lot na- vi- gue', 'sur les flots.',
     ],
     pourLeParent:
-      'Le plus long du recueil. Commencez par « Ohé, ohé, matelot » : deux touches, le {Si} et le Ré aigu, l’une après l’autre. Le reste se chante, et une ligne par jour suffit.',
+      'Une longue chanson : jouez le couplet vous-même, il attend le refrain. « Ohé, ohé, » n’a que deux touches, le {Si} et le Ré aigu, l’une après l’autre. Sur un petit clavier, la même note plus à gauche marche aussi.',
   },
   {
     id: 'une-souris-verte',
@@ -403,7 +403,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'Je la mets dans un ti- roir,', 'Elle me dit qu’il fait trop noir,', 'Je la mets dans mon cha- peau,', 'Elle me dit qu’il fait trop chaud.',
     ],
     pourLeParent:
-      'Presque toujours la même touche, le {Sol}, et ses voisines. La première ligne revient quatre fois : c’est par elle qu’on commence. Pour la fin, le {Sol} se répète six fois : comptez avec lui.',
+      'La touche qui revient le plus est le {Sol}. La première ligne revient quatre fois : c’est par elle qu’on commence. Pour la fin, le {Sol} se répète six fois : comptez avec lui. Sur un petit clavier, la même note plus à gauche marche aussi.',
   },
   {
     id: 'sur-le-pont-davignon',
@@ -422,7 +422,7 @@ const RECUEIL: readonly SansNiveau[] = [
       'Sur le pont d’A- vi- gnon,', 'on y dan- se,', 'on y dan- se,', 'Sur le pont d’A- vi- gnon,', 'on y dan- se tous en rond.',
     ],
     pourLeParent:
-      'La première ligne n’a que deux touches, {Do} et {Ré}, et revient quatre fois. Deux notes, Si et Sol, descendent à gauche du premier Do ; si le clavier ne les a pas, les {Si} et {Sol} habituels marchent aussi. Au milieu, faites les belles dames.',
+      'La première ligne n’a que deux touches, {Do} et {Ré}, et revient quatre fois. Deux notes de « on y danse », Si et Sol, s’écrivent sous le Do ; si le clavier ne les a pas, jouez vous-même l’autre Si ({Si}) et l’autre Sol ({Sol}), à droite. Au milieu, faites les belles dames.',
   },
   {
     id: 'mon-beau-sapin',
@@ -438,10 +438,10 @@ const RECUEIL: readonly SansNiveau[] = [
     paroles: [
       'Mon beau sa- pin,', 'roi des fo- rêts,', 'Que j’ai- me ta', 'ver- du- re.',
       'Quand par l’hi- ver,', 'bois et gué- rets', 'Sont dé- pouil- lés', 'de leurs at- traits.',
-      'Mon beau sa- pin,', 'roi des fo- rêts,', 'Que j’ai- me ta', 'ver- du- re.',
+      'Mon beau sa- pin,', 'roi des fo- rêts,', 'Tu gar- des ta', 'pa- ru- re.',
     ],
     pourLeParent:
-      'Trois ou quatre notes par ligne, et la fin est la même que le début. Le tout premier Sol et le Si de « verdure » sont à gauche du Do ; si le clavier ne les a pas, les {Sol} et {Si} habituels marchent aussi.',
+      'Trois ou quatre notes par ligne, et la fin est la même que le début. Le tout premier Sol et le Si de « verdure » s’écrivent sous le Do ; si le clavier ne les a pas, jouez vous-même l’autre Sol ({Sol}) et l’autre Si ({Si}), à droite.',
   },
   {
     id: 'grosse-voix-petite-voix',
@@ -538,4 +538,15 @@ export function lignesDifferentes(m: Morceau): number[] {
 /** Le morceau suivant du même instrument, s'il y en a un. */
 export function suivant(m: Morceau): Morceau | undefined {
   return MORCEAUX.filter((x) => x.instrument === m.instrument && x.niveau > m.niveau).sort((a, b) => a.niveau - b.niveau)[0]
+}
+
+/**
+ * Les premières notes, sur la carte de la liste : cinq (à quatre, trop de chansons ont le même début), et une de plus
+ * tant qu'un autre morceau commence pareil, comme « Le furet » et « Il était une bergère » (lot 69).
+ */
+export function apercuDe(m: Morceau): Note[] {
+  const debut = (x: Morceau, n: number) => notesDe(x).slice(0, n).map((y) => y.midi).join(' ')
+  let n = 5
+  while (n < notesDe(m).length && MORCEAUX.some((x) => x.id !== m.id && x.instrument === m.instrument && debut(x, n) === debut(m, n))) n++
+  return notesDe(m).slice(0, n)
 }
