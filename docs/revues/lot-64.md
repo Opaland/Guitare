@@ -31,3 +31,5 @@ la relecture adverse et la vérification des tests, sous Chromium.
   téléphone au micro, comme avant ce lot ; en 640 × 360 il dépasse de 17 à
   52 px, au même endroit qu'au lot 63.
 - WebKit : joué en CI seulement.
+
+- CI de la PR 196 : avec la police large, texte à 150 %, « Écouter » sortait de 11 px à 360 × 640. Corrigé : clavier et bouton cèdent un peu de hauteur ; le parcours joue désormais avec cette police.
