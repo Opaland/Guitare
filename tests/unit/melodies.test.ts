@@ -190,3 +190,13 @@ describe('les mélodies sont celles d’une partition', () => {
     expect(lilypond("g'8 a4. d g,,2").map((n) => [n.midi, n.temps])).toEqual([[67, 0.5], [69, 1.5], [74, 1.5], [55, 2]])
   })
 })
+
+/** La vitesse d'« Écouter », en noires par minute : « partition » quand elle y est écrite, « ralentie » ou « choisie » comme le dit `docs/MELODIES.md`. */
+it('les neuf airs du lot 69 : la vitesse est celle notée', () => {
+  const VITESSES: Record<string, [number, 'partition' | 'ralentie' | 'choisie']> = {
+    'douce-nuit': [120, 'partition'], 'il-etait-un-petit-navire': [192, 'partition'], 'une-souris-verte': [78, 'partition'],
+    'savez-vous-planter-les-choux': [210, 'ralentie'], 'il-court-le-furet': [100, 'ralentie'], 'sur-le-pont-davignon': [100, 'ralentie'],
+    'a-paris-petit-cheval-gris': [160, 'choisie'], 'une-poule-sur-un-mur': [170, 'choisie'], 'mon-beau-sapin': [160, 'choisie'],
+  }
+  for (const [id, [vitesse]] of Object.entries(VITESSES)) expect(morceau(id)!.tempo, id).toBe(vitesse)
+})

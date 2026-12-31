@@ -21,6 +21,19 @@ test('« Sur le pont d’Avignon » : son Si est sous le Do, la touche d’à c�
   await expect(page.locator('.ronde-faite')).toHaveCount(1)
 })
 
+test('le clavier ne change pas d’une ligne à l’autre : la première ligne du pont, sans Si, a déjà ses deux rangées', async ({ page }) => {
+  await page.goto('./#/morceaux/sur-le-pont-davignon/ligne/1')
+  await expect(page.locator('.rangees > .clavier')).toHaveCount(2)
+})
+
+test('dix-sept lignes : les dix-sept étoiles tiennent dans l’écran du plus petit téléphone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('./#/morceaux/il-etait-un-petit-navire')
+  const etoiles = page.locator('.lignes-faites svg')
+  await expect(etoiles).toHaveCount(17)
+  for (const e of [etoiles.first(), etoiles.last()]) await expect(e).toBeInViewport({ ratio: 1 })
+})
+
 for (const portee of [false, true]) for (const [largeur, hauteur] of [[360, 640], [320, 568]] as const) {
   test(`deux rangées au micro, ${largeur} × ${hauteur}${portee ? ', sur la portée' : ''} : la note, sa touche et ce qu’on entend restent à l’écran`, async ({ page }) => {
     test.slow()

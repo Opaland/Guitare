@@ -210,3 +210,80 @@ describe('étoiles', () => {
     }
   })
 })
+
+describe('les conseils au parent disent vrai (lot 69)', () => {
+  const conseil = (id: string) => morceau(id)!.pourLeParent
+  const lignesEnNotes = (id: string) => morceau(id)!.lignes.map((l) => l.map((n) => `${nom(n.midi)}${n.midi} ${n.temps}`).join(' '))
+  /** Les noms des touches d'une ligne, sans redite de suite. */
+  const touches = (id: string, ligne: number) => morceau(id)!.lignes[ligne - 1]!.map((n) => nom(n.midi)).filter((x, i, l) => x !== l[i - 1])
+  const foisLaPremiere = (id: string) => lignesEnNotes(id).filter((l, _, toutes) => l === toutes[0]).length
+
+  it('« l’autre Si » montre bien un Si, et l’air a cette note sous le Do', () => {
+    let vus = 0
+    for (const m of MORCEAUX) {
+      const sousLeDo = new Set(notesDe(m).filter((n) => n.midi < 60).map((n) => nom(n.midi)))
+      for (const [, dit, montre] of m.instrument === 'clavier' ? m.pourLeParent.matchAll(/l’autre (?:(\S+) \()?\{([^}]+)\}/g) : []) {
+        vus++
+        if (dit) expect(montre, m.id).toBe(dit)
+        expect([...sousLeDo], m.id).toContain(montre)
+      }
+    }
+    expect(vus).toBeGreaterThanOrEqual(5)
+  })
+
+  it('le cheval gris : quatre touches, et deux premières lignes pareilles', () => {
+    const id = 'a-paris-petit-cheval-gris'
+    const midis = [...new Set(notesDe(morceau(id)!).map((n) => n.midi))].sort((a, b) => a - b)
+    expect(conseil(id)).toContain(`Quatre touches voisines : ${midis.map((m) => `{${nom(m)}}`).join(', ')}.`)
+    expect(foisLaPremiere(id)).toBe(2)
+  })
+
+  it('la poule : du Sol au Mi aigu, lignes 1 et 3, 2 et 4 pareilles', () => {
+    const id = 'une-poule-sur-un-mur'
+    const midis = notesDe(morceau(id)!).map((n) => n.midi)
+    expect([Math.min(...midis), Math.max(...midis)]).toEqual([67, 76])
+    expect(conseil(id)).toContain('du {Sol} au Mi aigu')
+    const l = lignesEnNotes(id)
+    expect([l[0], l[1]]).toEqual([l[2], l[3]])
+  })
+
+  it('le furet : « le furet du bois » descend et remonte, une touche après l’autre', () => {
+    const l = touches('il-court-le-furet', 2)
+    expect(l).toEqual(['Fa', 'Mi', 'Ré', 'Do', 'Ré', 'Mi', 'Fa'])
+    expect(conseil('il-court-le-furet')).toContain(`descend de {${l[0]}} à {${l[3]}} et remonte`)
+  })
+
+  it('douce nuit : la première ligne et le nombre de ses retours', () => {
+    expect(foisLaPremiere('douce-nuit')).toBe(4)
+    expect(conseil('douce-nuit')).toContain(`La première ligne, ${touches('douce-nuit', 1).map((x) => `{${x}}`).join(', ')}, revient quatre fois`)
+  })
+
+  it('le petit navire : « ohé, ohé » n’a que le Si et le Ré aigu', () => {
+    for (const ligne of [10, 14]) {
+      expect(morceau('il-etait-un-petit-navire')!.paroles![ligne - 1]).toBe('O- hé, o- hé,')
+      expect(morceau('il-etait-un-petit-navire')!.lignes[ligne - 1]!.map((n) => n.midi)).toEqual([71, 74, 71, 74])
+    }
+    expect(conseil('il-etait-un-petit-navire')).toContain('le {Si} et le Ré aigu, l’une après l’autre')
+  })
+
+  it('la souris verte : le Sol revient le plus, la première ligne quatre fois, et six Sol à la fin', () => {
+    const id = 'une-souris-verte'
+    const midis = notesDe(morceau(id)!).map((n) => n.midi)
+    const fois = (m: number) => midis.filter((x) => x === m).length
+    for (const m of new Set(midis)) if (m !== 67) expect(fois(67)).toBeGreaterThan(fois(m))
+    expect(foisLaPremiere(id)).toBe(4)
+    expect(morceau(id)!.lignes[9]!.map((n) => n.midi)).toEqual([67, 67, 67, 67, 67, 67, 69])
+    expect(conseil(id)).toContain('le plus est le {Sol}. La première ligne revient quatre fois')
+  })
+
+  it('le pont d’Avignon : deux touches à la première ligne, quatre fois', () => {
+    expect(conseil('sur-le-pont-davignon')).toContain(`deux touches, ${touches('sur-le-pont-davignon', 1).map((x) => `{${x}}`).join(' et ')}, et revient quatre fois`)
+    expect(foisLaPremiere('sur-le-pont-davignon')).toBe(4)
+  })
+
+  it('le sapin : trois ou quatre notes par ligne, la fin comme le début', () => {
+    const l = lignesEnNotes('mon-beau-sapin')
+    expect(l.slice(8)).toEqual(l.slice(0, 4))
+    for (const ligne of morceau('mon-beau-sapin')!.lignes) expect([3, 4]).toContain(ligne.length)
+  })
+})

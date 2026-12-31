@@ -26,6 +26,16 @@ La relecture adverse a comparé les neuf mélodies au texte brut des partitions 
 - Le parcours « du début à la fin » lit maintenant la liste de l'application : les neuf airs y passent.
 - Dagobert n'est plus « le plus long à chanter », et le journal ne dit plus que plusieurs airs montent au Fa aigu.
 
+La vérification des tests (35 mutations) a ajouté :
+
+- Un test par conseil au parent : les touches, les lignes pareilles et les notes sous le Do qu'il cite sont recalculées sur la mélodie.
+- La vitesse des neuf airs est tenue par un test.
+- Tolérance de taille écrite air par air, au lieu de 13 px pour six airs.
+- Tests à l'écran : les dix-sept étoiles du petit navire à 320 px, et les deux rangées dès la première ligne du pont.
+- Le test du rond joué sur la portée (lot 68) lisait son opacité au milieu du fondu : il attend la fin.
+
+La suite complète a trouvé un défaut que la revue n'avait pas vu : sur un téléphone droit, avec deux rangées de touches, « Écouter » passait jusqu'à 18 px sous l'écran. Les deux rangées tiennent maintenant dans la place d'un seul clavier.
+
 ## Reporté
 
 - Au micro, sur un petit téléphone tenu droit, « Écouter » peut passer sous l'écran quand il y a deux rangées de touches (déjà vrai pour « Il était une bergère »).

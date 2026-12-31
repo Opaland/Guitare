@@ -866,6 +866,9 @@ body { overflow-wrap: anywhere; }
 /* Un morceau qui monte au Do aigu : deux rangées basses, pour garder la partition et « Écouter » à l'écran (lot 31). */
 .page:has(> .partition) > .rangees { gap: 8px; }
 .page:has(> .partition) > .rangees > .clavier { height: clamp(72px, 13vh, 110px); }
+/* Téléphone droit : les deux rangées et leur intervalle prennent la place d'un seul clavier, sinon « Écouter » sort de l'écran (lot 69). */
+@media (max-height: 1000px) and (orientation: portrait) { .page:has(> .partition) > .rangees > .clavier { height: 91px; } }
+@media (max-height: 720px) and (orientation: portrait) { .page:has(> .partition) > .rangees > .clavier { height: calc((clamp(144px, 28vh - 15px, 164px) - 8px) / 2); } }
 /* Au micro, deux rangées ne se touchent pas : plus basses, elles laissent voir ce qu'on entend (revue du lot 69). */
 @media (max-height: 720px) and (orientation: portrait) { .page:has(> .partition) > .rangees > .clavier:not(:has(button)) { height: 56px; } }
 /* La seconde rangée continue vers l'aigu : à droite, comme sur le vrai piano. */

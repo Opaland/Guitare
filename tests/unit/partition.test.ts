@@ -117,7 +117,7 @@ describe('en gris, la hauteur du rond dit la note (#147, #179)', () => {
       expect(Math.min(...bords.map((b) => b[0])), m.id).toBeCloseTo(-hauteur / 2)
       expect(Math.max(...bords.map((b) => b[1])), m.id).toBeCloseTo(hauteur / 2)
       // « Mon beau sapin », neuf touches : un dixième de pixel de trop à 320 × 568, au plancher des ronds.
-      expect(hauteur, m.id).toBeLessThanOrEqual(placePourUneRangee(largeur, hauteurEcran, !!m.paroles) + 0.2)
+      expect(hauteur, m.id).toBeLessThanOrEqual(placePourUneRangee(largeur, hauteurEcran, !!m.paroles) + (m.id === 'mon-beau-sapin' ? 0.2 : 0))
       m.lignes.forEach((l, i) => {
         // Chaque ligne tient dans sa largeur, et deux ronds ne se touchent pas : c'est là que l'anneau se dessine.
         const large = l.reduce((a, x) => a + largeurRonde(x.midi, x.temps) * echelles[i]!, 0) + (l.length - 1) * ecarts[i]!
@@ -171,15 +171,15 @@ describe('en gris, la hauteur du rond dit la note (#147, #179)', () => {
     })
   }
 
-  // Ces airs du lot 69, de huit touches et plus de haut en bas, changent de taille d'un cran à une hauteur d'écran précise,
+  // Ces quatre airs du lot 69, de huit touches et plus de haut en bas, changent de taille d'un cran à une hauteur d'écran précise,
   // surtout sur tablette. Cela ne se voit pas en jouant : un écran ne change pas de hauteur d'un pixel.
-  const D_UN_CRAN = ['mon-beau-sapin', 'savez-vous-planter-les-choux', 'douce-nuit', 'une-souris-verte', 'il-etait-un-petit-navire', 'sur-le-pont-davignon']
+  const D_UN_CRAN: Record<string, number> = { 'savez-vous-planter-les-choux': 13, 'il-etait-un-petit-navire': 13, 'douce-nuit': 10.5, 'mon-beau-sapin': 5.1 }
   it('un écran plus haut d’un pixel ne change pas la taille des ronds d’un coup', () => {
     for (const largeur of [320, 360, 393, 412, 768, 1024, 1280]) for (const m of MORCEAUX) {
       const taille = (h: number) => 56 * Math.max(...placer(m, largeur, h).echelles)
       // À partir du plus petit téléphone. De 899 à 900 px, une tablette passe exprès aux gros ronds ; à 1100, à quatre lignes.
       for (let h = 568; h < 1099; h++) if (estCouche(largeur, h) === estCouche(largeur, h + 1) && grossissement(largeur, h) === grossissement(largeur, h + 1)) {
-        expect(Math.abs(taille(h + 1) - taille(h)), `${m.id}, ${largeur} px de large, de ${h} à ${h + 1} px de haut`).toBeLessThanOrEqual(D_UN_CRAN.includes(m.id) ? 13 : 3)
+        expect(Math.abs(taille(h + 1) - taille(h)), `${m.id}, ${largeur} px de large, de ${h} à ${h + 1} px de haut`).toBeLessThanOrEqual(D_UN_CRAN[m.id] ?? 3)
       }
     }
   })
