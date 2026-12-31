@@ -20,7 +20,8 @@ s'installe sur le téléphone ou la tablette et marche sans réseau.
   chansons, les paroles sont écrites sous les notes. Dans un morceau,
   plus la note est aiguë, plus son rond est haut, et la même note est à la
   même hauteur sur toutes les lignes : sans les couleurs, deux notes voisines
-  se distinguent.
+  se distinguent. Au piano, le parent peut aussi poser les mêmes dessins sur
+  une vraie portée, en clé de sol, pour commencer à lire.
 - **Jouer librement** : l'écran est un piano, rien à réussir.
 - **Jeux d'oreille** : l'ours et l'oiseau (grave ou aigu ?), l'écho (rejouer
   ce que l'écran vient de jouer), le tambour (retaper un rythme) — sans
