@@ -78,6 +78,7 @@ suivant ; le reste est noté ici.
 | 65 | « Il vous faut » en dessins : ce qu’il faut aller chercher se voit dans la séance, et en petit sur la carte de l’accueil ; revue : `docs/revues/lot-65.md` | livré |
 | 66 | Une carte par instrument, qui dit quoi en faire ; la page de la guitare-jouet commence par le jeu avec l’enfant ; revue : `docs/revues/lot-66.md` | livré |
 | 67 | Restes des lots 56, 57, 60 et 61 : message hors ligne plus juste et pas de « Il y a du nouveau » à tort (#180), sons de secours (#182), étoile cerclée pour cent (#187), signes des petits ronds (#188) ; revue : `docs/revues/lot-67.md` | livré |
+| 68 | La vraie portée, en option dans les morceaux au piano : ronds et lapins sur les cinq lignes, en clé de sol (demande de Cédric du 31/12) ; revue : `docs/revues/lot-68.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -169,6 +170,7 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
+- Lot 68, portée : une seule à la fois sur téléphone, durées sans hampes ni mesures, noms absents sous 21 px, jamais essayée avec un enfant.
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
 - Hors ligne (lot 56) : #180.
 - Lots 49 et 50 : rien n'a été entendu avec VoiceOver ou TalkBack ; au micro, la voix du lecteur peut être prise pour une note, et une annonce peut recouvrir le début du son qui suit dans les jeux.

@@ -129,3 +129,25 @@ export function ecrireGuitareJouet(jouet: boolean, stockage: Pick<Storage, 'setI
     return false
   }
 }
+
+const CLE_PORTEE = 'doremi.portee'
+
+/** Vrai si le parent a choisi la vraie portée pour les morceaux au piano ; par défaut, les ronds seuls. */
+export function lirePortee(stockage: Pick<Storage, 'getItem'> | undefined = STOCKAGE): boolean {
+  try {
+    return stockage?.getItem(CLE_PORTEE) === 'oui'
+  } catch {
+    return false
+  }
+}
+
+/** Rend vrai si le choix a pu être gardé. */
+export function ecrirePortee(portee: boolean, stockage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = STOCKAGE): boolean {
+  try {
+    if (portee) stockage?.setItem(CLE_PORTEE, 'oui')
+    else stockage?.removeItem(CLE_PORTEE)
+    return stockage !== undefined
+  } catch {
+    return false
+  }
+}

@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.46.0] — 2026-12-31 — La vraie portée, si vous voulez
+
+- Au piano, « Sur une vraie portée » pose les ronds et les lapins sur les cinq lignes.
+- La même note est toujours à la même place : on commence ainsi à lire une partition.
+- Le bouton est sous le morceau, « Pour le parent ». Sans lui, rien ne change.
+
 ## [0.45.1] — 2026-12-31 — Des finitions
 
 - Sans réseau, les grosses cordes s’entendent mieux quand le vrai son manque.

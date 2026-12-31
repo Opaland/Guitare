@@ -940,3 +940,16 @@ html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 }
 /* Couché et bas, elle reste à sa place au bout de la page. */
 @media (max-height: 450px) { .barre { position: static; } }
+
+/* —— Lot 68 : la vraie portée —— */
+.sur-portee .ligne { position: relative; }
+.sur-portee .ligne.partie { position: absolute; }
+.portee { position: absolute; left: 0; top: 0; overflow: visible; color: var(--encre-douce); }
+.portee line { stroke: currentColor; stroke-width: 1.5; }
+.portee path { fill: var(--encre); }
+.sur-portee .ronde { min-width: 0; min-height: 0; box-shadow: none; }
+.sur-portee .ronde-active { box-shadow: 0 0 0 1.5px var(--carte), 0 0 0 4px var(--encre); }
+.sur-portee .ronde-faite { opacity: 0.45; }
+.ligne-ajoutee { position: absolute; left: calc(-1 * var(--debord)); right: calc(-1 * var(--debord)); height: 1.5px; margin-top: -0.75px; background: var(--encre-douce); }
+.ligne-ajoutee.coupee { background: linear-gradient(90deg, var(--encre-douce) var(--debord), transparent var(--debord) calc(100% - var(--debord)), var(--encre-douce) calc(100% - var(--debord))); }
+.choix-portee { display: grid; gap: 6px; justify-items: start; }

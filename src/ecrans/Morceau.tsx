@@ -6,6 +6,7 @@ import { Annonce, useAnnonce } from '../composants/Annonce'
 import { avalerLeClicDeCeToucher } from '../composants/avalerLeClic'
 import { Clavier } from '../composants/Clavier'
 import { Cordes } from '../composants/Cordes'
+import { LignesDePortee } from '../composants/Portee'
 import { Ronde } from '../composants/Ronde'
 import { DessinMicro, PanneDuMicro, surAppareilApple } from '../composants/Micro'
 import { RienGarde } from '../composants/RienGarde'
@@ -17,7 +18,8 @@ import { direParoles, motsDeLaLigne, notesDe, suivant, syllabes, type Morceau as
 import { couleur, direCouleur, direCouleurs, LA_REFERENCE, nom, noteLaPlusProche, rang, reperesCourants } from '../core/notes'
 import { ajouterEtoile, retenirLigne } from '../core/progres'
 import { PLAGE_CLAVIER, reconnaitreTouche } from '../core/instruments'
-import { lireClavier, lireLa, lireGuitareJouet } from '../core/reglages'
+import { CLE, debordDesPetitesLignes, PLACE_DES_MOTS, placePourLesPortees, placerSurPortee } from '../core/portee'
+import { ecrirePortee, lireClavier, lireLa, lireGuitareJouet, lirePortee } from '../core/reglages'
 import { Suivi } from '../core/suivi'
 import { useEcranAllume } from '../ecranAllume'
 import { useFenetre } from '../fenetre'
@@ -67,6 +69,9 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const [gestesOuverts, setGestesOuverts] = useState(false)
   const auMicro = ecoute.etat === 'ecoute'
   const { message, dire } = useAnnonce()
+  // La vraie portée est en clé de sol : au piano seulement.
+  const [porteeVoulue, setPorteeVoulue] = useState(lirePortee)
+  const [porteeNonGardee, setPorteeNonGardee] = useState(false)
   /** Les fausses notes à annoncer, comptées : une rafale n'en fait qu'une. */
   const [fautes, setFautes] = useState(0)
   const rafale = useRef(new Rafale())
@@ -235,25 +240,27 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const repere = Math.max(0, Math.min(courante, notes.length - 1))
   const ligneEnCours = Math.max(0, debuts.filter((d) => d <= repere).length - 1)
   const lignesFaites = debuts.filter((d, l) => position >= d + morceau.lignes[l]!.length).length
-  // La ligne en cours et la suivante sur un téléphone ; davantage sur un écran haut (tablette).
   const fenetre = useFenetre()
-  const combien = lignesVisibles(fenetre.hauteur)
-  const longue = morceau.lignes.length > combien
-  // Toujours le même nombre de lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
-  const premiere = longue ? Math.min(ligneEnCours, morceau.lignes.length - combien) : 0
-  const visibles = morceau.lignes.map((_, l) => l).slice(premiere, premiere + combien)
   // Téléphone couché : la partition à gauche, l'instrument à droite (revue du lot 6).
   const grossi = grossissement(fenetre.largeur, fenetre.hauteur)
   const place = placePourUneLigne(estCouche(fenetre.largeur, fenetre.hauteur) ? fenetre.largeur / 2 : fenetre.largeur, grossi)
   // Placé d'après le morceau entier, même quand on n'en joue qu'une ligne : une note garde sa hauteur (#179).
-  const { echelles, hauteur, decalage, ecarts } = useMemo(
-    () => placerLeMorceau(entier.lignes, place, grossi, placePourUneRangee(fenetre.largeur, fenetre.hauteur, !!entier.paroles)),
-    [entier, place, grossi, fenetre.largeur, fenetre.hauteur],
-  )
+  const { echelles, hauteur, decalage, ecarts, combien, portee } = useMemo(() => {
+    const rangee = placePourUneRangee(fenetre.largeur, fenetre.hauteur, !!entier.paroles)
+    const auPlus = lignesVisibles(fenetre.hauteur)
+    if (!porteeVoulue || entier.instrument !== 'clavier') return { ...placerLeMorceau(entier.lignes, place, grossi, rangee), combien: auPlus, portee: undefined }
+    // Une portée est plus haute qu'une rangée de ronds : elle prend la place de toutes, et l'écran en montre moins.
+    const p = placerSurPortee(entier.lignes, place, placePourLesPortees(fenetre.largeur, fenetre.hauteur, !!entier.paroles), entier.paroles ? PLACE_DES_MOTS : 0, auPlus, grossi)
+    return { ...p, echelles: entier.lignes.map(() => p.echelle), portee: p }
+  }, [entier, place, grossi, fenetre.largeur, fenetre.hauteur, porteeVoulue])
+  const longue = morceau.lignes.length > combien
+  // Toujours le même nombre de lignes, même sur la dernière : l'instrument ne doit pas bouger sous le doigt.
+  const premiere = longue ? Math.min(ligneEnCours, morceau.lignes.length - combien) : 0
+  const visibles = morceau.lignes.map((_, l) => l).slice(premiere, premiere + combien)
   const mesures = useCallback((l: number) => ({ echelle: echelles[ligne ? ligne - 1 : l]!, ecart: ecarts[ligne ? ligne - 1 : l]! }), [echelles, ecarts, ligne])
   // Toutes les rangées ont la même hauteur ; une ligne chantée ajoute l'anneau et le mot : l'instrument ne bouge pas
   // sous le doigt (relecture du lot 22).
-  const hauteurDeLigne = hauteur + (morceau.paroles ? 32 : 0)
+  const hauteurDeLigne = hauteur + (morceau.paroles ? PLACE_DES_MOTS : 0)
   const taillesDesMots = useMemo(
     () =>
       morceau.lignes.map((notes, l) => {
@@ -263,14 +270,14 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       }),
     [morceau, mesures],
   )
-  const styleDeLigne = (l: number) => ({ gap: mesures(l).ecart, minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px` }) as CSSProperties
+  const styleDeLigne = (l: number) => ({ gap: mesures(l).ecart, minHeight: hauteurDeLigne, '--mot': `${taillesDesMots[l] ?? 14}px`, paddingLeft: portee && CLE.place * portee.interligne }) as CSSProperties
   const dessiner = (l: number) => {
     const ligne = morceau.lignes[l]!
-    const { echelle } = mesures(l)
+    const { echelle, ecart } = mesures(l)
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} portee={portee && { interligne: portee.interligne, debord: debordDesPetitesLignes(ecart) }} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
       if (!mots) return rond
       // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
       // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».
@@ -305,17 +312,19 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
 
   return (
     <Page titre={morceau.titre} precision={ligne ? `Ligne ${ligne}` : undefined} retour={ligne ? 'parents' : 'morceaux'} retourSeance={!(fini && (ligne || (venuDUneSeance() && !venuDuConcert())))}>
-      <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
+      <section ref={suite} className={`carte partition${morceau.paroles ? ' chantee' : ''}${portee ? ' sur-portee' : ''}${fini ? ' terminee' : ''}`} aria-label="La partition en couleurs" data-testid="partition">
         {/* Une ligne finie glisse vers le haut et s'efface : la partition avance sous ses yeux,
             même quand deux lignes se ressemblent (« Coucou ! », revue du lot 6). */}
         <div className="lignes" key={premiere} data-premiere={premiere} style={{ '--rangee': `${hauteurDeLigne}px` } as CSSProperties}>
           {premiere > 0 && (
             <div className="ligne partie" aria-hidden="true" style={styleDeLigne(premiere - 1)}>
+              {portee && <LignesDePortee portee={portee} />}
               {dessiner(premiere - 1)}
             </div>
           )}
           {visibles.map((l) => (
             <div className={`ligne${longue && l !== ligneEnCours ? ' a-venir' : ''}`} key={l} style={styleDeLigne(l)}>
+              {portee && <LignesDePortee portee={portee} />}
               {dessiner(l)}
             </div>
           ))}
@@ -487,6 +496,27 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
             {la === LA_REFERENCE && '« Écouter » joue les notes justes, qui ne sonnent pas tout à fait comme lui. '}
             <a href={lien('piano/controle', ici)}>Refaire le contrôle</a>
           </p>
+        )}
+        {morceau.instrument === 'clavier' && (
+          <div className="choix-portee">
+            <button
+              type="button"
+              className="bouton secondaire"
+              aria-pressed={porteeVoulue}
+              onClick={() => {
+                setPorteeNonGardee(!ecrirePortee(!porteeVoulue))
+                setPorteeVoulue(!porteeVoulue)
+              }}
+            >
+              {porteeVoulue && <span aria-hidden="true">✓</span>} Sur une vraie portée
+            </button>
+            <p className="discret">
+              {porteeVoulue
+                ? insecable(`Les mêmes dessins, à leur place sur les cinq lignes. Pour commencer, deux repères : le Mi (${direCouleur(64)}) est sur la ligne du bas, le Sol (${direCouleur(67)}) sur la deuxième, là où s’enroule la clé. Tous les morceaux au piano s’affichent ainsi.`)
+                : 'Pour apprendre à lire : les mêmes dessins, posés sur les cinq lignes d’une partition, dans tous les morceaux au piano.'}
+            </p>
+            {porteeNonGardee && <p className="discret" role="alert">Ce choix n’a pas pu être gardé : il vaut jusqu’à ce que vous quittiez ce morceau.</p>}
+          </div>
         )}
         <div className="boutons">
           {guitareJouet ? (
