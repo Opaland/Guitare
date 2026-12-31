@@ -145,6 +145,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .refus summary { list-style: none; width: fit-content; min-height: 52px; font-size: 1.05rem; cursor: pointer; }
 .refus summary::-webkit-details-marker { display: none; }
 .refus .dedans { display: grid; gap: 12px; margin-top: 16px; }
+/* Texte agrandi : le clavier cède un peu de hauteur, pour que la note et le titre du refus tiennent ensemble. */
+.page:has(> .refus) > .clavier { max-height: calc(190px - (1rem - 16px) * 1.6); }
+.page:has(> .refus) > .rangees > .clavier { max-height: calc(110px - (1rem - 16px) * 0.8); }
 
 /* —— Accordeur —— */
 .carte-cordes { padding: 12px 8px; }
