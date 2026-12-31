@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { estPanne, MESSAGES_MICRO, type Ecoute, type Panne } from '../audio/micro'
 import { useSuite } from '../focus'
 import { estInstallee } from '../installee'
+import { montrerLeResultat } from './montrerLeResultat'
 import { insecable } from '../core/typographie'
 import { AIDE_ECOUTE, estAppareilApple, navigateurPourLeMicro } from '../core/aide'
 
@@ -27,22 +28,32 @@ export function DessinMicro({ taille }: { taille: number }) {
   )
 }
 
+/** Sur un morceau, on joue très bien sans micro : une phrase le dit, et les gestes se déplient au besoin (lot 63). */
+interface Repli {
+  phrase: string
+  /** Gardé par le morceau : après un nouvel essai refusé, les gestes que le parent suivait restent sous ses yeux. */
+  ouvert: boolean
+  surOuvrir: (ouvert: boolean) => void
+}
+
 /** Le micro n'arrive pas : ce qui se passe, et les gestes un par un. Un refus se lève ailleurs selon que l'application est installée ou non. */
-export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }) {
+export function PanneDuMicro({ ecoute, panne, repli }: { ecoute: Ecoute; panne: Panne; repli?: Repli }) {
   const { titre, aide, gestes } = MESSAGES_MICRO[panne]
   // On montre l'alerte une fois, quand elle arrive ; ensuite la page ne bouge plus toute seule :
   // l'enfant continue à l'écran, la note sous les yeux. Plus haute que l'écran, elle se lit par son début.
   const alerte = useRef<HTMLElement>(null)
   const suite = useSuite()
+  // Celle de l'arrivée : la changer à la fin du morceau ferait redire l'alerte par-dessus « Bravo ! ».
+  const [phrase] = useState(repli?.phrase ?? '')
+  // Sur un morceau, elle ne pousse pas dehors la note à jouer, ni sa touche : elle dépasse plutôt en bas (relecture du lot 63).
+  // Sans gestes à suivre, « Réessayer » compte plus : on la montre entière.
+  const replie = repli !== undefined && gestes !== undefined
   useEffect(() => {
-    const a = alerte.current
-    a?.scrollIntoView({ block: a.offsetHeight > window.innerHeight ? 'start' : 'nearest' })
-  }, [])
+    montrerLeResultat(alerte.current, replie ? [...document.querySelectorAll('.ronde-active, .touche.en-avant, .fil.en-avant')] : [])
+  }, [replie])
   const geste = gestes?.[estInstallee() ? 'installee' : navigateurPourLeMicro(navigator.userAgent, navigator.maxTouchPoints)]
-  return (
-    <section className="carte alerte" role="alert" ref={alerte}>
-      <h2 ref={suite}>{titre}</h2>
-      <p>{insecable(aide)}</p>
+  const gestesPuisReessayer = (
+    <>
       {geste && (
         <ol>
           {geste.etapes.map((g) => (
@@ -56,6 +67,34 @@ export function PanneDuMicro({ ecoute, panne }: { ecoute: Ecoute; panne: Panne }
           Réessayer
         </button>
       </div>
+    </>
+  )
+  // Sans gestes à suivre (micro coupé, muet, absent), rien à replier : « Réessayer » reste sous la main.
+  if (repli && geste) {
+    return (
+      <section className="carte alerte refus" role="alert" ref={alerte}>
+        <h2 ref={suite}>{titre}</h2>
+        <p>{insecable(phrase)}</p>
+        <details
+          open={repli.ouvert}
+          onToggle={(e) => {
+            const { open } = e.currentTarget
+            // Ouvert par le parent, pas rouvert par nous : la page glisse pour montrer les gestes.
+            if (open !== repli.ouvert && open) montrerLeResultat(alerte.current)
+            repli.surOuvrir(open)
+          }}
+        >
+          <summary className="bouton secondaire">Comment l’autoriser{'\u00a0'}?</summary>
+          <div className="dedans">{gestesPuisReessayer}</div>
+        </details>
+      </section>
+    )
+  }
+  return (
+    <section className="carte alerte" role="alert" ref={alerte}>
+      <h2 ref={suite}>{titre}</h2>
+      <p>{insecable(aide)}</p>
+      {gestesPuisReessayer}
     </section>
   )
 }

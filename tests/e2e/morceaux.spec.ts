@@ -231,7 +231,7 @@ test('micro refusé sur un morceau : l’alerte se montre une fois, puis la page
   await microRefuse(page)
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByRole('alert').getByRole('button', { name: 'Réessayer' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
   // Le parent remonte sur la partition ; l'enfant joue à l'écran : la note reste visible.
   await page.evaluate(() => window.scrollTo({ top: 0 }))
   const clavier = page.getByRole('group', { name: 'Le clavier à l\'écran' })
@@ -789,7 +789,7 @@ test('micro refusé après « Bravo ! » : le refus est dit, et la fête reste (
   await page.goto('./#/morceaux/coucou')
   await finirALEcran(page)
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByRole('alert').getByRole('button', { name: 'Réessayer' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('alert').locator('summary')).toBeInViewport({ ratio: 1 })
   await expect(page.getByTestId('bravo')).toBeVisible()
 })
 

@@ -64,6 +64,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
   const fini = position >= notes.length
   /** Au micro, la même note attendue depuis huit secondes : le parent a besoin d'une issue (#89). */
   const [bloque, setBloque] = useState(false)
+  const [gestesOuverts, setGestesOuverts] = useState(false)
   const auMicro = ecoute.etat === 'ecoute'
   const { message, dire } = useAnnonce()
   /** Les fausses notes à annoncer, comptées : une rafale n'en fait qu'une. */
@@ -486,7 +487,13 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
       )}
 
       {/* Hors des deux états : refusé après « Bravo ! », la fête reste, et l'alerte ne rejaillit pas à la fin du morceau. */}
-      {estPanne(ecoute.etat) && <PanneDuMicro ecoute={ecoute} panne={ecoute.etat} />}
+      {estPanne(ecoute.etat) && (
+        <PanneDuMicro
+          ecoute={ecoute}
+          panne={ecoute.etat}
+          repli={{ phrase: fini ? 'Le morceau se rejoue à l’écran.' : 'La partie continue à l’écran.', ouvert: gestesOuverts, surOuvrir: setGestesOuverts }}
+        />
+      )}
 
       <section className="carte" aria-labelledby="t-parent">
         <h2 id="t-parent">Pour le parent</h2>
