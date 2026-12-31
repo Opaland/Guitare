@@ -132,7 +132,7 @@ test('un doigt posé sur une touche noire joue la blanche qui est dessous, dans 
 const MORCEAUX = ['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'ah-vous-dirai-je-maman', 'frere-jacques', 'ode-a-la-joie', 'vive-le-vent', 'a-la-claire-fontaine', 'jai-du-bon-tabac', 'fais-dodo-colas', 'dodo-lenfant-do', 'dansons-la-capucine', 'ainsi-font', 'il-etait-une-bergere', 'le-bon-roi-dagobert', 'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train']
 
 // Par quatre au plus : douze morceaux d'affilée frôlaient la limite de temps sous WebKit (CI du lot 16).
-const PAR_QUATRE = [0, 4, 8, 12, 16].map((i) => MORCEAUX.slice(i, i + 4))
+const PAR_QUATRE = [0, 4, 8, 12, 16, 20, 24].map((i) => MORCEAUX.slice(i, i + 4))
 if (PAR_QUATRE.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
 
 // Téléphone droit, très petit écran (320 px) et téléphone couché (640 × 360) : revue du lot 6.

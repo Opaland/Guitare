@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CORDES } from '../../src/core/guitare'
 import { effort, MORCEAUX, morceau, notesDe, phrase, ranger, suivant } from '../../src/core/morceaux'
-import { estTouchNoire, nom } from '../../src/core/notes'
+import { estTouchNoire, nom, PIANO_DE_LA_FAMILLE } from '../../src/core/notes'
 import { ajouterEtoile, ajouterEtoileDuJeu, effacerEtoiles, lireEtoiles, lireEtoilesDuJeu } from '../../src/core/progres'
 
 const noms = (id: string) => notesDe(morceau(id)!).map((n) => nom(n.midi)).join(' ')
@@ -44,15 +44,21 @@ describe('les mélodies traditionnelles sont les bonnes', () => {
 })
 
 describe('adaptés à 4 ans', () => {
-  it('au clavier : seulement des touches blanches, du Do du milieu au La — jusqu’au Do aigu pour « Il était une bergère »', () => {
+  it('au clavier : seulement des touches blanches, du Do du milieu au La ; les airs qui en sortent sont connus, et tiennent sur le piano de la famille', () => {
+    /** Les touches hors de la première main : au-dessous du Do (l'autre Si ou l'autre Sol marche aussi), ou au-dessus du La. */
+    const HORS_DE_LA_MAIN: Record<string, number[]> = {
+      'frere-jacques': [55], 'sur-le-pont-davignon': [55, 59], 'mon-beau-sapin': [55, 59], 'savez-vous-planter-les-choux': [59, 72],
+      'il-etait-une-bergere': [72], 'une-souris-verte': [71, 72, 74], 'une-poule-sur-un-mur': [71, 72, 74, 76],
+      'il-etait-un-petit-navire': [71, 72, 74, 76], 'douce-nuit': [71, 72, 74, 76, 77],
+    }
     for (const m of MORCEAUX.filter((x) => x.instrument === 'clavier')) {
-      for (const n of notesDe(m)) {
-        expect(estTouchNoire(n.midi), m.id).toBe(false)
-        // Seule exception : le Sol grave de « ding, dang, dong » (revue du lot 3, Claire).
-        if (m.id === 'frere-jacques' && n.midi === 55) continue
-        expect(n.midi, m.id).toBeGreaterThanOrEqual(60)
-        expect(n.midi, m.id).toBeLessThanOrEqual(m.id === 'il-etait-une-bergere' ? 72 : 69)
-      }
+      const midis = [...new Set(notesDe(m).map((n) => n.midi))].sort((a, b) => a - b)
+      for (const midi of midis) expect(estTouchNoire(midi), m.id).toBe(false)
+      expect(midis.filter((midi) => midi < 60 || midi > 69), m.id).toEqual(HORS_DE_LA_MAIN[m.id] ?? [])
+      // La dernière blanche du piano de la famille est le Fa aigu.
+      expect(midis.at(-1), m.id).toBeLessThanOrEqual(PIANO_DE_LA_FAMILLE.at(-1)!.midi)
+      // Une note sous le Do n'est pas sur tous les petits claviers : le parent lit quoi faire.
+      if (midis[0]! < 60) expect(m.pourLeParent, m.id).toMatch(/si le clavier ne (l’a|les a) pas/)
     }
   })
 
@@ -95,7 +101,7 @@ describe('adaptés à 4 ans', () => {
     const clavier = MORCEAUX.filter((m) => m.instrument === 'clavier')
     const longs = clavier.filter((m) => notesDe(m).length >= 40)
     const simples = clavier.filter((m) => notesDe(m).length <= 30 && m.tempo <= 90 && new Set(notesDe(m).map((n) => n.midi)).size <= 4)
-    expect(longs).toHaveLength(5)
+    expect(longs).toHaveLength(11)
     expect(simples.map((m) => m.id)).toEqual(['coucou', 'mi-re-do', 'au-clair-de-la-lune', 'dodo-lenfant-do', 'dansons-la-capucine'])
     for (const s of simples) for (const l of longs) expect(s.niveau, `${s.titre}, avant ${l.titre}`).toBeLessThan(l.niveau)
   })
@@ -108,6 +114,7 @@ describe('adaptés à 4 ans', () => {
     expect(essai(60, 'do re sol'), 'plus large, avec un saut').toBeCloseTo(3 + 5 + 1 + 1)
     expect(essai(60, 'do re mi', 'do re mi'), 'une ligne répétée ne s’apprend qu’une fois').toBeCloseTo(3 + 3 + 0 + 1)
     expect(essai(60, 'do re mi', 'mi re do'), 'une ligne de plus').toBeCloseTo(6 + 3 + 0 + 1)
+    expect(essai(60, 'la si do2'), 'deux touches de la seconde rangée').toBeCloseTo(3 + 3 + 0 + 1 + 6)
     // Du Sol grave au La : neuf touches blanches.
     expect(effort(morceau('frere-jacques')!)).toBeCloseTo(16 + 9 + 4 + 1.4)
   })
@@ -116,8 +123,10 @@ describe('adaptés à 4 ans', () => {
     const efforts = MORCEAUX.filter((m) => m.instrument === 'clavier').map(effort)
     expect(efforts).toEqual([...efforts].sort((a, b) => a - b))
     expect(MORCEAUX.map((m) => m.id)).toEqual([
-      'coucou', 'mi-re-do', 'au-clair-de-la-lune', 'dodo-lenfant-do', 'ah-vous-dirai-je-maman', 'ode-a-la-joie', 'frere-jacques', 'dansons-la-capucine',
-      'ainsi-font', 'jai-du-bon-tabac', 'vive-le-vent', 'fais-dodo-colas', 'il-etait-une-bergere', 'a-la-claire-fontaine', 'le-bon-roi-dagobert',
+      'coucou', 'mi-re-do', 'au-clair-de-la-lune', 'dodo-lenfant-do', 'a-paris-petit-cheval-gris', 'ah-vous-dirai-je-maman',
+      'ode-a-la-joie', 'frere-jacques', 'dansons-la-capucine', 'ainsi-font', 'jai-du-bon-tabac', 'vive-le-vent',
+      'il-court-le-furet', 'sur-le-pont-davignon', 'fais-dodo-colas', 'savez-vous-planter-les-choux', 'une-poule-sur-un-mur', 'mon-beau-sapin',
+      'a-la-claire-fontaine', 'le-bon-roi-dagobert', 'il-etait-une-bergere', 'une-souris-verte', 'douce-nuit', 'il-etait-un-petit-navire',
       'grosse-voix-petite-voix', 'escalier-trois-cordes', 'petit-train',
     ])
   })
@@ -141,7 +150,7 @@ describe('adaptés à 4 ans', () => {
       const liste = MORCEAUX.filter((m) => m.instrument === instrument)
       liste.forEach((m, i) => expect(suivant(m)?.id, m.id).toBe(liste[i + 1]?.id))
     }
-    expect(suivant(morceau('le-bon-roi-dagobert')!)).toBeUndefined()
+    expect(suivant(morceau('il-etait-un-petit-navire')!)).toBeUndefined()
     expect(suivant(morceau('grosse-voix-petite-voix')!)?.instrument).toBe('guitare')
   })
 })

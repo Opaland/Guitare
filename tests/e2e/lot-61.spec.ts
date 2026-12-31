@@ -44,7 +44,7 @@ function ecarts(m: Morceau, hauteurs: Map<number, number>) {
   })
 }
 
-const PAR_SIX = [0, 6, 12].map((i) => MORCEAUX.slice(i, i + 6))
+const PAR_SIX = [0, 6, 12, 18, 24].map((i) => MORCEAUX.slice(i, i + 6))
 if (PAR_SIX.flat().length !== MORCEAUX.length) throw new Error('un morceau échappe aux parcours : ajoutez un groupe')
 
 for (const [largeur, hauteur] of [[360, 640], [320, 568], [640, 360]] as const) for (const groupe of PAR_SIX) {

@@ -125,6 +125,58 @@ describe('les mélodies sont celles d’une partition', () => {
     memeMelodie('le-bon-roi-dagobert', lues)
   })
 
+  // Consultées le 31/12/2026 (balises <score>). Quand la croche y est la pulsation, `noireVaut` est 2.
+  it('À Paris, sur un petit cheval gris', () => {
+    memeMelodie('a-paris-petit-cheval-gris', lilypond("g'8 b | a4 g8 b | a4 g8 b | a c b a | g4", 2))
+  })
+
+  it('Savez-vous planter les choux', () => {
+    memeMelodie('savez-vous-planter-les-choux', lilypond("f4 a8 | c4 f8 c4 a8 | f4. e4 f8 | g4 g8 f4 g8 | a4 f8 f4 a8 | c4 f8 c4 a8 | f4. e4 f8 | g4 bes8 a4 g8 | f4", 2))
+  })
+
+  it('Une poule sur un mur', () => {
+    memeMelodie('une-poule-sur-un-mur', lilypond("c'8 c | c4 g | a8 a g4 c8 c | c4 g | a8 a g4 | c8 d e4 | d8 d g,4 | c8 b16 c a8 d | c8 b c4", 2))
+  })
+
+  it('Il court, il court, le furet', () => {
+    memeMelodie('il-court-le-furet', lilypond(`f8 bes c | d4 c8 c | g4 bes8 a | g f g a | bes f bes c | d4 c8 c | g4 bes8 a | g f g a | bes4 bes8 a |
+      g f g a | bes4 bes8 a | g f g a | bes bes bes a | g f g a | bes4 bes8 a | g f g a | bes f bes c | d4 c8 c | g4 bes8 a |
+      g f g a | bes f bes c | d4 c8 c | g4 bes8 a | g f g a bes4`))
+  })
+
+  it('Douce nuit, la version d’aujourd’hui', () => {
+    // La liaison finale « c4.~ c4 » est fusionnée par `lier`.
+    const lues = lilypond(`g'8. a16 g8 e4. | g8. a16 g8 e4. | d'4 d8 b4. | c4 c8 g4. | a4 a8 c8. b16 a8 | g8. a16 g8 e4. |
+      a4 a8 c8. b16 a8 | g8. a16 g8 e4. | d'4 d8 f8. d16 b8 | c4. e4 | c8. g16 e8 g8. f16 d8 | c4. c4`, 2)
+    memeMelodie('douce-nuit', lier(lues, lues.length - 2))
+  })
+
+  it('Il était un petit navire', () => {
+    // La liaison « b2~ b4 » du premier « flots » est fusionnée par `lier`.
+    const lues = lilypond(`b'8 b b | d,4 b' c8 b b4 a8 a a a d,4 a' b8 a a4 g8 b b b b4 b b8 d c b a a a a a4 a a8 c b a g
+      d8 g b | d2 b4 | d4 b d c8. b16 | a2 | a8 b c d e4 d | e d | b2 b4 b | d b | d c8. b16 | a2 | a8 b c d | e4 d e d | g,2`, 2)
+    const i = lues.findIndex((n, k) => n.temps === 4 && n.midi === 71 && lues[k + 1]?.midi === 71)
+    memeMelodie('il-etait-un-petit-navire', lier(lues, i))
+  })
+
+  it('Une souris verte', () => {
+    // Les trois « \\repeat unfold 2 » sont dépliés à la main.
+    const debut = "g8 g g a g4 d g8 g g a g4 d"
+    memeMelodie('une-souris-verte', lilypond(`g'8 g g a g4 d g8 g g a g4 d c'8 b a b c b a4 c8 b a b c b a4 ${debut}
+      g8 g g g a4 g8 g a g a d g,4 d' g, g8 g g8 g g g a4 g8 g g g g g a4 g8 g g g g g a4 g8 g g g a d g,4`))
+  })
+
+  it('Sur le pont d’Avignon', () => {
+    memeMelodie('sur-le-pont-davignon', lilypond(`f8 f | f4 g8 g | g4 a8 bes | c f, e f | g c, f8 f | f4 g8 g | g4 a8 bes | c f, g e | f4 f8 f |
+      f f g4 | f f8 f | f f g4 | f f8 f | f4 g8 g | g4 a8 bes | c f, e f | g c, f8 f | f4 g8 g | g4 a8 bes | c f, g e | f4`))
+  })
+
+  it('Mon beau sapin', () => {
+    // « D.C. al fine » : le début est rejoué à la fin.
+    const debut = 'g8. g16 g4 a | b8. b16 b4. b8 | a b c4 fis, | a g'
+    memeMelodie('mon-beau-sapin', lilypond(`d8 | ${debut} | d'8 | d b e4. d8 | d c c4. c8 | c a d4. c8 | c b b4 | d,8 | ${debut}`, 2))
+  })
+
   it('le lecteur de partitions monte d’un demi-ton pour « is », descend pour « es »', () => {
     expect(lilypond('c4 cis bes').map((n) => n.midi)).toEqual([60, 61, 58])
   })

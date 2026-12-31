@@ -3,9 +3,9 @@
  *
  * Au clavier, tout tient sur six touches blanches voisines, du Do du milieu
  * au La : une main de 4 ans n'a pas à se déplacer, et un petit clavier
- * d'enfant les a toujours. Deux exceptions : le « ding, daing, dong » de Frère
- * Jacques descend au Sol grave — et l'application accepte l'autre Sol — et « Il
- * était une bergère » monte au Do aigu (l'écran ajoute une rangée). À la guitare, seulement des cordes à vide : à
+ * d'enfant les a toujours. Des exceptions : quelques airs descendent au Si ou au Sol
+ * graves — et l'application accepte l'autre Si, l'autre Sol —, d'autres montent, au plus
+ * jusqu'au Fa aigu, dernière touche du piano de la famille (l'écran ajoute une rangée). À la guitare, seulement des cordes à vide : à
  * 4 ans, appuyer sur une case d'une main et pincer de l'autre viendra plus tard.
  *
  * Les mélodies « traditionnelles » et « classiques » (Beethoven, Pierpont) sont du domaine public,
@@ -42,12 +42,12 @@ export interface Morceau {
 
 type SansNiveau = Omit<Morceau, 'niveau'>
 
-const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, do2: 72, MI: 40 }
+const HAUTEURS: Record<string, number> = { sol0: 55, si0: 59, do: 60, re: 62, mi: 64, fa: 65, sol: 67, la: 69, si: 71, do2: 72, re2: 74, mi2: 76, fa2: 77, MI: 40 }
 
 /**
  * Écriture compacte : « do re mi- » ; un tiret allonge la note (2 temps),
  * deux tirets font 4 temps, un plus fait 1 temps ½, un tiret et un plus 2 temps ½,
- * un point la raccourcit (½ temps). `do2` est le Do aigu, au-dessus du La.
+ * un point la raccourcit (½ temps), « :3 » fait 3 temps. `do2` est le Do aigu, au-dessus du La.
  * `MI` est la grosse corde de Mi de la guitare, `sol0` et `si0` ses cordes de Sol et de Si.
  */
 export function phrase(texte: string): Note[] {
@@ -55,24 +55,24 @@ export function phrase(texte: string): Note[] {
     .trim()
     .split(/\s+/)
     .map((mot) => {
-      const m = /^([A-Za-z02]+)(--|-\+|-|\+|\.)?$/.exec(mot)
+      const m = /^([A-Za-z02]+)(--|-\+|-|\+|\.|:[356])?$/.exec(mot)
       const midi = m ? HAUTEURS[m[1]!] : undefined
       if (!m || midi === undefined) throw new Error(`Note inconnue : « ${mot} »`)
-      return { midi, temps: m[2] === '--' ? 4 : m[2] === '-+' ? 2.5 : m[2] === '-' ? 2 : m[2] === '+' ? 1.5 : m[2] === '.' ? 0.5 : 1 }
+      return { midi, temps: m[2]?.startsWith(':') ? Number(m[2][1]) : m[2] === '--' ? 4 : m[2] === '-+' ? 2.5 : m[2] === '-' ? 2 : m[2] === '+' ? 1.5 : m[2] === '.' ? 0.5 : 1 }
     })
 }
 
 /**
  * « Dor- mez-- vous_? » : une syllabe par note. `-` coupe un mot, `--` est un vrai trait d'union,
- * `_` garde deux mots (ou un signe) sur la même note. Une syllabe coupée garde son trait, comme sur une partition.
+ * `_` garde deux mots (ou un signe) sur la même note, `~` tient la syllabe d'avant sur une note de plus. Une syllabe coupée garde son trait, comme sur une partition.
  */
 export function syllabes(ligne: string): string[] {
-  return ligne.split(' ').map((s) => s.replace('--', '-').replaceAll('_', '\u00a0'))
+  return ligne.split(' ').map((s) => (s === '~' ? '' : s).replace('--', '-').replaceAll('_', '\u00a0'))
 }
 
 /** Les paroles telles qu'on les lit, d'une traite. */
 export function direParoles(paroles: readonly string[]): string {
-  return paroles.join(' ').replaceAll('-- ', '\0').replaceAll('- ', '').replaceAll('\0', '-').replaceAll('_', '\u00a0')
+  return paroles.join(' ').replaceAll(' ~', '').replaceAll('-- ', '\0').replaceAll('- ', '').replaceAll('\0', '-').replaceAll('_', '\u00a0')
 }
 
 /** Les mots d'une ligne seule, complétés : « À la clai- » se lit « À la claire ». */
@@ -289,6 +289,161 @@ const RECUEIL: readonly SansNiveau[] = [
       'Le plus long à chanter. La première ligne n’a que trois touches, {Mi}, {Ré}, {Do}, et elle revient trois fois : une ligne par jour suffit.',
   },
   {
+    id: 'a-paris-petit-cheval-gris',
+    titre: 'À Paris, sur un petit cheval gris',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 160,
+    lignes: lignes('do mi re-', 'do mi re-', 'do mi re fa', 'mi re do-'),
+    paroles: ['À Pa- ris,', 'à Pa- ris', 'Sur un pe- tit', 'che- val gris.'],
+    pourLeParent:
+      'Quatre touches voisines : {Do}, {Ré}, {Mi}, {Fa}. Les deux premières lignes sont les mêmes. Prenez-le sur vos genoux et faites le cheval avant de jouer.',
+  },
+  {
+    id: 'savez-vous-planter-les-choux',
+    titre: 'Savez-vous planter les choux',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 210,
+    lignes: lignes(
+      'do- mi sol- do2', 'sol- mi do:3', 'si0- do re- re', 'do- re mi- do',
+      'do- mi sol- do2', 'sol- mi do:3', 'si0- do re- fa', 'mi- re do-',
+    ),
+    paroles: [
+      'Sa- vez-- vous plan-', 'ter les choux,', 'À la mo- de,', 'à la mo- de,',
+      'Sa- vez-- vous plan-', 'ter les choux,', 'À la mo- de', 'de chez nous_?',
+    ],
+    pourLeParent:
+      'Une chanson à gestes : on plante les choux avec la main, le pied, le coude, le nez. Elle monte au Do aigu, sur la seconde rangée à l’écran. Le Si de « à la mode » est à gauche du Do ; si le clavier ne l’a pas, l’autre {Si} marche aussi.',
+  },
+  {
+    id: 'une-poule-sur-un-mur',
+    titre: 'Une poule sur un mur',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 170,
+    lignes: lignes(
+      'do2 do2 do2- sol-', 'la la sol-', 'do2 do2 do2- sol-', 'la la sol-',
+      'do2 re2 mi2-', 're2 re2 sol-', 'do2 si. do2. la re2', 'do2 si do2-',
+    ),
+    paroles: [
+      'U- ne pou- le', 'sur un mur,', 'Qui pi- co- tait', 'du pain dur,',
+      'Pi- co- ti,', 'pi- co- ta,', 'Lèv’ la ~ queue et', 'puis s’en va.',
+    ],
+    pourLeParent:
+      'Tout se joue à droite du clavier, du {Sol} au Mi aigu. Les lignes 1 et 3 sont les mêmes, les lignes 2 et 4 aussi : quatre lignes, et il en connaît déjà la moitié. L’avant-dernière va vite, jouez-la vous-même au début.',
+  },
+  {
+    id: 'il-court-le-furet',
+    titre: 'Il court, il court, le furet',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 100,
+    lignes: lignes(
+      'do. fa. sol. la sol. sol. re', 'fa. mi. re. do. re. mi. fa.', 'do. fa. sol. la sol. sol. re', 'fa. mi. re. do. re. mi. fa',
+      'fa. mi. re. do. re. mi. fa', 'fa. mi. re. do. re. mi. fa. fa.', 'fa. mi. re. do. re. mi. fa', 'fa. mi. re. do. re. mi. fa.',
+      'do. fa. sol. la sol. sol. re', 'fa. mi. re. do. re. mi. fa.', 'do. fa. sol. la sol. sol. re', 'fa. mi. re. do. re. mi. fa',
+    ),
+    paroles: [
+      'Il court, il court le fu- ret,', 'Le fu- ret du bois, Mes dam’s,', 'Il court, il court le fu- ret,', 'Le fu- ret du bois jo- li.',
+      'Il a pas- sé par i- ci', 'Le fu- ret du bois, Mes da- mes,', 'Il a pas- sé par i- ci', 'Le fu- ret du bois jo- li_!',
+      'Il court, il court le fu- ret,', 'Le fu- ret du bois, Mes dam’s,', 'Il court, il court le fu- ret,', 'Le fu- ret du bois jo- li.',
+    ],
+    pourLeParent:
+      'Douze lignes, mais deux airs seulement : « il court, il court » et « le furet du bois », qui descend de {Fa} à {Do} et remonte, une touche après l’autre. Commencez par celui-là. Cachez un petit objet dans une main : c’est le furet.',
+  },
+  {
+    id: 'douce-nuit',
+    titre: 'Douce nuit',
+    instrument: 'clavier',
+    origine: 'classique',
+    tempo: 120,
+    lignes: lignes(
+      'sol+ la. sol mi:3', 'sol+ la. sol mi:3', 're2- re2 si:3', 'do2- do2 sol:3', 'la- la do2+ si. la', 'sol+ la. sol mi:3',
+      'la- la do2+ si. la', 'sol+ la. sol mi:3', 're2- re2 fa2+ re2. si', 'do2:3 mi2-', 'do2+ sol. mi', 'sol+ fa. re do:5',
+    ),
+    pourLeParent:
+      'De Franz Xaver Gruber. Toutes les touches blanches du piano servent, du premier {Do} au Fa aigu : jouez avec lui, une ligne chacun. La première ligne, {Sol}, {La}, {Sol}, {Mi}, revient quatre fois : c’est la sienne. L’application n’écrit pas les paroles françaises : leur auteur n’est pas vérifié.',
+  },
+  {
+    id: 'il-etait-un-petit-navire',
+    titre: 'Il était un petit navire',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 192,
+    lignes: lignes(
+      'si si si re- si-', 'do2 si si- la', 'la la la re- la-', 'si la la- sol',
+      'si si si si- si-', 'si re2 do2 si la', 'la la la la- la-', 'la do2 si la sol', 're sol si re2--',
+      'si- re2- si- re2-', 'do2+ si. la--', 'la si do2 re2 mi2- re2-', 'mi2- re2- si:6',
+      'si- re2- si- re2-', 'do2+ si. la--', 'la si do2 re2 mi2- re2-', 'mi2- re2- sol--',
+    ),
+    paroles: [
+      'Il é- tait un pe-', 'tit na- vi- re,', 'Il é- tait un pe-', 'tit na- vi- re,',
+      'Qui n’a- vait ja-- ja--', 'ja- mais na- vi- gué,', 'Qui n’a- vait ja-- ja--', 'ja- mais na- vi- gué.', 'O- hé, o- hé_!',
+      'O- hé, o- hé,', 'ma- te- lot,', 'ma- te- lot na- vi- gue', 'sur les flots.',
+      'O- hé, o- hé,', 'ma- te- lot,', 'ma- te- lot na- vi- gue', 'sur les flots.',
+    ],
+    pourLeParent:
+      'Le plus long du recueil. Commencez par « Ohé, ohé, matelot » : deux touches, le {Si} et le Ré aigu, l’une après l’autre. Le reste se chante, et une ligne par jour suffit.',
+  },
+  {
+    id: 'une-souris-verte',
+    titre: 'Une souris verte',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 78,
+    lignes: lignes(
+      'sol. sol. sol. la. sol re', 'sol. sol. sol. la. sol re', 'do2. si. la. si. do2. si. la', 'do2. si. la. si. do2. si. la',
+      'sol. sol. sol. la. sol re', 'sol. sol. sol. la. sol re', 'sol. sol. sol. sol. la', 'sol. sol. la. sol. la. re2. sol', 're2 sol',
+      'sol. sol. sol. sol. sol. sol. la', 'sol. sol. sol. sol. sol. sol. la', 'sol. sol. sol. sol. sol. sol. la', 'sol. sol. sol. sol. la. re2. sol',
+    ),
+    paroles: [
+      'U- ne sou- ris ver- te', 'Qui cou- rait dans l’her- be,', 'Je l’at- tra- pe par la queue,', 'Je la montre à ces mes- sieurs',
+      'Ces mes- sieurs me di- sent_:', 'Trem- pez-- la dans l’hui- le,', 'Trem- pez-- la dans l’eau,', 'Ça fe- ra un es- car- got', 'Tout chaud.',
+      'Je la mets dans un ti- roir,', 'Elle me dit qu’il fait trop noir,', 'Je la mets dans mon cha- peau,', 'Elle me dit qu’il fait trop chaud.',
+    ],
+    pourLeParent:
+      'Presque toujours la même touche, le {Sol}, et ses voisines. La première ligne revient quatre fois : c’est par elle qu’on commence. Pour la fin, le {Sol} se répète six fois : comptez avec lui.',
+  },
+  {
+    id: 'sur-le-pont-davignon',
+    titre: 'Sur le pont d’Avignon',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 100,
+    lignes: lignes(
+      'do. do. do re. re. re', 'mi. fa. sol. do.', 'si0. do. re. sol0.', 'do. do. do re. re. re', 'mi. fa. sol. do. re. si0. do',
+      'do. do. do. do. re do', 'do. do. do. do. re do',
+      'do. do. do re. re. re', 'mi. fa. sol. do.', 'si0. do. re. sol0.', 'do. do. do re. re. re', 'mi. fa. sol. do. re. si0. do',
+    ),
+    paroles: [
+      'Sur le pont d’A- vi- gnon,', 'on y dan- se,', 'on y dan- se,', 'Sur le pont d’A- vi- gnon,', 'on y dan- se tous en rond.',
+      'Les belles dames font comm’ ça,', 'et puis en- cor’ comm’ ça.',
+      'Sur le pont d’A- vi- gnon,', 'on y dan- se,', 'on y dan- se,', 'Sur le pont d’A- vi- gnon,', 'on y dan- se tous en rond.',
+    ],
+    pourLeParent:
+      'La première ligne n’a que deux touches, {Do} et {Ré}, et revient quatre fois. Deux notes, Si et Sol, descendent à gauche du premier Do ; si le clavier ne les a pas, les {Si} et {Sol} habituels marchent aussi. Au milieu, faites les belles dames.',
+  },
+  {
+    id: 'mon-beau-sapin',
+    titre: 'Mon beau sapin',
+    instrument: 'clavier',
+    origine: 'traditionnel',
+    tempo: 160,
+    lignes: lignes(
+      'sol0 do+ do. do-', 're- mi+ mi. mi:3', 'mi re mi fa-', 'si0- re- do-',
+      'sol sol mi la:3', 'sol sol fa fa:3', 'fa fa re sol:3', 'fa fa mi mi-',
+      'sol0 do+ do. do-', 're- mi+ mi. mi:3', 'mi re mi fa-', 'si0- re- do-',
+    ),
+    paroles: [
+      'Mon beau sa- pin,', 'roi des fo- rêts,', 'Que j’ai- me ta', 'ver- du- re.',
+      'Quand par l’hi- ver,', 'bois et gué- rets', 'Sont dé- pouil- lés', 'de leurs at- traits.',
+      'Mon beau sa- pin,', 'roi des fo- rêts,', 'Que j’ai- me ta', 'ver- du- re.',
+    ],
+    pourLeParent:
+      'Trois ou quatre notes par ligne, et la fin est la même que le début. Le tout premier Sol et le Si de « verdure » sont à gauche du Do ; si le clavier ne les a pas, les {Sol} et {Si} habituels marchent aussi.',
+  },
+  {
     id: 'grosse-voix-petite-voix',
     titre: 'La grosse voix et la petite voix',
     instrument: 'guitare',
@@ -337,7 +492,8 @@ export const rangBlanche = (midi: number) => Math.floor(midi / 12) * 7 + BLANCHE
  * - longueur : une note à apprendre (les lignes répétées ne comptent qu'une fois) ;
  * - étendue : une touche blanche, de la plus grave à la plus aiguë ;
  * - sauts : une note qui n'est pas sur la même touche ni sur la voisine, dans une ligne à apprendre ;
- * - vitesse : une note par seconde, en moyenne, quand on l'écoute.
+ * - vitesse : une note par seconde, en moyenne, quand on l'écoute ;
+ * - seconde rangée : trois points par touche au-dessus du La, la main doit s'y déplacer (lot 69).
  */
 export function effort(m: SansNiveau): number {
   const apprises = lignesUniques(m).map((i) => m.lignes[i]!.map((n) => rangBlanche(n.midi)))
@@ -346,7 +502,8 @@ export function effort(m: SansNiveau): number {
   const sauts = apprises.flatMap((l) => l.slice(1).filter((r, i) => Math.abs(r - l[i]!) > 1)).length
   const notes = m.lignes.flat()
   const secondes = (notes.reduce((a, n) => a + n.temps, 0) * 60) / m.tempo
-  return rangs.length + etendue + sauts + notes.length / secondes
+  const hautes = new Set(notes.map((n) => n.midi).filter((midi) => midi > 69)).size
+  return rangs.length + etendue + sauts + notes.length / secondes + 3 * hautes
 }
 
 /** Du plus simple au plus difficile. À la guitare, tout est à vide : c'est le nombre de cordes qui compte, puis la longueur. */

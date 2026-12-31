@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.47.0] — 2026-12-31 — Neuf airs de plus au piano
+
+- Pour les fêtes : « Douce nuit » et « Mon beau sapin ».
+- Une souris verte, Sur le pont d’Avignon, Le petit navire, Le furet, La poule, Les choux…
+- Certains montent au Fa aigu : l’écran ajoute les touches, comme sur votre piano.
+
 ## [0.46.0] — 2026-12-31 — La vraie portée, si vous voulez
 
 - Au piano, « Sur une vraie portée » pose les ronds et les lapins sur les cinq lignes.
