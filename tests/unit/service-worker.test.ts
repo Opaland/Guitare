@@ -218,6 +218,13 @@ describe('le service worker', () => {
       expect(await t.cache().lire('./')).toBe('page')
     })
 
+    it('le serveur redirige : la page gardée, le navigateur refuserait une réponse redirigée (#180)', async () => {
+      const reseau: Record<string, Reponse> = { ...APPLI }
+      const t = await sansCode(reseau)
+      reseau['./'] = () => Object.defineProperty(new Response('page de connexion'), 'redirected', { value: true })
+      expect(await (await t.demander('./', 'navigate')).text()).toBe('page')
+    })
+
     it.each([['en panne', 503], ['introuvable', 404]])('serveur %s : la page gardée, qui sait dire ce qui manque', async (_, status) => {
       const reseau: Record<string, Reponse> = { ...APPLI }
       const t = await sansCode(reseau)

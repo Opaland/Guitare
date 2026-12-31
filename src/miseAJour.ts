@@ -18,7 +18,7 @@ const REPONSE_MAXIMALE = 3_000
 const CADENCE = 60 * 60_000
 
 interface Travailleur {
-  postMessage(message: string, ports?: Transferable[]): void
+  postMessage(message: unknown, ports?: Transferable[]): void
 }
 
 interface Inscription {
@@ -27,18 +27,18 @@ interface Inscription {
   installing?: unknown
 }
 
-/** Demande au travailleur s'il a gardé toute l'application : lui seul en connaît la liste. */
-function demanderSiPrete(travailleur: Travailleur): Promise<boolean> {
+/** Une question au travailleur, lui seul connaissant sa liste de fichiers ; rien s'il ne répond pas. */
+function questionner(travailleur: Travailleur, question: unknown): Promise<boolean | undefined> {
   return new Promise((repondre) => {
     const { port1, port2 } = new MessageChannel()
-    const finir = (reponse: boolean) => {
+    const finir = (reponse: boolean | undefined) => {
       clearTimeout(delai)
       port1.close()
       repondre(reponse)
     }
-    const delai = setTimeout(() => finir(false), REPONSE_MAXIMALE)
+    const delai = setTimeout(() => finir(undefined), REPONSE_MAXIMALE)
     port1.onmessage = (e) => finir(e.data === true)
-    travailleur.postMessage('prete', [port2])
+    travailleur.postMessage(question, [port2])
   })
 }
 
@@ -53,10 +53,16 @@ interface Conteneur {
 /** Prête sans réseau, pas encore, ou jamais : ce navigateur refuse de garder l'application (lot 54). */
 export type SansReseau = boolean | 'refuse'
 
+/** Le code et les styles de la page ouverte : leurs noms changent avec eux. */
+const fichiersDeLaPage = (): string[] =>
+  typeof document === 'undefined'
+    ? []
+    : [...document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[type="module"][src], link[rel="stylesheet"][href]')].map((e) => ('src' in e ? e.src : e.href))
+
 /** La réserve de fichiers du navigateur. Cookies bloqués, elle ne s'ouvre pas ; derrière une page de connexion au wifi, si. */
 const ouvrirLaReserve = async (): Promise<unknown> => globalThis.caches?.keys()
 
-export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now, reserve: () => Promise<unknown> = ouvrirLaReserve) {
+export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => number = Date.now, reserve: () => Promise<unknown> = ouvrirLaReserve, fichiers: () => string[] = fichiersDeLaPage) {
   let prete = false
   let dejaServie = !!conteneur?.controller
   let inscription: Inscription | undefined
@@ -73,6 +79,14 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
   let aReparer = false
   const abonnes = new Set<() => void>()
   const curieux = new Set<() => void>()
+
+  /** Ce travailleur connaît-il tout le code et les styles de la page ouverte ? */
+  const connait = async (travailleur: unknown) => {
+    const ouverts = fichiers()
+    return travailleur && ouverts.length ? questionner(travailleur as Travailleur, { type: 'a-jour', fichiers: ouverts }) : undefined
+  }
+  /** La page est plus neuve que le travailleur qui la sert : cela ne se demande qu'à son ouverture. */
+  const devance = connait(conteneur?.controller).then((connue) => connue === false)
 
   // Les sons manqués à l'installation (#124), et ce que le téléphone a effacé (lot 54) : le travailleur ne redemande que ce qu'il n'a pas.
   // Une seule attente à la fois : après plusieurs essais d'installation, ils ne se demandent qu'une fois.
@@ -177,9 +191,17 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
     // Un son a pu changer avec la version : l'ancien travailleur ne pouvait pas le garder, le neuf si.
     // À chaque prise de main, même déjà annoncée ; « sons » n'en provoque aucune, donc pas de boucle.
     rattraperLesSons()
-    if (prete) return
-    prete = true
-    abonnes.forEach((f) => f())
+    const annoncer = () => {
+      if (prete) return
+      prete = true
+      abonnes.forEach((f) => f())
+    }
+    // Code effacé puis version publiée (#180) : la page venue du serveur devançait l'ancien travailleur, et le neuf la connaît.
+    const nouveau = conteneur.controller
+    if (!fichiers().length) return annoncer()
+    void devance.then(async (enAvance) => {
+      if (!enAvance || (await connait(nouveau)) !== true) annoncer()
+    })
   })
 
   return {
@@ -199,7 +221,7 @@ export function creerVeille(conteneur: Conteneur | undefined, maintenant: () => 
         if (!horsLigneActif()) dire(refusee && 'refuse')
         // `ready` attend qu'une version soit installée, même après plusieurs essais.
         void conteneur?.ready
-          ?.then(({ active }) => !!active && demanderSiPrete(active))
+          ?.then(async ({ active }) => !!active && (await questionner(active, 'prete')) === true)
           .catch(() => false)
           .then((prete) => {
             if (curieux.has(demander) && moi === derniere) dire(prete || (refusee && 'refuse'))

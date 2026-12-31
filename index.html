@@ -17,6 +17,8 @@
           racine.hidden = true
           racine.parentNode.insertBefore(document.getElementById('morceau-manquant').content.cloneNode(true), racine)
           document.getElementById('reessayer').onclick = rouvrir
+          // Ouverte dans le navigateur, rien n'est installé : on ne parle pas de la désinstaller (#180).
+          if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.getElementById('garder').hidden = false
         }
         function rouvrir() {
           location.reload()
@@ -64,9 +66,9 @@
           #manque button { min-height: 56px; margin-top: 8px; padding: 8px 24px; border: 0; border-radius: 16px; font: inherit; font-weight: 700; color: #fff; background: #2f6294; cursor: pointer; }
           #manque button:focus-visible { outline: 4px solid #2b2140; outline-offset: 3px; }
         </style>
-        <h1>Il manque un morceau de l’application</h1>
+        <h1>Il manque une partie de l’application</h1>
         <p>Connectez-vous à internet, puis touchez «&nbsp;Réessayer&nbsp;» ou rouvrez l’application.</p>
-        <p>Ne la désinstallez pas&nbsp;: les étoiles gagnées sont gardées dedans.</p>
+        <p id="garder" hidden>Ne la désinstallez pas&nbsp;: les étoiles gagnées sont gardées dedans.</p>
         <button type="button" id="reessayer">Réessayer</button>
       </div>
     </template>

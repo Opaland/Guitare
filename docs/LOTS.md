@@ -77,6 +77,7 @@ suivant ; le reste est noté ici.
 | 64 | « Rien n’avance ? » : une seule aide partout, deux boutons à la place de « J’écoute… » ; revue : `docs/revues/lot-64.md` | livré |
 | 65 | « Il vous faut » en dessins : ce qu’il faut aller chercher se voit dans la séance, et en petit sur la carte de l’accueil ; revue : `docs/revues/lot-65.md` | livré |
 | 66 | Une carte par instrument, qui dit quoi en faire ; la page de la guitare-jouet commence par le jeu avec l’enfant ; revue : `docs/revues/lot-66.md` | livré |
+| 67 | Restes des lots 56, 57, 60 et 61 : message hors ligne plus juste et pas de « Il y a du nouveau » à tort (#180), sons de secours (#182), étoile cerclée pour cent (#187), signes des petits ronds (#188) ; revue : `docs/revues/lot-67.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -214,6 +215,8 @@ Dettes notées au fil des lots :
 - Lot 26, limite de #92 : à 320 px, sept touches ne peuvent pas faire 48 px de
   large (il en faudrait 336) ; elles en font 45, bord à bord. La règle 7 vaut à
   partir de 360 px.
+
+- Lot 67 : rien écouté sur un téléphone (son de secours grave) ; le bandeau de nouveauté à tort ne disparaît qu'après la mise à jour qui suit 0.45.1 ; parcours instable de la marge iPhone → issue « Parcours instable ».
 
 Tout ce qui était noté ici est devenu une issue :
 

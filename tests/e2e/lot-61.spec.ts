@@ -144,3 +144,26 @@ test('le coin des parents dit ce que la hauteur des ronds veut dire', async ({ p
   await page.goto('./#/parents/gommettes')
   await expect(page.getByText(/Dans un morceau, plus le rond est haut.*La même note est à la même hauteur sur toutes les lignes/)).toBeVisible()
 })
+
+test('568 × 320 : sur les plus petits ronds, le signe fait au moins 9 px et le nom ne le touche pas (#188)', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.goto('./#/morceaux/le-bon-roi-dagobert')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Le bon roi Dagobert')
+  const ronds = await page.getByTestId('partition').locator('.ronde').evaluateAll((l) => l.map((r) => {
+    const signe = r.querySelector('.signe')!
+    const nom = document.createRange()
+    nom.selectNodeContents(r.lastChild!)
+    // Le haut des lettres : le milieu de leur ligne moins la moitié du corps (le cadre d'une police déborde de sa taille).
+    const n = nom.getBoundingClientRect()
+    const corps = parseFloat(getComputedStyle(r).fontSize) * (r.getBoundingClientRect().height / (r as HTMLElement).offsetHeight)
+    const s = signe.getBoundingClientRect()
+    const b = r.getBoundingClientRect()
+    return { dedans: s.top >= b.top - 0.5 && s.bottom <= b.bottom + 0.5, signe: s.width, entre: (n.top + n.bottom) / 2 - corps / 2 - s.bottom }
+  }))
+  expect(ronds.length).toBeGreaterThan(0)
+  for (const r of ronds) {
+    expect(r.signe).toBeGreaterThanOrEqual(8.9)
+    expect(r.entre).toBeGreaterThanOrEqual(0)
+    expect(r.dedans, 'le signe reste dans son rond').toBe(true)
+  }
+})

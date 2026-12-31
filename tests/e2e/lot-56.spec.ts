@@ -74,7 +74,7 @@ test.afterEach(async () => {
   await new Promise((ok) => serveur.close(ok))
 })
 
-const message = (page: Page) => page.getByRole('alert').filter({ hasText: 'Il manque un morceau de l’application' })
+const message = (page: Page) => page.getByRole('alert').filter({ hasText: 'Il manque une partie de l’application' })
 const accueil = (page: Page) => page.getByRole('heading', { level: 1, name: 'Do Ré Mi Couleurs' })
 const reessayer = (page: Page) => message(page).getByRole('button', { name: 'Réessayer' })
 const ETOILES = '{"coucou":3}'
@@ -244,3 +244,31 @@ for (const police of ['celle du poste', 'DejaVu Sans']) for (const [largeur, hau
     if (taille === 100) expect(bouton.y + bouton.height).toBeLessThan(hauteur - 8)
   })
 }
+
+for (const [quoi, installee, simuler] of [
+  ['installée sur iPhone', true, () => Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true })],
+  ['installée sur Android ou ordinateur', true, () => {
+    const vrai = window.matchMedia.bind(window)
+    window.matchMedia = (q: string) => (q === '(display-mode: standalone)' ? ({ matches: true } as MediaQueryList) : vrai(q))
+  }],
+  ['ouverte dans le navigateur', false, () => undefined],
+] as const) {
+  test(`application ${quoi} : les étoiles ${installee ? 'sont' : 'ne sont pas'} évoquées (#180)`, async ({ page }) => {
+    await page.addInitScript(simuler)
+    await effacer(page, '.js')
+    coupe = true
+    await page.goto(`${site}?coupee`)
+    await expect(message(page)).toBeVisible()
+    await expect(message(page).getByText(/Ne la désinstallez pas/)).toBeVisible({ visible: installee })
+  })
+}
+
+test('code effacé puis version publiée : la page venue du serveur est la nouvelle, sans « Il y a du nouveau » (#180)', async ({ page }) => {
+  await effacer(page, '.js')
+  deuxieme = true
+  await page.goto(`${site}?apres`)
+  await expect(page.locator('.version-appli summary')).toHaveText(`Version ${NUMERO}`, LE_TEMPS)
+  await expect.poll(() => page.evaluate(() => caches.keys()), LE_TEMPS).toEqual(['doremi-suivante'])
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.nouveaute')).toHaveCount(0)
+})

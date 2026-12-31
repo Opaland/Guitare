@@ -51,29 +51,34 @@ export function useEtoiles(jeu: JeuDOreille) {
   return { nombre, gagner: () => setNombre(ajouterEtoileDuJeu(jeu)) }
 }
 
-/** Au-delà de cent, les grandes ne s'ajoutent plus ; les petites, si. */
-const GRANDES_AU_PLUS = 10
+/** Le plus que le dessin sache montrer : au-delà il ne recule pas, il reste plein. */
+const AU_PLUS = 1099
 
-/** Dix petites en font une grande : l'enfant voit son trésor grandir sans lire un nombre, sur une place qui ne change jamais (#178). */
+/** Dix petites en font une grande, dix grandes une cerclée : l'enfant voit son trésor grandir sans lire un nombre, sur une place qui ne change jamais (#178, #187). */
 export function Etoiles({ nombre }: { nombre: number }) {
-  const grandes = Math.min(Math.floor(nombre / 10), GRANDES_AU_PLUS)
-  /** Celles d'avant : seule une grande qui naît sous ses yeux bondit, pas celles qu'il retrouve en arrivant. */
-  const [dejaLa, setDejaLa] = useState(grandes)
+  const dessinees = Math.min(nombre, AU_PLUS)
+  const cerclees = Math.floor(dessinees / 100)
+  const grandes = Math.floor(dessinees / 10) % 10
+  const dizaines = Math.floor(dessinees / 10)
+  /** Ce qu'il y avait avant : seule une étoile qui naît sous ses yeux bondit, pas celles qu'il retrouve en arrivant. */
+  const [avant, setAvant] = useState({ dizaines, cerclees, grandes })
   // Remises à zéro dans un autre onglet : la prochaine sera de nouveau une naissance.
-  if (grandes < dejaLa) setDejaLa(grandes)
-  const rangee = (classe: string, combien: number, anciennes = combien) => (
-    <span className={classe}>
-      {Array.from({ length: combien }, (_, i) => (
-        <span key={i} className={i >= anciennes ? 'nait' : undefined}>
-          <Etoile />
-        </span>
-      ))}
+  if (dizaines < avant.dizaines) setAvant({ dizaines, cerclees, grandes })
+  const etoile = (cle: string, nait: boolean, cerclee = false) => (
+    <span key={cle} className={[cerclee && 'cerclee', nait && 'nait'].filter(Boolean).join(' ') || undefined}>
+      <Etoile />
     </span>
   )
+  // Passé une centaine, les grandes repartent de zéro : toutes celles qui viennent sont neuves.
+  const grandesDAvant = cerclees > avant.cerclees ? 0 : avant.grandes
   return (
     <p className="rang-etoiles" role="img" aria-label={compter(nombre)} data-testid="etoiles">
-      {rangee('grandes', grandes, dejaLa)}
-      {rangee('petites', nombre % 10)}
+      {/* Les cerclées avec les grandes : couché, la place n'a que deux rangées. */}
+      <span className="grandes">
+        {Array.from({ length: cerclees }, (_, i) => etoile(`c${i}`, i >= avant.cerclees, true))}
+        {Array.from({ length: grandes }, (_, i) => etoile(`g${i}`, i >= grandesDAvant))}
+      </span>
+      <span className="petites">{Array.from({ length: dessinees % 10 }, (_, i) => etoile(`p${i}`, false))}</span>
     </p>
   )
 }
@@ -85,7 +90,7 @@ export function EtoilesPourLeParent({ nombre }: { nombre: number }) {
   if (nombre === 0) return null
   return (
     <p className="discret" data-testid="etoiles-en-clair">
-      Votre enfant a {compter(nombre)} à ce jeu{nombre < 10 ? '.' : '\u00a0: une grande en vaut dix.'}
+      Votre enfant a {compter(nombre)} à ce jeu{nombre < 10 ? '.' : nombre < 100 ? '\u00a0: une grande en vaut dix.' : '\u00a0: une grande en vaut dix, une cerclée en vaut cent.'}
     </p>
   )
 }

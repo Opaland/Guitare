@@ -6,7 +6,7 @@ function fauxContexte(etat: string) {
   const reprises = vi.fn(() => Promise.resolve())
   const rien = () => undefined
   const reglage = { value: 0, setValueAtTime: rien, linearRampToValueAtTime: rien, exponentialRampToValueAtTime: rien }
-  const noeud = () => ({ gain: reglage, frequency: reglage, type: '', connect: (suivant: unknown) => suivant, disconnect: rien, start: rien, stop: rien, onended: null })
+  const noeud = () => ({ gain: reglage, frequency: reglage, type: '', setPeriodicWave: rien, connect: (suivant: unknown) => suivant, disconnect: rien, start: rien, stop: rien, onended: null })
   class Contexte {
     state = etat
     currentTime = 0
@@ -15,6 +15,7 @@ function fauxContexte(etat: string) {
     createGain = noeud
     createWaveShaper = noeud
     createOscillator = noeud
+    createPeriodicWave = () => ({})
   }
   vi.stubGlobal('AudioContext', Contexte)
   vi.stubGlobal('window', { dispatchEvent: () => true })
@@ -30,10 +31,12 @@ describe('un son manque, hors ligne (#124, #176)', () => {
   })
 
   /** Un réseau dont on choisit les pannes, et des instruments qui notent ce qu'ils jouent, avec quels enregistrements. */
-  async function banc(rate: (url: string) => boolean, illisible: (url: string) => boolean = () => false) {
+  async function banc(rate: (url: string) => boolean, illisible: (url: string) => boolean = () => false, reseau?: EventTarget) {
     let heure = 1000
     vi.spyOn(performance, 'now').mockImplementation(() => heure)
     fauxContexte('suspended')
+    if (reseau) vi.stubGlobal('window', { dispatchEvent: () => true, addEventListener: reseau.addEventListener.bind(reseau) })
+    const ondes: number[][] = []
     const etat = { rate, illisible }
     const demandes: string[] = []
     const decoder = vi.fn(async (octets: ArrayBuffer) => {
@@ -52,23 +55,25 @@ describe('un son manque, hors ligne (#124, #176)', () => {
     const Contexte = AudioContext as unknown as new () => { createOscillator: () => object }
     vi.stubGlobal('AudioContext', class extends Contexte {
       suspend = async () => undefined
+      declare createPeriodicWave: (r: Float32Array, i: Float32Array) => object
       constructor() {
         super()
         const creer = this.createOscillator
         this.createOscillator = () => (simples(), creer())
+        this.createPeriodicWave = (_: Float32Array, image: Float32Array) => (ondes.push([...image].map((x) => Math.round(x * 10) / 10)), {})
       }
     })
-    const instruments: { sons: string[]; joues: number[]; arretes: number }[] = []
+    const instruments: { sons: string[]; joues: number[]; forces: number[]; arretes: number }[] = []
     vi.doMock('smplr', () => ({
       Scheduler: () => ({}),
       Sampler: (_: unknown, { buffers }: { buffers: object }) => {
-        const moi = { sons: Object.keys(buffers), joues: [] as number[], arretes: 0 }
+        const moi = { sons: Object.keys(buffers), joues: [] as number[], forces: [] as number[], arretes: 0 }
         instruments.push(moi)
-        return { ready: Promise.resolve(), start: ({ note }: { note: number }) => void moi.joues.push(note), stop: () => void moi.arretes++, dispose: () => void moi.arretes++ }
+        return { ready: Promise.resolve(), start: ({ note, velocity }: { note: number; velocity: number }) => void (moi.joues.push(note), moi.forces.push(velocity)), stop: () => void moi.arretes++, dispose: () => void moi.arretes++ }
       },
     }))
     const synthe = await import('../../src/audio/synthe')
-    return { ...synthe, etat, demandes, decoder, simples, instruments, attendre: (ms: number) => void (heure += ms) }
+    return { ...synthe, etat, demandes, decoder, simples, instruments, ondes, attendre: (ms: number) => void (heure += ms) }
   }
 
   for (const panne of ['introuvable', 'illisible'] as const) {
@@ -129,6 +134,52 @@ describe('un son manque, hors ligne (#124, #176)', () => {
     b.jouerNote(65)
     expect(b.simples).toHaveBeenCalledTimes(3)
     expect(b.demandes).toHaveLength(70)
+  })
+
+  it('le réseau revient : la note suivante redemande sans attendre trente secondes (#182)', async () => {
+    const reseau = new EventTarget()
+    const b = await banc(() => true, undefined, reseau)
+    b.jouerNote(60)
+    await b.preparer()
+    b.etat.rate = () => false
+    b.attendre(1000)
+    reseau.dispatchEvent(new Event('online'))
+    b.jouerNote(62)
+    await b.preparer()
+    expect(b.demandes).toHaveLength(70)
+  })
+
+  it('le réseau revient pendant une lecture qui échoue ensuite : la note suivante redemande quand même (#182)', async () => {
+    const reseau = new EventTarget()
+    const b = await banc(() => true, undefined, reseau)
+    const premiere = b.chargerLesSons()
+    reseau.dispatchEvent(new Event('online'))
+    await premiere
+    b.etat.rate = () => false
+    await b.chargerLesSons()
+    expect(b.demandes).toHaveLength(70)
+  })
+
+  it('un accord joue chaque note moins fort qu’une note seule', async () => {
+    const b = await banc(() => false)
+    await b.preparer()
+    b.jouerNote(60, 1, 'corde')
+    b.jouerAccord([40, 47, 52, 55, 59, 64])
+    expect(b.instruments.flatMap((i) => i.forces)).toEqual([100, 64, 64, 64, 64, 64, 64])
+  })
+
+  it('une note de secours grave porte des harmoniques, pour s’entendre sur un téléphone ; une aiguë reste simple', async () => {
+    const b = await banc(() => true)
+    b.jouerNote(64)
+    expect(b.ondes).toEqual([])
+    // Le mi grave et le sol (196 Hz) : sous le seuil tous les deux.
+    b.jouerNote(55)
+    b.jouerNote(40)
+    expect(b.ondes).toHaveLength(2)
+    // Au-dessus de la note, de quoi être entendu : l'octave et les suivantes.
+    expect(b.ondes[0]!.slice(2).filter((x) => x > 0).length).toBeGreaterThanOrEqual(3)
+    // La note elle-même reste la plus forte : l'oreille entend la même hauteur.
+    expect(Math.max(...b.ondes[0]!)).toBe(b.ondes[0]![1])
   })
 
   it('un son qui n’en finit pas d’arriver ne retient pas les autres', async () => {

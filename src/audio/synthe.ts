@@ -33,12 +33,22 @@ const PATIENCE = 3000
 let lecture: Promise<void> | undefined
 let derniereLecture: number | undefined
 
+let reseauRevenu = false
+
+// Le réseau revenu, la prochaine note redemande sans attendre (#182).
+globalThis.window?.addEventListener?.('online', () => {
+  derniereLecture = undefined
+  // Arrivé pendant une lecture encore en route : son échec ne doit pas relancer l'attente.
+  reseauRevenu = true
+})
+
 /** Lit et décode les sons qui manquent, sans attendre un toucher (le décodage n'ouvre pas l'enceinte). Un son raté ne prive que de lui (#176). */
 export function chargerLesSons(): Promise<void> {
   if (lecture) return lecture
   const liste = manquants()
   if (!liste.length || (derniereLecture !== undefined && performance.now() - derniereLecture < AVANT_DE_REDEMANDER)) return Promise.resolve()
   const decodeur = new OfflineAudioContext(1, 1, 44100)
+  reseauRevenu = false
   lecture = Promise.allSettled(
     liste.map(async ({ t, nom }) => {
       const reponse = await fetch(`./sons/${DOSSIERS[t]}/${nom}.mp3`)
@@ -46,7 +56,7 @@ export function chargerLesSons(): Promise<void> {
       decodes[t][nom] = await decodeur.decodeAudioData(await reponse.arrayBuffer())
     }),
   ).then(() => {
-    derniereLecture = performance.now()
+    derniereLecture = reseauRevenu ? undefined : performance.now()
     lecture = undefined
   })
   return lecture
@@ -180,12 +190,18 @@ function suivre(o: OscillatorNode): void {
   o.onended = () => coups.delete(o)
 }
 
+const GRAVE = 200
+/** La force de chaque harmonique : le continu, puis la note, la plus forte, puis l'octave et les suivantes. */
+const HARMONIQUES = [0, 1, 0.8, 0.7, 0.5, 0.35, 0.25]
+
 /** Une note simple, sans enregistrement : moins belle, mais jamais muette ni en retard. */
 function noteDeSecours(hz: number, debut: number, secondes: number, force: number): void {
   const c = ctx()
   const o = c.createOscillator()
   const volume = c.createGain()
   o.type = 'triangle'
+  // La petite enceinte d'un téléphone ne rend presque rien d'une note grave : on lui ajoute des harmoniques, même note (#182).
+  if (hz < GRAVE) o.setPeriodicWave(c.createPeriodicWave(new Float32Array(HARMONIQUES.length), new Float32Array(HARMONIQUES)))
   o.frequency.setValueAtTime(hz, debut)
   volume.gain.setValueAtTime(0, debut)
   volume.gain.linearRampToValueAtTime(0.35 * force, debut + 0.01)
