@@ -10,7 +10,10 @@ export function montrerLeResultat(element: HTMLElement | null, aGarder: readonly
   const place = aGarder.length > 0 ? Math.min(...aGarder.map((e) => e.getBoundingClientRect().top)) - AU_DESSUS : 0
   // Déjà sortie, ou l'alerte est plus haut : plus rien à garder.
   if (place > 0 && top > 0) {
-    window.scrollBy({ top: Math.max(0, Math.min(bottom - window.innerHeight, place)) })
+    const pas = Math.max(0, Math.min(bottom - window.innerHeight, place))
+    // Son début doit se voir, sinon la tape semble sans effet : la note cède alors l'air du dessus, et quelques pixels.
+    const manqueLeDebut = top + DEBUT - window.innerHeight - pas
+    window.scrollBy({ top: pas + Math.min(AU_DESSUS + 6, Math.max(0, manqueLeDebut)) })
     return
   }
   element.scrollIntoView({ block: element.offsetHeight > window.innerHeight ? 'start' : 'nearest' })
@@ -18,6 +21,9 @@ export function montrerLeResultat(element: HTMLElement | null, aGarder: readonly
 
 /** L'air laissé au-dessus de la note : elle pulse, et déborde un peu de sa place. */
 const AU_DESSUS = 14
+
+/** La marge d'une carte et une première ligne de titre. */
+const DEBUT = 44
 
 /** Un doigt qui retape au même endroit tombe à moins de cela, en pixels. */
 const AUTOUR_DU_DOIGT = 24

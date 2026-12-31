@@ -14,7 +14,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ## [0.42.0] — 2026-12-30 — Micro refusé : la partie continue
 
 - Micro refusé sur un morceau : l’écran le dit en deux phrases, et la partie continue.
-- « Comment l’autoriser ? » déplie les gestes, un par un, puis « Réessayer ».
+- « Comment l’autoriser ? » déplie les gestes à faire, un par un.
 - Sans micro du tout, ou micro coupé, « Réessayer » reste sous la main, comme avant.
 
 ## [0.41.0] — 2026-12-30 — Le vrai instrument à portée de main
