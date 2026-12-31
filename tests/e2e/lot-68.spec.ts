@@ -49,8 +49,9 @@ function verifier(ou: string, vues: Awaited<ReturnType<typeof mesurer>>, lignes:
       const note = `${ou}, note ${i + 1}`
       expect(Math.abs(r.place - PLACES[midi]!), `${note} : ${midi} vu à ${r.place}`).toBeLessThan(0.1)
       if (temps >= 1) expect(Math.abs(r.taille - 1), `${note} : un interligne`).toBeLessThan(0.08)
-      // Une petite ligne se resserre avec le battement de la note à jouer.
-      expect(r.petites.map((p) => Math.round(p.place)), note).toEqual(PETITES[midi] ?? [])
+      // À leur place exacte, même autour de la note à jouer : elles s'alignent d'une note à l'autre (lot 70).
+      expect(r.petites, note).toHaveLength((PETITES[midi] ?? []).length)
+      r.petites.forEach((p, j) => expect(Math.abs(p.place - PETITES[midi]![j]!), `${note} : petite ligne ${j + 1} à ${p.place}`).toBeLessThan(0.04))
       for (const p of r.petites) expect(p.visible && p.depasse >= 1.5, note).toBe(true)
       expect(r.gauche, `${note} : après la clé`).toBeGreaterThan(i === 0 ? cle.droite : ronds[i - 1]!.droite + (r.petites[0]?.depasse ?? 0) + (ronds[i - 1]!.petites[0]?.depasse ?? 0) + 1)
       expect(r.droite, note).toBeLessThanOrEqual(r.bord + 1)
@@ -131,7 +132,10 @@ test('sur la portée, le vrai clavier fait avancer la note, et l’anneau la mon
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
   await expect(page.locator('.sur-portee .ligne:not(.partie) .ronde-faite')).toHaveCount(1, { timeout: 20_000 })
-  expect(await page.locator('.ronde-active').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('4px')
+  // L'anneau bat, de 4 à 7 px.
+  const anneau = await page.locator('.ronde-active').evaluate((e) => Math.max(...[...getComputedStyle(e).boxShadow.matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]))))
+  expect(anneau).toBeGreaterThanOrEqual(4)
+  expect(anneau).toBeLessThanOrEqual(7)
   // Le rond s'efface en douceur : on attend la fin du fondu (rouge en CI le 31/12, lu à mi-chemin).
   await expect.poll(() => page.locator('.ligne:not(.partie) .ronde-faite').first().evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.6)
 })

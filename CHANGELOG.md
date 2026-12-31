@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.47.1] — 2026-12-31 — Une portée qui ne bouge pas
+
+- Les petites lignes des notes graves restent en place quand c’est leur tour.
+- La note à jouer garde sa taille : c’est l’anneau autour d’elle qui bat.
+- Sans la portée, rien ne change : la note à jouer grossit toujours un peu.
+
 ## [0.47.0] — 2026-12-31 — Neuf airs de plus au piano
 
 - Pour les fêtes : « Douce nuit » et « Mon beau sapin ».

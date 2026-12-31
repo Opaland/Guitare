@@ -80,6 +80,7 @@ suivant ; le reste est noté ici.
 | 67 | Restes des lots 56, 57, 60 et 61 : message hors ligne plus juste et pas de « Il y a du nouveau » à tort (#180), sons de secours (#182), étoile cerclée pour cent (#187), signes des petits ronds (#188) ; revue : `docs/revues/lot-67.md` | livré |
 | 68 | La vraie portée, en option dans les morceaux au piano : ronds et lapins sur les cinq lignes, en clé de sol (demande de Cédric du 31/12) ; revue : `docs/revues/lot-68.md` | livré |
 | 69 | Neuf airs de plus au piano, recopiés de partitions du domaine public, jusqu’au Fa aigu (demande de Cédric du 31/12) ; revue : `docs/revues/lot-69.md` | livré |
+| 70 | Sur la portée, les petites lignes du Si et du Sol graves restent alignées quand c’est leur tour ; revue : `docs/revues/lot-70.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
