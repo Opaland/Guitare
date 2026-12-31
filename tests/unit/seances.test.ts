@@ -29,7 +29,7 @@ describe('les séances de cinq minutes', () => {
       if (nouvelles.length > 0) expect(s.etapes.some((e) => e.route === (surLaGuitare ? 'parents/gommettes-guitare' : 'parents/gommettes')), `séance ${s.numero}`).toBe(true)
     }
     expect([...annoncees].sort((x, y) => x - y)).toEqual([CORDES[0]!.midi, 55, 59, 64])
-    expect(materiel(SEANCES[2]!)).toContain('l’une à oreilles')
+    expect(materiel(SEANCES[2]!)).toContain('dessinez deux oreilles')
   })
 
   it('le dessin montre ce que dit le mot, et rien d’autre (lot 65)', () => {
@@ -44,7 +44,7 @@ describe('les séances de cinq minutes', () => {
         for (const [objet, mot] of Object.entries(MOTS)) if (!c.notes) expect(c.dessins!.includes(objet as Objet), `${qui} : ${objet}`).toBe(mot.test(c.texte))
       }
     }
-    expect(direMateriel(SEANCES[2]!.materiel)).toBe('la guitare, accordée avant ; deux gommettes, l’une à oreilles')
+    expect(direMateriel(SEANCES[2]!.materiel)).toBe('la guitare, accordée avant ; deux gommettes : sur l’une, dessinez deux oreilles')
   })
 
   it('toute séance avec la guitare rappelle de l’accorder avant (étude, E19)', () => {

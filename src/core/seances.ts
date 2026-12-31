@@ -97,7 +97,7 @@ export const SEANCES: readonly Seance[] = [
     titre: 'La grosse voix et la petite voix',
     materiel: [
       { dessins: ['guitare'], texte: 'La guitare, accordée avant' },
-      { notes: [40, 64], texte: 'Deux gommettes, l’une à oreilles' },
+      { notes: [40, 64], texte: 'Deux gommettes : sur l’une, dessinez deux oreilles' },
     ],
     bref: 'guitare, gommettes',
     etapes: [
@@ -234,7 +234,7 @@ export function seancesPour(guitareJouet: boolean, reperes: Reperes = reperesCou
   })
 }
 
-/** Le matériel en une phrase, pour qui écoute l'écran : « la guitare, accordée avant ; deux gommettes, l’une à oreilles ». */
+/** Le matériel en une phrase, pour qui écoute l'écran : « la guitare, accordée avant ; deux gommettes : sur l’une, dessinez deux oreilles ». */
 export const direMateriel = (choses: readonly Chose[]): string => choses.map((c) => c.texte.charAt(0).toLowerCase() + c.texte.slice(1)).join(' ; ')
 
 /** Sans ce geste, la même séance reviendrait le lendemain (#143). */

@@ -916,6 +916,11 @@ html:has(.nouveaute):has(.barre) { scroll-padding-bottom: 6rem; }
 @media (max-height: 700px) and (orientation: portrait) {
   .page.accueil { gap: 8px; padding-top: 8px; }
   .accueil .tuiles { gap: 10px; }
+  /* Les dessins du matériel aussi : la carte ne pousse pas les jeux sous la barre (relecture du lot 65). */
+  .lien-seance.avec-dessins { padding-block: 9px; }
+  .lien-seance .dessins { gap: 2px 3px; }
+  .lien-seance .dessins svg:not(.signe) { width: 26px; height: 26px; }
+  .lien-seance .dessins .gommette { max-width: 24px; }
   .accueil .tuile { min-height: 104px; padding-block: 8px; gap: 4px; }
 }
 /* Couché et bas, elle reste à sa place au bout de la page. */

@@ -326,7 +326,7 @@ test('séance 3 : la gommette de l’ours est annoncée dans le matériel (revue
   await page.reload()
   const seance = page.getByTestId('seance-du-jour')
   await expect(seance).toContainText('n° 3 sur 8')
-  await expect(seance).toContainText('Deux gommettes, l’une à oreilles')
+  await expect(seance).toContainText('Deux gommettes : sur l’une, dessinez deux oreilles')
   await expect(seance.locator('.materiel .gommette.ours')).toHaveCount(1)
   // « Voir où coller » arrive sur le chevalet de la guitare, pas sur les sept couleurs du clavier.
   await page.setViewportSize({ width: 360, height: 640 })
