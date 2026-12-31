@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.43.0] — 2026-12-30 — « Rien n’avance ? » : deux boutons
+
+- Rien n’avance au micro ? Deux boutons : vérifier l’instrument, ou jouer à l’écran.
+- À la guitare aussi, un geste suffit pour continuer le morceau sur les cordes de l’écran.
+- L’aide prend la place de « J’écoute… » : rien ne bouge sous les doigts de l’enfant.
+
 ## [0.42.0] — 2026-12-30 — Micro refusé : la partie continue
 
 - Micro refusé sur un morceau : l’écran le dit en deux phrases, et la partie continue.

@@ -69,7 +69,7 @@ test('micro rendu muet par l’appareil : l’écran le dit au lieu d’accuser 
   await expect(page.getByTestId('entendu')).toContainText('La')
   await rendreMuette(page, true)
   await expect(page.getByRole('alert')).toContainText('Le micro s’est arrêté', { timeout: 6000 })
-  await expect(page.getByTestId('vers-controle')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0)
   await expect(page.getByRole('alert')).toContainText('fermez complètement l’application puis rouvrez-la')
   await expect.poll(() => etatDuFauxMicro(page)).toBe('ended')
   await rendreMuette(page, false)

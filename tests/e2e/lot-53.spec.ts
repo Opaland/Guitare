@@ -350,12 +350,12 @@ for (const police of POLICES) for (const [largeur, hauteur] of [[640, 360], [844
     }
   })
 
-  test(`clavier non appris, ${largeur} × ${hauteur}${police && `, ${police}`} : « Contrôlez le clavier » arrive sans sortir la note ni la touche, puis la page revient`, async ({ page }) => {
+  test(`clavier non appris, ${largeur} × ${hauteur}${police && `, ${police}`} : « Vérifier le clavier » arrive sans sortir la note ni la touche, puis la page revient`, async ({ page }) => {
     // Rien pendant dix secondes, puis la note attendue (Sol).
     await fauxMicro(page, [{ midi: 67, debut: 11, duree: 0.8 }])
     await ouvrir(page, 'morceaux/coucou', largeur, hauteur, 100, police)
     await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-    const aide = page.getByTestId('vers-controle')
+    const aide = page.getByTestId('rien-n-avance')
     await expect(aide).toBeVisible({ timeout: 12_000 })
     await expect(aide).toBeInViewport({ ratio: 1 })
     await expect(page.locator('.ronde-active')).toBeInViewport({ ratio: 1 })

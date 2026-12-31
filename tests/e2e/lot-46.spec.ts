@@ -74,7 +74,7 @@ for (const police of ['', 'DejaVu Sans']) {
       if (gros) await page.addStyleTag({ content: `html { font-size: ${taille}% !important }` })
       await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
       await expect(page.getByTestId('entendu')).toContainText('ne ressemble à aucune touche')
-      const aide = page.getByTestId('refaire-controle')
+      const aide = page.getByTestId('rien-n-avance')
       const ecouter = page.getByRole('button', { name: 'Écouter' })
       await expect(aide).toHaveCount(0)
       const avant = (await ecouter.boundingBox())!
@@ -116,8 +116,8 @@ test('clavier appris : l’aide s’efface dès que la touche est reconnue (#137
   await fauxMicro(page, [{ midi: 67.2, duree: 9 }, { midi: 68.2, debut: 11, duree: 0.8 }])
   await page.goto('./#/morceaux/coucou')
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
-  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 10_500 })
-  await expect(page.getByTestId('refaire-controle')).toHaveCount(0, { timeout: 6_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 10_500 })
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0, { timeout: 6_000 })
 })
 
 test('clavier appris, 320 × 568 : même avant tout son, « Écouter » ne bouge pas quand l’aide arrive (#137)', async ({ page }) => {
@@ -129,24 +129,24 @@ test('clavier appris, 320 × 568 : même avant tout son, « Écouter » ne bouge
   await expect(page.getByTestId('entendu')).toContainText('aucune note')
   const ecouter = page.getByRole('button', { name: 'Écouter' })
   const avant = (await ecouter.boundingBox())!
-  await expect(page.getByTestId('refaire-controle')).toContainText('Aucune note.', { timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance')).toContainText('Aucune note.', { timeout: 12_000 })
   expect(Math.abs((await ecouter.boundingBox())!.y - avant.y)).toBeLessThanOrEqual(1)
 })
 
-test('clavier appris, 640 × 360 à 200 % : la page glisse pour l’aide sans perdre la note, et revient à la bonne touche (#137)', async ({ page }) => {
-  await page.setViewportSize({ width: 640, height: 360 })
+test('clavier appris, 320 × 440 à 150 % : la page glisse pour l’aide sans perdre la note, et revient à la bonne touche (#137)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 440 })
   await page.addInitScript((p) => localStorage.setItem('doremi.clavier', p), PROFIL)
   await fauxMicro(page, [{ midi: 67.2, duree: 10 }, { midi: 68.2, debut: 12, duree: 0.8 }])
   await page.goto('./#/morceaux/coucou')
-  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  await page.addStyleTag({ content: 'html { font-size: 150% !important }' })
   await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
   const y = () => page.evaluate(() => window.scrollY)
   await expect(page.getByTestId('entendu')).toBeVisible()
   expect(await y()).toBe(0)
-  await expect(page.getByTestId('refaire-controle')).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByTestId('rien-n-avance')).toBeVisible({ timeout: 12_000 })
   expect(await y()).toBeGreaterThan(0)
   await expect(page.locator('.ronde-active')).toBeInViewport({ ratio: 1 })
-  await expect(page.getByTestId('refaire-controle')).toHaveCount(0, { timeout: 8_000 })
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0, { timeout: 8_000 })
   await expect.poll(y).toBe(0)
 })
 
@@ -171,7 +171,7 @@ test('clavier appris : pas d’aide pendant « Écouter » (#137)', async ({ pag
   await page.getByRole('button', { name: 'Écouter' }).click()
   await page.waitForTimeout(9_500)
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
-  await expect(page.getByTestId('refaire-controle')).toHaveCount(0)
+  await expect(page.getByTestId('rien-n-avance')).toHaveCount(0)
 })
 
 for (const [sens, signe] of [['haut', 1], ['bas', -1]] as const) {
