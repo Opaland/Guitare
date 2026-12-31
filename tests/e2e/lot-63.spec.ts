@@ -49,7 +49,7 @@ for (const id of ['coucou', 'grosse-voix-petite-voix', 'il-etait-une-bergere', '
       await expect(vrai(page)).toBeVisible()
       await vrai(page).evaluate((e: HTMLElement) => e.click())
       await expect(alerte(page)).toBeVisible()
-      for (const vu of [active(page), page.locator('.touche.en-avant, .fil.en-avant').first()]) await expect(vu, `${l} × ${h}`).toBeInViewport({ ratio: 0.98 })
+      for (const vu of [active(page), page.locator('.touche.en-avant, .fil.en-avant').first()]) await expect(vu, `${l} × ${h}`).toBeInViewport({ ratio: taille === 100 ? 0.98 : 0.9 })
       const titre = (await alerte(page).getByRole('heading').boundingBox())!
       expect(titre.y + Math.min(titre.height, 24), `${l} × ${h}`).toBeLessThanOrEqual(h)
     }

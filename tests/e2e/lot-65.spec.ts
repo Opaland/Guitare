@@ -25,13 +25,13 @@ for (const [reperes, mi] of [['piano', 'lapin orange'], ['gommettes', 'jaune']] 
     await expect(choses(page)).toHaveCount(2)
     await expect(choses(page).nth(0)).toContainText('La guitare, accordée avant')
     await expect(choses(page).nth(0).locator('.dessin-guitare')).toBeVisible()
-    await expect(choses(page).nth(1)).toContainText('Deux gommettes, l’une à oreilles')
+    await expect(choses(page).nth(1)).toContainText('Deux gommettes : sur l’une, dessinez deux oreilles')
     await expect(choses(page).nth(1).locator('.gommette')).toHaveCount(2)
     await expect(choses(page).nth(1).locator('.gommette.ours')).toHaveCount(1)
     // La couleur n'est que dans le dessin : il la dit au lecteur d'écran.
     await expect(choses(page).nth(1).getByRole('img')).toHaveAccessibleName(`Gommettes : ${mi}, à oreilles ; ${mi}`)
     await page.goto('./#/')
-    await expect(page.getByTestId('annonce').getByRole('img')).toHaveAccessibleName('Il vous faut : la guitare, accordée avant ; deux gommettes, l’une à oreilles')
+    await expect(page.getByTestId('annonce').getByRole('img')).toHaveAccessibleName('Il vous faut : la guitare, accordée avant ; deux gommettes : sur l’une, dessinez deux oreilles')
     await expect(page.getByTestId('annonce').locator('.gommette')).toHaveCount(2)
   })
 }
@@ -41,7 +41,19 @@ test('séance 3, guitare-jouet : le téléphone et le jouet, rien à accorder ni
   await ouvrir(page, 'parents', 390, 844)
   await expect(choses(page)).toHaveText(['Le téléphone ou la tablette', 'La guitare-jouet, comme elle est'])
   await expect(choses(page).locator('.gommette')).toHaveCount(0)
+  await page.goto('./#/')
+  await expect(page.getByTestId('annonce').getByRole('img')).toHaveAccessibleName('Il vous faut : le téléphone ou la tablette ; la guitare-jouet, comme elle est')
+  await expect(page.getByTestId('annonce').locator('.gommette')).toHaveCount(0)
 })
+
+for (const [reperes, combien] of [['piano', 0], ['gommettes', 7]] as const) {
+  test(`séance 2, repères ${reperes} : sur l’accueil, ${combien} gommettes à préparer`, async ({ page }) => {
+    await famille(page, { reperes, faites: [1] })
+    await ouvrir(page, '', 390, 844)
+    await expect(page.getByTestId('annonce').locator('[data-objet="clavier"] path').first()).toBeVisible()
+    await expect(page.getByTestId('annonce').locator('.gommette')).toHaveCount(combien)
+  })
+}
 
 test('séances 7 et 8 : « le clavier ou l’écran », les deux dessins côte à côte', async ({ page }) => {
   await famille(page, { faites: [1, 2, 3, 4, 5, 6] })
@@ -83,7 +95,11 @@ for (const guitare of ['vraie', 'jouet']) for (const reperes of ['piano', 'gomme
       const carte = (await annonce.boundingBox())!
       const dessins = (await annonce.getByRole('img').boundingBox())!
       expect(dessins.x + dessins.width, `séance ${n}`).toBeLessThanOrEqual(carte.x + carte.width)
-      if (taille === 100 && hauteur >= 640) for (const t of await page.locator('.tuile').all()) await expect(t, `séance ${n}`).toBeInViewport({ ratio: 1 })
+      // La barre du bas recouvre ce qui passe dessous : « à l'écran » ne suffit pas.
+      if (taille === 100 && hauteur >= 640) {
+        const bas = await page.locator('.tuile').last().evaluate((t) => t.getBoundingClientRect().bottom - document.querySelector('.barre')!.getBoundingClientRect().top)
+        expect(bas, `séance ${n} : le dernier jeu et la barre`).toBeLessThanOrEqual(0)
+      }
       await annonce.click()
       await expect(choses(page).first()).toBeVisible()
       expect(await debordement(page), `séance ${n}`).toBeLessThanOrEqual(0)

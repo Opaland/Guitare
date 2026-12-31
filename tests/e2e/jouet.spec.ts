@@ -62,7 +62,7 @@ test('guitare-jouet : après trois cordes très loin de leur note, l’écran pr
   await page.goto('./#/parents')
   const seance = page.locator('.carte', { hasText: 'Séance du jour' }).first()
   await expect(seance).toContainText('n° 3 sur 8')
-  await expect(seance).toContainText('on ne l’accorde pas')
+  await expect(seance).toContainText('La guitare-jouet, comme elle est')
   await expect(seance.getByRole('link', { name: 'Accorder la guitare' })).toHaveCount(0)
   await expect(seance.getByRole('link', { name: 'Ouvrir « L’ours et l’oiseau »' })).toHaveAttribute('href', '#/oreille?de=parents')
 
