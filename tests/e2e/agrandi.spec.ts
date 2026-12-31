@@ -183,6 +183,8 @@ for (const taille of [100, 150]) {
   test(`morceau de piano au micro, texte à ${taille} % : l’aide se voit et « Écouter » reste à l’écran (#97)`, async ({ page }) => {
     await fauxMicro(page, [])
     await ouvrir(page, 'morceaux/coucou', taille, 360, 640)
+    // La police large de la CI : sous WebKit, « Écouter » sortait de 11 px à 150 % (lot 64).
+    await page.addStyleTag({ content: "body { font-family: 'DejaVu Sans' !important; }" })
     await page.getByRole('button', { name: 'Jouer sur le vrai clavier' }).click()
     const aide = page.getByTestId('rien-n-avance')
     await expect(page.getByTestId('entendu')).toBeVisible()
