@@ -848,9 +848,9 @@ body { overflow-wrap: anywhere; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) { .arretee-seule { padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; } }
-/* Écran couché très étroit : le dessin de la guitare n'a pas besoin de la largeur du clavier, « Stop » reste entier (#184). */
+/* Écran couché très étroit : les accords, assez larges, sont moins hauts, et « Stop » reste entier. Les colonnes ne bougent pas (#184). */
 @media (orientation: landscape) and (max-height: 340px) and (max-width: 560px) {
-  .page:has(.ronde-magique):has(.diagramme) { grid-template-columns: minmax(0, 1fr) max(264px, 50% - 4px); }
+  .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] .accord { min-height: 48px; }
 }
 
 /* Là où les battements sont à côté du bouton, ou le dessin à côté des accords, il n'y a pas de place à garder. */

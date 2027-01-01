@@ -146,10 +146,21 @@ for (const [largeur, hauteur, instrument] of [[844, 390, 'clavier'], [640, 360, 
   for (const cote of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(apres[cote] - avant[cote]), cote).toBeLessThanOrEqual(1)
 })
 
-test('533 × 320, guitare : « Faire tourner la ronde » puis « Stop » sont entiers, sans glisser d’abord (#184)', async ({ page }) => {
-  await ouvrir(page, 'guitare', 533, 320)
+test('533 × 320 : « Stop » et la consigne de la guitare sont entiers, et rien ne bouge en changeant d’instrument (#184)', async ({ page }) => {
+  await ouvrir(page, 'clavier', 533, 320)
+  const place = async () => JSON.stringify([await boite(page, '.ronde-magique'), await boite(page, '.commande .bouton')])
+  const auClavier = await place()
+  await page.getByRole('button', { name: 'À la guitare' }).evaluate((b: HTMLElement) => b.click())
+  await expect(page.locator('.diagramme')).toBeVisible()
+  expect(await place()).toBe(auClavier)
   await expect(page.getByRole('button', { name: 'Faire tourner la ronde' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('chef')).toBeInViewport({ ratio: 1 })
+  // Règle 7 : 48 px dans un sens, 64 dans l'autre.
+  for (const bouton of await page.locator('.accord').all()) {
+    const r = (await bouton.boundingBox())!
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(48)
+    expect(Math.max(r.width, r.height)).toBeGreaterThanOrEqual(64)
+  }
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })

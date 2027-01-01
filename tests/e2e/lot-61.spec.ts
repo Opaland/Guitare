@@ -174,6 +174,15 @@ test('lecteur d’écran : le Si grave se dit autrement que le Si du haut (#205)
   await expect(page.getByTestId('partition').getByRole('img', { name: /^Si grave,/ }).first()).toBeAttached()
 })
 
+test('lecteur d’écran : « Sol grave » au piano ; à la guitare, la corde de Sol et de Si ne se disent pas « graves » (#205)', async ({ page }) => {
+  await page.goto('./#/morceaux/frere-jacques/ligne/7')
+  await expect(page.getByTestId('partition').getByRole('img', { name: /^Sol grave,/ }).first()).toBeAttached()
+  await page.goto('./#/morceaux/escalier-trois-cordes')
+  const partition = page.getByTestId('partition')
+  await expect(partition.getByRole('img', { name: /^Sol,/ }).first()).toBeAttached()
+  await expect(partition.getByRole('img', { name: /^(Sol|Si) grave,/ })).toHaveCount(0)
+})
+
 test('dans la liste, un sapin signale les trois airs de Noël, sans cacher leurs ronds (#205)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('./#/morceaux')

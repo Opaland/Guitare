@@ -81,6 +81,7 @@ suivant ; le reste est noté ici.
 | 68 | La vraie portée, en option dans les morceaux au piano : ronds et lapins sur les cinq lignes, en clé de sol (demande de Cédric du 31/12) ; revue : `docs/revues/lot-68.md` | livré |
 | 69 | Neuf airs de plus au piano, recopiés de partitions du domaine public, jusqu’au Fa aigu (demande de Cédric du 31/12) ; revue : `docs/revues/lot-69.md` | livré |
 | 70 | Sur la portée, les petites lignes du Si et du Sol graves restent alignées quand c’est leur tour ; revue : `docs/revues/lot-70.md` | livré |
+| 71 | Petits repères : sapin sur les airs de Noël, « grave » sur la partition au lecteur d’écran (#205), « Stop » entier à 533 × 320 (#184), délai de la CI face à un miroir lent (#201) ; revue : `docs/revues/lot-71.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -172,7 +173,8 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
-- Lot 69, airs : « Écouter » sous l'écran au micro avec deux rangées sur petit téléphone, airs de Noël non signalés, Si et Sol graves annoncés comme les aigus, jamais joués sur le vrai piano.
+- Lot 71 : consigne coupée à 533 × 320 et 130 % ; la touche à l’écran ne dit pas « grave » ; #199 (test de la marge iPhone) et #204 (portée) non traités.
+- Lot 69, airs : « Écouter » sous l'écran au micro avec deux rangées sur petit téléphone (#205), jamais joués sur le vrai piano.
 - Lot 68, portée : une seule à la fois sur téléphone, durées sans hampes ni mesures, noms absents sous 21 px, jamais essayée avec un enfant.
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).
 - Hors ligne (lot 56) : #180.
