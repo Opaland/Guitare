@@ -1,5 +1,5 @@
 import { couleur, nom } from '../core/notes'
-import { estOurs, hauteurRonde, largeurRonde } from '../core/partition'
+import { estGrave, estOurs, hauteurRonde, largeurRonde } from '../core/partition'
 import { LignesAjoutees } from './Portee'
 import { Signe } from './Signe'
 
@@ -16,7 +16,7 @@ export function Ronde({ midi, temps, etat, echelle, decalage, portee }: { midi: 
       className={`ronde ronde-${etat}${estOurs(midi) ? ' ours' : ''}`}
       style={{ top: decalage, background: c.fond, color: c.texte, height: hauteur, width: largeurRonde(midi, temps) * echelle, fontSize: Math.max(10, hauteur * 0.26) }}
       role="img"
-      aria-label={`${nom(midi)}${estOurs(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps > 1 ? ', un peu longue' : temps < 1 ? ', courte' : ''}`}
+      aria-label={`${nom(midi)}${estGrave(midi) ? ' grave' : ''}, ${c.nom}${temps >= 2 ? ', longue' : temps > 1 ? ', un peu longue' : temps < 1 ? ', courte' : ''}`}
       aria-current={etat === 'active' ? 'step' : undefined}
     >
       {/* Sous 9 px, le signe ne se reconnaît plus (#188). */}

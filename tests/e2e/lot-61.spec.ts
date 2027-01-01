@@ -167,3 +167,23 @@ test('568 × 320 : sur les plus petits ronds, le signe fait au moins 9 px et le 
     expect(r.dedans, 'le signe reste dans son rond').toBe(true)
   }
 })
+
+test('lecteur d’écran : le Si grave se dit autrement que le Si du haut (#205)', async ({ page }) => {
+  const grave = MORCEAUX.find((m) => m.lignes.flat().some((n) => n.midi === 59))!
+  await page.goto(`./#/morceaux/${grave.id}/ligne/${grave.lignes.findIndex((l) => l.some((n) => n.midi === 59)) + 1}`)
+  await expect(page.getByTestId('partition').getByRole('img', { name: /^Si grave,/ }).first()).toBeAttached()
+})
+
+test('dans la liste, un sapin signale les trois airs de Noël, sans cacher leurs ronds (#205)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('./#/morceaux')
+  await expect(page.locator('.carte-morceau .sapin')).toHaveCount(3)
+  for (const titre of ['Vive le vent (Jingle Bells)', 'Douce nuit', 'Mon beau sapin']) {
+    const carte = page.getByRole('link', { name: `${titre}, air de Noël` })
+    const sapin = (await carte.locator('.sapin').boundingBox())!
+    for (const rond of await carte.locator('.apercu > span').all()) {
+      const r = (await rond.boundingBox())!
+      expect(sapin.x + sapin.width <= r.x || r.x + r.width <= sapin.x || sapin.y + sapin.height <= r.y + 1 || r.y + r.height <= sapin.y, titre).toBe(true)
+    }
+  }
+})

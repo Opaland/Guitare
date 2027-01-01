@@ -145,3 +145,11 @@ for (const [largeur, hauteur, instrument] of [[844, 390, 'clavier'], [640, 360, 
   const apres = (await dessin(page, instrument).boundingBox())!
   for (const cote of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(apres[cote] - avant[cote]), cote).toBeLessThanOrEqual(1)
 })
+
+test('533 × 320, guitare : « Faire tourner la ronde » puis « Stop » sont entiers, sans glisser d’abord (#184)', async ({ page }) => {
+  await ouvrir(page, 'guitare', 533, 320)
+  await expect(page.getByRole('button', { name: 'Faire tourner la ronde' })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})

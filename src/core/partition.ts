@@ -43,6 +43,9 @@ export function tailleDesMots(largeurs: readonly number[], centres: readonly num
 /** La grosse corde de Mi est « l'ours » : même couleur que la petite, mais avec deux oreilles. */
 export const estOurs = (midi: number) => midi < 52
 
+/** Sous le Do du milieu : le Si et le Sol graves s'annoncent ainsi, sans quoi ils se disent comme les aigus (#205). */
+export const estGrave = (midi: number) => midi < 60
+
 /** Ce qui se dessine d'une note : sa hauteur et sa durée en temps. */
 type NoteDessinee = { midi: number; temps: number }
 

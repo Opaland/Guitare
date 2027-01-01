@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.47.2] — 2027-01-01 — Petits repères
+
+- Morceaux : un sapin signale les trois airs de Noël.
+- Petit écran couché : à la guitare, le bouton de la ronde reste entier à l’écran.
+- Lecteur d’écran : le Si grave et le Sol grave se disent « graves ».
+
 ## [0.47.1] — 2026-12-31 — Une portée qui ne bouge pas
 
 - Les petites lignes des notes graves restent en place quand c’est leur tour.
