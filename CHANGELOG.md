@@ -9,7 +9,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 - Morceaux : un sapin signale les trois airs de Noël.
 - Petit écran couché : à la guitare, le bouton de la ronde reste entier à l’écran.
-- Lecteur d’écran : le Si grave et le Sol grave se disent « graves ».
+- Lecteur d’écran : au piano, le Si grave et le Sol grave se disent « graves ».
 
 ## [0.47.1] — 2026-12-31 — Une portée qui ne bouge pas
 

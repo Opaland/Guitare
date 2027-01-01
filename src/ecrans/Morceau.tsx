@@ -282,7 +282,7 @@ export function Morceau({ morceau: entier, ligne }: { morceau: TypeMorceau; lign
     const mots = morceau.paroles && syllabes(morceau.paroles[l]!)
     return ligne.map((n, i) => {
       const r = debuts[l]! + i
-      const rond = <Ronde key={r} midi={n.midi} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} portee={portee && { interligne: portee.interligne, debord: debordDesPetitesLignes(ecart) }} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
+      const rond = <Ronde key={r} midi={n.midi} clavier={morceau.instrument === 'clavier'} temps={n.temps} echelle={echelle} decalage={decalage(n.midi)} portee={portee && { interligne: portee.interligne, debord: debordDesPetitesLignes(ecart) }} etat={r < courante ? 'faite' : r === courante ? 'active' : 'attente'} />
       if (!mots) return rond
       // Comme sur une partition chantée : la syllabe sous sa note, pour le parent (revue du lot 22).
       // Le lecteur d'écran a le texte entier, sans coupures, dans « Pour le parent ».

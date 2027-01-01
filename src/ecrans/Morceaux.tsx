@@ -36,12 +36,8 @@ function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) 
         ))}
       </span>
       <strong>{m.titre}</strong>
-      {m.noel && (
-        <span className="sapin" aria-hidden="true">
-          🎄
-        </span>
-      )}
       <span className="etoiles" aria-hidden="true">
+        {m.noel && <span className="sapin">🎄</span>}
         {[0, 1, 2].map((i) => (
           <Etoile key={i} pleine={i < etoiles} />
         ))}

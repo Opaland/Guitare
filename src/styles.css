@@ -297,8 +297,7 @@ button.touche:active { filter: brightness(0.9); }
 .groupe-morceaux h2 { font-size: 1.2rem; }
 .liste-morceaux { display: grid; gap: 12px; }
 .carte-morceau { display: grid; gap: 10px; align-content: space-between; min-height: 150px; padding: 14px; border-radius: var(--rayon); background: var(--carte); border: 2px solid var(--trait); text-decoration: none; box-shadow: 0 5px 0 rgb(43 33 64 / 0.1); }
-.carte-morceau { position: relative; }
-.carte-morceau .sapin { position: absolute; top: 4px; right: 8px; font-size: 1.4rem; line-height: 1; pointer-events: none; }
+.carte-morceau .sapin { margin-right: 8px; font-size: 1.2rem; line-height: 1; vertical-align: top; }
 .carte-morceau:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(43 33 64 / 0.1); }
 .carte-morceau strong { font-size: 1.05rem; line-height: 1.2; }
 .apercu { display: flex; align-items: center; gap: 3px; min-height: 40px; }
