@@ -26,7 +26,7 @@ function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) 
   const montees = monteesDe(apercu)
   const plusHaut = Math.max(...montees.values())
   return (
-    <a className="carte-morceau" href={lien(`morceaux/${m.id}`, de)} aria-label={`${m.titre}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
+    <a className="carte-morceau" href={lien(`morceaux/${m.id}`, de)} aria-label={`${m.titre}${m.noel ? ', air de Noël' : ''}${etoiles ? `, ${etoiles} étoile${etoiles > 1 ? 's' : ''}` : ''}`}>
       <span className="apercu" aria-hidden="true">
         {apercu.map((n, i) => (
           // Même repère que sur la partition : les aigus plus haut, d'un pas qui se voit en gris (#147, #179). Une seule rangée : sur une carte étroite, tous rapetissent ensemble.
@@ -37,6 +37,7 @@ function Carte({ m, etoiles, de }: { m: Morceau; etoiles: number; de: string }) 
       </span>
       <strong>{m.titre}</strong>
       <span className="etoiles" aria-hidden="true">
+        {m.noel && <span className="sapin">🎄</span>}
         {[0, 1, 2].map((i) => (
           <Etoile key={i} pleine={i < etoiles} />
         ))}

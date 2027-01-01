@@ -1,6 +1,6 @@
 import { CORDES } from './guitare'
 import { nom } from './notes'
-import { estOurs } from './partition'
+import { estGrave, estOurs } from './partition'
 
 /**
  * Ce que l'application dit au lecteur d'écran pendant qu'on joue (Inès, #156). Court : une voix qui
@@ -10,7 +10,7 @@ import { estOurs } from './partition'
 /** La note à jouer, et où : au clavier son nom suffit, « grave » à gauche du Do du milieu (Frère Jacques) ; à la guitare, la corde, avec le numéro qu'elle porte à l'écran. */
 export function direAJouer(midi: number, instrument: 'clavier' | 'guitare'): string {
   const corde = instrument === 'guitare' ? CORDES.find((c) => c.midi === midi) : undefined
-  const hauteur = estOurs(midi) || (instrument === 'clavier' && midi < 60) ? ' grave' : midi >= 72 ? ' aigu' : ''
+  const hauteur = estOurs(midi) || (instrument === 'clavier' && estGrave(midi)) ? ' grave' : midi >= 72 ? ' aigu' : ''
   return `À jouer : ${nom(midi)}${hauteur}${corde ? `, corde ${corde.numero}` : ''}`
 }
 

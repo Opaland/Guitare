@@ -297,6 +297,7 @@ button.touche:active { filter: brightness(0.9); }
 .groupe-morceaux h2 { font-size: 1.2rem; }
 .liste-morceaux { display: grid; gap: 12px; }
 .carte-morceau { display: grid; gap: 10px; align-content: space-between; min-height: 150px; padding: 14px; border-radius: var(--rayon); background: var(--carte); border: 2px solid var(--trait); text-decoration: none; box-shadow: 0 5px 0 rgb(43 33 64 / 0.1); }
+.carte-morceau .sapin { margin-right: 8px; font-size: 1.2rem; line-height: 1; vertical-align: top; }
 .carte-morceau:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(43 33 64 / 0.1); }
 .carte-morceau strong { font-size: 1.05rem; line-height: 1.2; }
 .apercu { display: flex; align-items: center; gap: 3px; min-height: 40px; }
@@ -847,6 +848,10 @@ body { overflow-wrap: anywhere; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) { .arretee-seule { padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; } }
+/* Écran couché très étroit : les accords, assez larges, sont moins hauts, et « Stop » reste entier. Les colonnes ne bougent pas (#184). */
+@media (orientation: landscape) and (max-height: 340px) and (max-width: 560px) {
+  .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] .accord { min-height: 48px; }
+}
 
 /* Là où les battements sont à côté du bouton, ou le dessin à côté des accords, il n'y a pas de place à garder. */
 @media (max-height: 860px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (min-width: 700px) { .rang-de-la-ronde:empty { display: none; } }

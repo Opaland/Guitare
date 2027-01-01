@@ -165,3 +165,11 @@ describe('la suite de la chaîne', () => {
     for (const commande of scripts.porte!.split(' && ')) expect(joue, commande).toContain(commande)
   })
 })
+
+describe('un miroir lent ne fait pas annuler une part (#201)', () => {
+  it.each(['parcours', 'parcours-webkit'])('%s : l’installation a de la marge, et les tests gardent leur propre délai', (job) => {
+    // L'installation de WebKit a pris 24 minutes le 31/12.
+    expect(Number(reglage(job, 'timeout-minutes'))).toBeGreaterThanOrEqual(50)
+    expect(etape(job, 'npm run e2e')).toMatch(/^ {8}timeout-minutes: 25$/m)
+  })
+})

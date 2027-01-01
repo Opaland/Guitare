@@ -21,6 +21,8 @@ export interface Note {
 export interface Morceau {
   id: string
   titre: string
+  /** Un air de Noël : un sapin le signale dans la liste (#205). */
+  noel?: true
   instrument: 'clavier' | 'guitare'
   /** 1 = le tout premier ; ensuite, de plus en plus difficile. Calculé (`parDifficulte`), jamais écrit à la main. */
   niveau: number
@@ -157,6 +159,7 @@ const RECUEIL: readonly SansNiveau[] = [
   {
     id: 'vive-le-vent',
     titre: 'Vive le vent (Jingle Bells)',
+    noel: true,
     instrument: 'clavier',
     origine: 'classique',
     tempo: 120,
@@ -355,6 +358,7 @@ const RECUEIL: readonly SansNiveau[] = [
   {
     id: 'douce-nuit',
     titre: 'Douce nuit',
+    noel: true,
     instrument: 'clavier',
     origine: 'classique',
     tempo: 120,
@@ -427,6 +431,7 @@ const RECUEIL: readonly SansNiveau[] = [
   {
     id: 'mon-beau-sapin',
     titre: 'Mon beau sapin',
+    noel: true,
     instrument: 'clavier',
     origine: 'traditionnel',
     tempo: 160,

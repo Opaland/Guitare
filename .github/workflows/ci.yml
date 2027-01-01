@@ -76,7 +76,8 @@ jobs:
         part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     # Environ 11 minutes attendues pour la part la plus longue.
-    timeout-minutes: 25
+    # Large à cause de l'installation : un miroir lent y a pris 24 minutes (#201). Les tests ont leur propre délai.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +92,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       # Chaque part reconstruit dist/ avant de le servir (playwright.config.ts) : jamais une build périmée.
       - name: Tests e2e (téléphone et ordinateur, micro simulé)
+        timeout-minutes: 25
         run: npm run e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - name: La build jouée est celle qui sera publiée
         env:
@@ -139,7 +141,8 @@ jobs:
         part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     # Environ 9 minutes attendues pour la part la plus longue.
-    timeout-minutes: 25
+    # Large à cause de l'installation : un miroir lent y a pris 24 minutes (#201). Les tests ont leur propre délai.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -151,6 +154,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - name: Tests e2e sur WebKit (iPhone)
+        timeout-minutes: 25
         run: npm run e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
         env:
           NAVIGATEUR: webkit

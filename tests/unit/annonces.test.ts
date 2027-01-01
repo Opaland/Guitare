@@ -1,3 +1,4 @@
+import { estGrave } from '../../src/core/partition'
 import { describe, expect, it } from 'vitest'
 import { CALME, direAJouer, direFausse, Rafale } from '../../src/core/annonces'
 import { CORDES } from '../../src/core/guitare'
@@ -40,5 +41,11 @@ describe('ce qui se dit au lecteur d’écran pendant qu’on joue (#156)', () =
     expect(r.nouvelle(9000 + CALME + 100)).toBe(false)
     r.oublier()
     expect(r.nouvelle(9000 + CALME + 200)).toBe(true)
+  })
+})
+
+describe('estGrave : sous le Do du milieu (#205)', () => {
+  it('le Si et le Sol d’en dessous sont graves, le Do du milieu non', () => {
+    expect([55, 59, 60, 71].map(estGrave)).toEqual([true, true, false, false])
   })
 })
