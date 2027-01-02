@@ -164,3 +164,37 @@ test('533 × 320 : « Stop » et la consigne de la guitare sont entiers, et rien
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
 })
+
+for (const police of ['', DEJAVU]) {
+  test(`640 × 360, clavier${police && `, ${police}`} : la ronde arrêtée seule, le mot et la consigne sont entiers, le clavier ne bouge pas (#184)`, async ({ page }) => {
+    await page.clock.install()
+    await ouvrir(page, 'clavier', 640, 360, 100, police)
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    const avant = await boite(page, '.clavier')
+    await page.clock.runFor(6 * 60_000)
+    await expect(page.locator('.arretee-seule')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('chef')).toBeInViewport({ ratio: 1 })
+    expect(await boite(page, '.clavier')).toEqual(avant)
+  })
+}
+
+for (const [largeur, hauteur, instrument] of [[390, 844, 'clavier'], [1024, 768, 'clavier'], [640, 360, 'guitare']] as const) {
+  test(`${largeur} × ${hauteur}, ${instrument} : le mot de l’arrêt reste un seul paragraphe, ses deux phrases à la suite (#184)`, async ({ page }) => {
+    await page.clock.install()
+    await ouvrir(page, instrument, largeur, hauteur)
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    await page.clock.runFor(6 * 60_000)
+    // La seconde phrase suit la première dans le texte : elle n'ouvre pas un bloc à part.
+    await expect(page.locator('.arretee-seule .encore')).toHaveCSS('display', 'inline')
+    await expect(page.locator('.arretee-seule .encore')).toHaveText('Pour jouer encore, faites-la repartir.')
+  })
+}
+
+test('640 × 360, clavier : la phrase masquée à l’œil reste dans le mot, pour le lecteur d’écran (#184)', async ({ page }) => {
+  await page.clock.install()
+  await ouvrir(page, 'clavier', 640, 360)
+  await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+  await page.clock.runFor(6 * 60_000)
+  expect(await page.locator('.arretee-seule').ariaSnapshot()).toContain('faites-la repartir')
+  expect((await boite(page, '.arretee-seule .encore')).width).toBeLessThanOrEqual(1)
+})

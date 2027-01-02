@@ -269,7 +269,7 @@ export function Accords({ depart, instrumentDeDepart }: { depart?: Accord['id'];
   // dirait pas : c'est « Annonce » qui la dit.
   const arret = arreteeSeule && (
     <p className="carte arretee-seule" data-testid="arretee-seule">
-      Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. Pour jouer encore, faites-la repartir.
+      Personne n’a touché l’écran depuis {RONDE_SANS_PERSONNE / 60_000} minutes : la ronde s’est arrêtée. <span className="encore">Pour jouer encore, faites-la repartir.</span>
     </p>
   )
 
