@@ -164,3 +164,16 @@ test('533 × 320 : « Stop » et la consigne de la guitare sont entiers, et rien
   await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
   await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 })
 })
+
+for (const police of ['', DEJAVU]) {
+  test(`640 × 360, clavier${police && `, ${police}`} : la ronde arrêtée seule, le mot et la consigne sont entiers, le clavier ne bouge pas (#184)`, async ({ page }) => {
+    await page.clock.install()
+    await ouvrir(page, 'clavier', 640, 360, 100, police)
+    await page.getByRole('button', { name: 'Faire tourner la ronde' }).click()
+    const avant = await boite(page, '.clavier')
+    await page.clock.runFor(6 * 60_000)
+    await expect(page.locator('.arretee-seule')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('chef')).toBeInViewport({ ratio: 1 })
+    expect(await boite(page, '.clavier')).toEqual(avant)
+  })
+}

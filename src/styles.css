@@ -848,6 +848,13 @@ body { overflow-wrap: anywhere; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) { .arretee-seule { padding: 2px 8px; font-size: 0.8rem; line-height: 1.15; } }
+/* La ronde arrêtée seule : la colonne de droite se serre sous le dessin, la consigne reste entière à 640 × 360 (#184). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page:has(.ronde-magique) > .a-jouer:has(.arretee-seule):has(.clavier) { gap: 2px; }
+  /* Le bouton « Faire tourner la ronde » est à côté : la phrase qui le redit n'est plus que pour le lecteur d'écran. */
+  .a-jouer:has(.clavier) .arretee-seule { padding-block: 0; }
+  .a-jouer:has(.clavier) .arretee-seule .encore { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 /* Écran couché très étroit : les accords, assez larges, sont moins hauts, et « Stop » reste entier. Les colonnes ne bougent pas (#184). */
 @media (orientation: landscape) and (max-height: 340px) and (max-width: 560px) {
   .page:has(.ronde-magique) section[aria-labelledby='t-ronde'] .accord { min-height: 48px; }

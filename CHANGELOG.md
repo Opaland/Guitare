@@ -5,6 +5,12 @@ l'application (`src/core/journal.ts`). Une entrée par lot, écrite pour un
 parent : ce qu'il peut faire de plus, pas ce qui a changé dans le code.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.47.3] — 2027-01-02 — Consigne entière
+
+- Téléphone couché, au clavier : quand la ronde s’arrête seule, la consigne reste entière.
+- Le mot de l’arrêt y est plus court à l’écran, à côté de « Faire tourner la ronde ».
+- Le clavier ne bouge pas à ce moment-là : le doigt de l’enfant reste sur sa touche.
+
 ## [0.47.2] — 2027-01-01 — Petits repères
 
 - Morceaux : un sapin signale les trois airs de Noël.
