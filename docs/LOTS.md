@@ -82,6 +82,7 @@ suivant ; le reste est noté ici.
 | 69 | Neuf airs de plus au piano, recopiés de partitions du domaine public, jusqu’au Fa aigu (demande de Cédric du 31/12) ; revue : `docs/revues/lot-69.md` | livré |
 | 70 | Sur la portée, les petites lignes du Si et du Sol graves restent alignées quand c’est leur tour ; revue : `docs/revues/lot-70.md` | livré |
 | 71 | Petits repères : sapin sur les airs de Noël, « grave » sur la partition au lecteur d’écran (#205), « Stop » entier à 533 × 320 (#184), délai de la CI face à un miroir lent (#201) ; revue : `docs/revues/lot-71.md` | livré |
+| 72 | Accords sur téléphone couché : à 640 × 360 au clavier, la consigne reste entière après l’arrêt seul de la ronde (#184) ; revue : `docs/revues/lot-72.md` | livré |
 
 Depuis le 26/12/2026, chaque sujet est une issue GitHub (persona, preuve,
 critère, test attendu), étiquetée `bloquant` / `gênant` / `détail` et
@@ -173,7 +174,8 @@ Dettes notées au fil des lots :
 
 ## Reporté
 
-- Lot 71 : consigne coupée à 533 × 320 et 130 % ; la touche à l’écran ne dit pas « grave » ; #199 (test de la marge iPhone) et #204 (portée) non traités.
+- Lot 72 : consigne coupée après l’arrêt seul à 568 × 320, et à 130 % ; #199 cherché sans le reproduire (60 essais, puis 40 au processeur ralenti) ; « Écouter » de #205 non reproduit de 320 à 375 px.
+- Lot 71 : consigne coupée à 533 × 320 et 130 % ; #199 (test de la marge iPhone) et #204 (portée) non traités.
 - Lot 69, airs : « Écouter » sous l'écran au micro avec deux rangées sur petit téléphone (#205), jamais joués sur le vrai piano.
 - Lot 68, portée : une seule à la fois sur téléphone, durées sans hampes ni mesures, noms absents sous 21 px, jamais essayée avec un enfant.
 - Lot 55 : rien n’a été entendu avec VoiceOver ou TalkBack (titre des jeux et étoiles passent par une description).

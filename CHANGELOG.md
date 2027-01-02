@@ -7,7 +7,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ## [0.47.3] — 2027-01-02 — Consigne entière
 
-- Téléphone couché, au clavier : quand la ronde s’arrête seule, la consigne reste entière.
+- Au clavier sur un téléphone couché de 640 × 360 : la consigne reste entière après l’arrêt seul.
 - Le mot de l’arrêt y est plus court à l’écran, à côté de « Faire tourner la ronde ».
 - Le clavier ne bouge pas à ce moment-là : le doigt de l’enfant reste sur sa touche.
 

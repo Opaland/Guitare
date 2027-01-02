@@ -400,7 +400,7 @@ button.touche.fetee:active { filter: none; }
 /* L'étoile gagnée : sur le haut de la touche, entre les noires, au-dessus du doigt et des ronds. Elle attend que le rond ait sauté. */
 .etoile-gagnee { position: absolute; z-index: 3; top: 4px; width: 72px; height: 72px; margin-left: -36px; pointer-events: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); animation: saut 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.3s backwards; }
 .etoile-gagnee .rayons { position: absolute; inset: 0; stroke: #b98500; stroke-width: 1.8; stroke-linecap: round; }
-.arretee-seule { padding: 8px 12px; line-height: 1.35; }
+.arretee-seule { display: block; padding: 8px 12px; line-height: 1.35; }
 .chef { grid-template-columns: auto 1fr; align-items: center; }
 .clavier-large { position: relative; margin: 0 -10px; }
 .chef .consigne { text-align: left; }
